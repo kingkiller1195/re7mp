@@ -7073,7 +7073,11 @@ function CFG.body.crouch_lift()
     local C = CFG.clip
     local P = C and C.P
     local clip = P and P.clip
-    if not (C and C.play and clip and clip.body and clip.body.hip and P.hipj and not P.hip_off) then return 0 end
+    -- (13.178) the game's crouch clip lowers the hips just as the saved one does (it is what was recorded): the same lift until their "feet" message is there
+    local gc = CFG.gmot and CFG.gmot.drives() and CFG.gmot.cur or nil
+    local FBn = CFG.friend and CFG.friend.body
+    local low = gc and (gc.label == "crouch" or gc.label == "crouch_walk") and not (FBn and FBn.own_on())
+    if not low and not (C and C.play and clip and clip.body and clip.body.hip and P.hipj and not P.hip_off) then return 0 end
     local cr = math.max(0, math.min(1, (state.pose and state.pose.crouch) or 0))
     -- (10.9) Ethan's friend: its camera is pinned at the STANDING height above its floor (CFG.friend.body.adjust), so nothing sank and nothing has to be put back:
     -- the 10.8 build stood it up by CROUCH_DROP (0.5 m) + the slider anyway, which is why it floated ("he is still flying a bit"). Its own slider adds to nothing.
@@ -8896,7 +8900,7 @@ function CFG.clip.arms_over(blk, p, dt)
     local ac = P.arm_label and C.get(P.arm_label) or nil
     if not (ac and ac.body and ac.body.names and ac.body.frames and #ac.body.frames > 0) then C.arms_active = nil return end
     P.arm_t = (P.arm_t or 0) + dt
-    local q = C.pose_at(ac.body, ac.rate, ac.dur, P.arm_t)
+    local q = C.pose_at(ac.body, ac.rate, ac.dur, C.hold_time(ac, P.arm_label, P.arm_t))
     local idx = blk._idx
     if not idx then
         idx = {}
@@ -8922,13 +8926,62 @@ function CFG.clip.arms_over(blk, p, dt)
     C.arms_count = (C.arms_count or 0) + 1
 end
 
+-- (13.178, 31 Dec, the owner: "Opening inventory to look at watch animation shouldn't repeat") THE WATCH IS LIFTED ONCE. PROVEN from the clip itself: the saved "inventory" clip is a 20 s recording that begins 0.3 s
+-- BEFORE Ethan lifts his arm (its ids: 0/2700 Look-Genom_Start from 0.52 s, 0/2701 Look-Genom_Loop from 1.28 s to the end), and it was looped as a whole: every 20 s the arm fell and was lifted again.
+-- Now it runs into the loop and stays there: HOLD_S = the loop's own length (284 frames at 60 a second), so its end fits its beginning.
+CFG.clip.HOLD = { inventory = "L1=0/2701/" }
+CFG.clip.HOLD_S, CFG.clip.HOLD_IN = 284 / 60, 0.35
+function CFG.clip.hold_time(clip, label, t)
+    local C = CFG.clip
+    local mark = C.HOLD[label or ""]
+    if not mark then return t end
+    if clip._hold == nil then
+        clip._hold = false
+        local a, z
+        for _, id in ipairs(type(clip.ids) == "table" and clip.ids or {}) do
+            local at = tonumber(tostring(id):match("^([%d%.]+)"))
+            if at and tostring(id):find(mark, 1, true) then a, z = a or at, at end
+        end
+        if a and z - a - C.HOLD_IN > 1 then clip._hold = { from = a + C.HOLD_IN, len = math.min(C.HOLD_S, z - a - C.HOLD_IN) } end
+    end
+    local h = clip._hold
+    if not h or t < h.from then return t end
+    return h.from + (t - h.from) % h.len
+end
+
+-- (13.178) from the game's clip to a saved one in 0.25 s instead of at once: how the joints stood is kept (as rotations: two sets of angles can mean nearly the same pose) and turned over to the saved pose.
+function CFG.clip.from_game(P, blk)
+    P.q0, P.q_w, P.hip0 = {}, 0, nil
+    for _, nm in ipairs(blk.names) do
+        local j = P.joints[nm]
+        if j == nil then j = CFG.body.xf:call("getJointByName", nm) or false P.joints[nm] = j end
+        if j then local q = j:call("get_LocalRotation") P.q0[nm] = { q.w, q.x, q.y, q.z } end
+    end
+    local h = P.joints.Hip
+    if h and blk.hip then local v = h:call("get_LocalPosition") P.hip0 = { v.x, v.y, v.z } end
+end
+function CFG.clip.turn_over(j, a, w) -- the joint now stands in the saved pose: back towards how it stood (a) by 1 - w
+    local q = j:call("get_LocalRotation")
+    local s = (a[1] * q.w + a[2] * q.x + a[3] * q.y + a[4] * q.z) < 0 and -w or w
+    local r = { a[1] * (1 - w) + q.w * s, a[2] * (1 - w) + q.x * s, a[3] * (1 - w) + q.y * s, a[4] * (1 - w) + q.z * s }
+    local l = math.sqrt(r[1] * r[1] + r[2] * r[2] + r[3] * r[3] + r[4] * r[4])
+    if l > 1e-4 then j:call("set_LocalRotation", Quaternion.new(r[1] / l, r[2] / l, r[3] / l, r[4] / l)) end
+end
+
 -- Every tick of the chosen game phase while playing: pick the clip, move along it, ease from the old pose, write the joints.
 function CFG.clip.play_tick(now)
     local C, B = CFG.clip, CFG.body
     local P = C.P
     if not (B.go and B.xf) then P.clip, P.last, P.label, P.joints, P.xf, P.last_at = nil, nil, nil, {}, nil, nil return end
     if P.xf ~= B.xf then P.xf, P.joints, P.hipj, P.warned, P.hip_off = B.xf, {}, nil, nil, nil end
-    if CFG.gmot and CFG.gmot.drives() then P.clip, P.last, P.last_at = nil, nil, now return end -- (10.2) the game's own clip animates the body now
+    if CFG.gmot and CFG.gmot.drives() then 
+        -- (10.2) the game's own clip animates the body now
+        -- (13.178, 31 Dec, the owner: "Interactions shouldn't cause the crouch animation for a second") THE LAST SAVED CLIP CAME BACK FIRST. PROVEN by reading: while the game's clips play, this function ended here and the
+        -- label of the saved clip stayed what it was minutes ago, mostly "crouch" (the saved clips are used for hardly anything else: the reports' lists read "crouch, crouch_walk, inventory, crouch ..."). At
+        -- the next hand-over that old clip played for the 0.2 s a new label has to last, and was then eased out for 0.25 s. An interaction with the inventory open (a key, a fuse) is just such a hand-over.
+        P.clip, P.last, P.last_at, P.label, P.cand, P.game = nil, nil, now, nil, nil, true
+        return
+    end
     local dt = P.last_at and math.max(0, math.min(now - P.last_at, 0.1)) or 0
     P.last_at = now
     if C.preview > 1 then C.arms = nil end
@@ -8946,6 +8999,10 @@ function CFG.clip.play_tick(now)
         return
     end
     if clip ~= P.clip then P.from, P.blend, P.t, P.clip = P.last, P.last and 0 or 1, 0, clip end
+    if P.game then
+        P.game = nil
+        if not pcall(C.from_game, P, clip.body) then P.q0 = nil end
+    end
     if P.noted ~= P.label then
         P.noted = P.label
         C.note(string.format("Play: %s%s", lab, lab ~= P.label and (" (instead of " .. tostring(P.label) .. ")") or ""))
@@ -8956,13 +9013,17 @@ function CFG.clip.play_tick(now)
     end
     P.t = P.t + dt * k
     local blk = clip.body
-    local p = C.pose_at(blk, clip.rate, clip.dur, P.t)
+    local p = C.pose_at(blk, clip.rate, clip.dur, C.hold_time(clip, lab, P.t))
     if P.blend < 1 and P.from and #P.from == #p then
         P.blend = math.min(1, P.blend + dt / C.BLEND)
         p = C.lerp(P.from, p, P.blend, blk.na, #p)
     end
     pcall(C.arms_over, blk, p, dt) -- (10.8) the arms of the saved block / inventory clip over a crouch
     P.last = p
+    if P.q0 then
+        P.q_w = P.q_w + dt / C.BLEND
+        if P.q_w >= 1 then P.q0, P.hip0 = nil, nil end
+    end
     local ok, err = pcall(function()
         for i, nm in ipairs(blk.names) do
             local j = P.joints[nm]
@@ -8971,11 +9032,19 @@ function CFG.clip.play_tick(now)
                 P.joints[nm] = j
                 if nm == "Hip" then P.hipj = j or nil end
             end
-            if j then j:call("set_LocalEulerAngle", Vector3f.new(p[3 * i - 2] / 1000, p[3 * i - 1] / 1000, p[3 * i] / 1000)) end
+            if j then
+                j:call("set_LocalEulerAngle", Vector3f.new(p[3 * i - 2] / 1000, p[3 * i - 1] / 1000, p[3 * i] / 1000))
+                if P.q0 and P.q0[nm] then C.turn_over(j, P.q0[nm], P.q_w) end
+            end
         end
     end)
     if ok and blk.hip and P.hipj and not P.hip_off then
-        local okh, errh = pcall(function() P.hipj:call("set_LocalPosition", Vector3f.new(p[blk.na + 1] / 1000, p[blk.na + 2] / 1000, p[blk.na + 3] / 1000)) end)
+        local h, w = P.hip0, P.q0 and P.q_w or 1
+        local okh, errh = pcall(function()
+            local x, y, z = p[blk.na + 1] / 1000, p[blk.na + 2] / 1000, p[blk.na + 3] / 1000
+            if h then x, y, z = h[1] + (x - h[1]) * w, h[2] + (y - h[2]) * w, h[3] + (z - h[3]) * w end
+            P.hipj:call("set_LocalPosition", Vector3f.new(x, y, z))
+        end)
         if not okh then
             P.hip_off, C.errors = true, C.errors + 1
             C.note("Play: the hip's position can't be set (" .. tostring(errh):sub(1, 60) .. "); angles only", true)
@@ -39562,7 +39631,7 @@ function CFG.gmot.build_layer(rec)
 end
 
 -- The six-parameter changeMotion (frame, blend, interpolation mode and curve), as the enemy clips call it.
-function CFG.gmot.change(layer, bank, id, blend)
+function CFG.gmot.change(layer, bank, id, blend, frame)
     local G = CFG.gmot
     if G.meth == nil then
         G.meth = false
@@ -39572,8 +39641,29 @@ function CFG.gmot.change(layer, bank, id, blend)
             end
         end)
     end
-    if G.meth then return pcall(function() return G.meth:call(layer, bank, id, 0.0, blend, 2, 0) end) end
-    return pcall(function() return layer:call("changeMotion", bank, id, 0.0, blend, 2, 0) end)
+    if G.meth then return pcall(function() return G.meth:call(layer, bank, id, frame or 0.0, blend, 2, 0) end) end
+    return pcall(function() return layer:call("changeMotion", bank, id, frame or 0.0, blend, 2, 0) end)
+end
+
+-- (13.178, the owner: "Smoother player animation transitions") STANDING, WALKING AND ANOTHER WAY OF WALKING RUN INTO EACH OTHER. Every change was eased over 6 frames (0.1 s) and began at the new clip's first frame:
+-- who circles changes the way 915 times in an hour (the 31 Dec report), and each time both feet jumped back to the start of the step. Between such clips the change takes LOCO_BLEND frames now, and another way
+-- of the SAME walk goes on at the same part of the step: the game mixes these four clips in its own Move tree, so their steps belong together (that they do frame by frame is a guess).
+CFG.gmot.LOCO_BLEND = 12.0
+function CFG.gmot.go_on(layer, want) -- the first frame and the frames of easing
+    local G = CFG.gmot
+    local c = G.cur
+    if not (c and (c.dir or c.label == "idle") and (want.dir or want.label == "idle")) then return 0.0, G.BLEND end
+    local f = 0.0
+    if c.dir and want.dir and c.label == want.label and c.id ~= want.id then
+        local fr, fe = G.num(layer, "get_Frame"), G.num(layer, "get_EndFrame")
+        local info = G.by_key[want.bank .. "/" .. want.id]
+        local ne = info and tonumber(info.frames) or 0
+        if fr and fe and fe > 1 and ne > 1 then
+            f = (fr % fe) / fe * ne
+            G.n.step_kept = (G.n.step_kept or 0) + 1
+        end
+    end
+    return f, G.LOCO_BLEND
 end
 
 -- Plays a pair on layer 0 (and switches the Motion on).
@@ -39583,10 +39673,11 @@ function CFG.gmot.play(rec, want, now)
     local layer = G.build_layer(rec)
     if layer == nil then G.fail("layer 0 is not there") return false end
     pcall(tracer.crumb, "gmot", "changeMotion " .. want.key)
+    local okgo, first, ease = pcall(G.go_on, layer, want) -- (13.178)
     pcall(function() layer:call("set_Resource", nil) end) -- (a motion tree on the layer would override a direct clip)
     if G.mirrored == layer and not want.mirror then pcall(function() layer:call("set_MirrorSymmetry", false) end) end -- (13.65) before the clip: one that is mirrored by itself sets it again
     G.mirrored = nil
-    local ok, err = G.change(layer, want.bank, want.id, G.BLEND)
+    local ok, err = G.change(layer, want.bank, want.id, okgo and ease or G.BLEND, okgo and first or 0.0)
     if want.mirror then G.mirrored = layer G.n[pcall(function() layer:call("set_MirrorSymmetry", true) end) and "mirrored" or "mirror_failed"] = (G.n.mirrored or 0) + 1 end
     CFG.jack.join = ok and want.frame and want.frame > 6 and { layer = layer, key = want.key, frame = want.frame, at = now } or nil -- (13.15)
     CFG.jack.join_tick(now)
@@ -39817,6 +39908,53 @@ function CFG.gmot.align_shift(now, px, pz, fx, fz)
     return A.shift_x + bx, A.shift_z + bz
 end
 
+-- (13.178, 31 Dec, the owner: "Holding cut off arm while crouched animation", "Putting hand against wall while crouched animation", "Player falling over after hit by Jack animation") THE LEGS CROUCH BY THE GAME'S CLIP, THE
+-- ARMS DO WHAT THEY DO. PROVEN by reading: crouched, the saved clip of the whole body played (10.7), the game's own animation was switched off for it, and with it every upper layer: the arm that is held (their
+-- 0/2741, 2001), the hand on a wall (0/9000 to 9002, told 189 times in the 31 Dec reports), the fingers round the bomb and a held candle were all told and never shown. With a gun the legs have crouched by
+-- the bank's clips since 12.17 (0/12, 0/40 to 43). Now they do for everybody whose bank has them; the saved clip is left for a body or a bank without, and for Ethan's friend (its floor is measured with it).
+--   * the inventory: their game lifts the watch by clips on the arm layers (0/2700 to 2702, Mia's tracker 0/2710 to 2725) and tells them: those play, once, and the legs stand. The saved clip comes only when
+--     nothing of the kind is told for MENU_WAIT_S (a shadow puzzle, an item box, an older build);
+--   * a hit, a fall, getting up (layer 0, clips 300 to 1001: DamageLF 0/610, BlownAway 0/700 to 723) shows although they crouch or have the inventory open: their crouch flag hid it. That this is the fall
+--     the owner misses is a GUESS: no report of 30 and 31 December has a thrown player in it (counts.own_act says when it was used).
+CFG.gmot.MENU_WAIT_S, CFG.gmot.MENU_GAP_S = 0.6, 0.5
+CFG.gmot.ACT_FROM, CFG.gmot.ACT_TO = 300, 1001
+-- the tree nodes of lying and getting up have no picture here (12.5); the plain clip of the same name in the bank has
+CFG.gmot.TREE_LEAF = { ["0/201"] = "Hands_WalkSupine_Loop", ["0/304"] = "Hands_Supine_to_Stand" }
+function CFG.gmot.bank_has(label)
+    local G = CFG.gmot
+    for _, nm in ipairs(G.NAMES[label] or {}) do
+        local c = G.clips[nm]
+        if c and not G.missing[c.bank .. "/" .. c.id .. "/0"] then return true end
+    end
+    return false
+end
+function CFG.gmot.own_by_game(label, now)
+    local G, M = CFG.gmot, CFG.mbank
+    local FB = CFG.friend and CFG.friend.body
+    if FB and FB.own_on and FB.own_on() then return label end
+    local r = M.on and M.remote or nil
+    if r and now - r.at <= M.REMOTE_TTL and r.bank == 0 and r.motion and r.motion >= G.ACT_FROM and r.motion <= G.ACT_TO and (not G.is_tree_node(0, r.motion) or G.TREE_LEAF["0/" .. r.motion]) then
+        G.n.own_act = (G.n.own_act or 0) + 1
+        return nil, "act"
+    end
+    if label ~= "inventory" then
+        G.menu_at = nil
+        if not G.bank_has(label) then return label end
+        G.n.own_low = (G.n.own_low or 0) + 1
+        return nil, "low"
+    end
+    if not M.act_on or (M.act_received or 0) == 0 or not G.bank_has("idle") then return label end
+    if not G.menu_at or now - (G.menu_seen or -100) > G.MENU_GAP_S then G.menu_at, G.menu_arm = now, false end
+    G.menu_seen = now
+    for _, f in ipairs({ "act_remote", "act2_remote" }) do
+        local a = M[f]
+        if a and now - a.at <= M.ACT_TTL and a.bank == 0 and a.motion >= 2700 and a.motion < 2750 then G.menu_arm = true end
+    end
+    if not G.menu_arm and now - G.menu_at >= G.MENU_WAIT_S then return label end
+    G.n.own_menu = (G.n.own_menu or 0) + 1
+    return nil, "menu"
+end
+
 function CFG.gmot.want(rec, now)
     local G, C, M = CFG.gmot, CFG.clip, CFG.mbank
     G.label = nil
@@ -39832,6 +39970,8 @@ function CFG.gmot.want(rec, now)
     -- Move node the pair says. The clip recorded from the real Ethan for that state plays (the game's clip of the state's name when there is no recorded one).
     local okl, own_label = pcall(C.choose)
     if not (okl and type(own_label) == "string" and G.OWN_CLIP[own_label]) then own_label = nil end
+    local by_game -- (13.178) "low" (crouched), "menu" (the watch), "act" (a hit, a fall): see CFG.gmot.own_by_game
+    if own_label then own_label, by_game = G.own_by_game(own_label, now) else G.menu_at = nil end
     G.own_label = own_label
     if own_label ~= nil and C.get(own_label) ~= nil then
         G.label = own_label
@@ -39876,7 +40016,9 @@ function CFG.gmot.want(rec, now)
         -- direction they walk. (This was the "always walking backwards": the node played alone, without the tree's inputs.)
         G.n.tree_skipped = G.n.tree_skipped + 1
         G.tree_last = string.format("%d/%d (%s)", r.bank, r.motion, tostring(r.label))
-        r = nil
+        local leaf = G.TREE_LEAF[string.format("%d/%d", r.bank, r.motion)] -- (13.178)
+        leaf = leaf and G.clips[leaf] or nil
+        r = leaf and { bank = leaf.bank, motion = leaf.id, type = r.type, at = r.at, label = r.label } or nil
     end
     -- (13.55) a VR player walking about in their room: their Ethan plays Idle while REFramework moves him along, see CFG.vrhands.sliding (false for everybody without a headset)
     if own_label == nil and not skip_remote and r and CFG.vrhands and CFG.vrhands.msg then
@@ -39888,7 +40030,8 @@ function CFG.gmot.want(rec, now)
     -- send the locomotion tree's Move node (0/1), which is skipped above on purpose, so what was left was the walk clip chosen by their speed: a body standing upright on the floor.
     -- While they are low the label is "crawl" / "crawl_walk" instead (the bank's Hands_Crawl_Loop and the four directional WalkCrawl clips), and the plain Idle node (0/0) is not played.
     local crawl_h = nil
-    if own_label == nil then
+    if by_game == "low" then r = nil end -- (13.178) crouched: their layer 0 says Idle, Move or a turn, whatever they do (10.7)
+    if own_label == nil and by_game ~= "low" then
         local okh, lh = pcall(CFG.low.remote, now)
         if okh and type(lh) == "number" then crawl_h = lh end
         -- (12.108, 12 Dec, the owner: "about the crouching when it sometimes shows a crawling animation") a crouching player's camera can sit just under CFG.low.LOW (0.9 m above their
@@ -39906,7 +40049,7 @@ function CFG.gmot.want(rec, now)
     end
     -- (13.60) a VR player who really kneels or bends down: their Ethan stands (no crouch button), so the body stood upright over a head that is a metre up (CFG.vrhands.ducking; false for everybody else)
     local duck = false
-    if own_label == nil and not crawl_h and CFG.vrhands and CFG.vrhands.msg then
+    if own_label == nil and by_game ~= "low" and not crawl_h and CFG.vrhands and CFG.vrhands.msg then
         local okd, low = pcall(CFG.vrhands.ducking, now)
         duck = okd and low == true
         if duck and r and r.bank == 0 and r.motion == 0 then r = nil end
@@ -39936,6 +40079,7 @@ function CFG.gmot.want(rec, now)
     local okc, label = pcall(C.choose)
     if not okc or type(label) ~= "string" then return nil end
     if own_label then label = own_label end
+    if by_game == "menu" and label == "inventory" then label = G.legs_label() end -- (13.178)
     -- (12.24) "the block and legs no longer play separately": while the ARMS play their block (arms_guard above), layer 0 is the LEGS: what they do (stand, walk, run), never the saved
     -- whole-body guard clip (it holds the legs still; the 12.20 host file: guard = "no clip in the bank: the saved clip plays" 207 times, the joiner's = the whole-body 0/752 267 times)
     -- (13.51) only their flag says block and no guard clip runs on their arms: the saved whole-body block held the legs still (3.1 s in the 23 Dec report)
@@ -40124,6 +40268,149 @@ function CFG.gmot.drive(rec, now)
         return
     end
     G.play(rec, want, now)
+end
+
+-- (13.178, 31 Dec, the owner: "Pulling the switch shouldn't cause a t-pose animation for a second") A LAYER 0 WITHOUT A CLIP IS THE T-POSE. The switch's own clip is whole (READ in sm0307.motlist: pl0000_Interact_Switch_sm0307,
+-- 85 frames, all 61 joints), so it is not the move itself. What happens just before it: the move's list is put on the body, for which ALL added lists are taken off and the banks are set up anew
+-- (CFG.jack.apply) while layer 0 goes on "playing", and the move begins 0.3 s later. That the layer loses its clip in that moment is a GUESS (an enemy's does when a bank is loaded, 13.8). Nobody looked: "it plays
+-- already" was taken from our own note. Now the layer is asked ten times a second, and an empty one gets its clip again at once; one that never bound (no frames) is left out, so that another way is used.
+-- health.game_motion.counts: layer_lost, layer_unbound; layer_lost_last says after what.
+function CFG.gmot.layer_check(rec, now)
+    local G = CFG.gmot
+    for k, at in pairs(G.unbound or {}) do -- (a clip found by its name is left out for good once it is in G.missing: one bad moment must not take the walk away for the session)
+        if now - at > G.MISS_RETRY then G.unbound[k], G.missing[k] = nil, nil end
+    end
+    local c = G.cur
+    if not (c and c.at) or now - c.at < 0.15 then return end
+    local layer
+    pcall(function() layer = rec.m:call("getLayer", 0) end)
+    if not layer then return end
+    local id, fe = G.num(layer, "get_MotionID"), G.num(layer, "get_EndFrame")
+    local none = id ~= nil and (id >= 4294967295 or id < 0)
+    if id ~= nil and not none then c.had_id = true end
+    if fe and fe > 0 and not (none and c.had_id) then c.bound = true return end -- (a number that was never there says nothing: the Idle node may have none)
+    if fe == nil and not (none and c.had_id) then return end
+    if not c.bound and now - c.at < 0.3 then return end
+    local L = G.lost or { n = 0 }
+    G.lost = L
+    if L.key ~= c.key or now - (L.at or -100) > 5 then L.key, L.n = c.key, 0 end
+    if L.n >= 3 then return end -- (it does not help here: left as it is)
+    L.n, L.at = L.n + 1, now
+    local what = c.bound and "layer_lost" or "layer_unbound"
+    G.n[what] = (G.n[what] or 0) + 1
+    G.layer_lost_last = string.format("%.1f %s: %s (clip %s, %s frames), %.1f s after it began, %.1f s after the banks were set up", now, c.key, c.bound and "gone" or "never there", tostring(id), tostring(fe),
+        now - c.at, now - CFG.jack.rebuild_at)
+    G.note("layer 0 had no clip: " .. G.layer_lost_last, G.n[what] <= 6)
+    if not c.bound and c.how ~= "scripted move" then
+        G.unbound = G.unbound or {}
+        for _, k in ipairs({ c.key, c.bank .. "/" .. c.id .. "/0" }) do G.missing[k], G.unbound[k] = now, now end
+    end
+    G.cur = nil
+end
+
+-- (13.178, the owner: "Diagonal walking/running forward animations?") TWO WAYS AT ONCE. The bank has four ways of walking and no slanted one; the game mixes two of them. So does this: layer 0 has the way with the biggest share
+-- (CFG.gmot.direction), and the second way plays on layer 6, only on the lower body (READ in pl0000_JointMap.jmap: mask 100 = root, Hip, Waist, Stomach and both legs), at the same part of the step and by its share. It
+-- starts at rate 0 and is let in only when it has frames, so a clip that binds nothing is never seen. NOT RUN in a game; CFG.gmot.DIAG.on = false is the old way.
+CFG.gmot.DIAG = { on = true, IDX = 6, MASK = 100, FROM = 0.27, TO = 0.20, STEP = 0.2 }
+function CFG.gmot.diag_wish() -- the second way's clip and its share (0 to 0.5), or nil
+    local G, K = CFG.gmot, CFG.gmot.DIAG
+    local c, D = G.cur, G.dir
+    if not (K.on and c and c.dir and D and D.fwd and D.side) then return nil end
+    local names = G.DIR_NAMES[c.label or ""]
+    if not names or c.label == "crawl_walk" then return nil end
+    local main_fwd = c.dir == "F" or c.dir == "B"
+    local a, b = math.abs(main_fwd and D.fwd or D.side), main_fwd and D.side or D.fwd
+    local share = math.min(0.5, math.abs(b) / math.max(0.01, a + math.abs(b)))
+    if share < (G.diag and G.diag.w > 0 and K.TO or K.FROM) then return nil end
+    local clip = G.clips[names[main_fwd and (b > 0 and "R" or "L") or (b > 0 and "F" or "B")]]
+    if not clip or clip.id == c.id then return nil end
+    return clip, share
+end
+function CFG.gmot.diag_drive(rec, now)
+    local G, K = CFG.gmot, CFG.gmot.DIAG
+    local clip, share = G.diag_wish()
+    local d = G.diag
+    if d and d.rec ~= rec then d, G.diag = nil, nil end
+    if d and d.banks ~= CFG.jack.rebuilds then -- (the banks were set up anew: whatever it plays is not trusted)
+        if d.layer then pcall(function() d.layer:call("set_BlendRate", 0.0) end) end
+        d, G.diag = nil, nil
+    end
+    if not clip and not d then return end
+    local main
+    pcall(function() main = rec.m:call("getLayer", 0) end)
+    local layer
+    if d then pcall(function() if (G.num(rec.m, "getLayerCount") or 0) > K.IDX then layer = rec.m:call("getLayer", K.IDX) end end) end
+    if d and layer == nil then d, G.diag = nil, nil if not clip then return end end
+    local key = clip and (clip.bank .. "/" .. clip.id .. "/" .. tostring(G.cur.type)) or nil
+    if d and (not clip or d.key ~= key) then -- another way, or straight on: out first
+        d.w = math.max(0, d.w - K.STEP)
+        pcall(function() layer:call("set_BlendRate", d.w) end)
+        if d.w <= 0 then G.diag = nil end
+        return
+    end
+    local fr, fe = main and G.num(main, "get_Frame"), main and G.num(main, "get_EndFrame")
+    if not d then
+        if G.diag_bad and now - G.diag_bad < 10 then return end
+        if not (fr and fe and fe > 1 and (clip.frames or 0) > 1) then return end
+        layer = G.act_layer(rec, K.IDX)
+        if layer == nil then G.diag_bad = now return end
+        pcall(tracer.crumb, "gmot", "second way " .. key)
+        layer:call("set_BlendRate", 0.0)
+        layer:call("set_JointMaskID", K.MASK)
+        layer:call("set_BlendMode", 0)
+        layer:call("set_Resource", nil)
+        local ok = G.change(layer, clip.bank, clip.id, 0.0, (fr % fe) / fe * clip.frames)
+        pcall(tracer.crumb, "clean", "second way played")
+        if not ok then G.diag_bad = now return end
+        G.diag = { rec = rec, key = key, w = 0, at = now, banks = CFG.jack.rebuilds, layer = layer }
+        G.n.diag_played = (G.n.diag_played or 0) + 1
+        return
+    end
+    local de = G.num(layer, "get_EndFrame") or 0
+    if de <= 0 then
+        if now - d.at > 0.4 then G.diag, G.diag_bad, G.n.diag_unbound = nil, now, (G.n.diag_unbound or 0) + 1 end
+        return
+    end
+    -- the same part of the step as layer 0: put back when it has drifted by more than a twentieth
+    if fr and fe and fe > 1 then
+        local want, is = (fr % fe) / fe, ((G.num(layer, "get_Frame") or 0) % de) / de
+        local off = math.abs(want - is)
+        if math.min(off, 1 - off) > 0.05 then layer:call("set_Frame", want * de) G.n.diag_synced = (G.n.diag_synced or 0) + 1 end
+        layer:call("set_Speed", (G.cur.layer_speed or 1) * de / fe)
+    end
+    d.w = d.w + math.max(-K.STEP, math.min(K.STEP, share - d.w))
+    layer:call("set_BlendRate", d.w)
+end
+
+-- (13.178, the owner: "Fix Mia's player model posture at ship, and Zoe's player model posture from Daughters") NO CAUSE FOUND, ONLY MEASURED. READ: the skeletons of pl2001, pl2101 (Mia) and pl3401 (Zoe) are Ethan's to the
+-- millimetre (every joint of the body, turn and place), Mia plays from Ethan's own bank and Zoe's bank lists Ethan's clips (pl0000_Hands.motlist), so neither the skeleton nor the clips bend them. Written down
+-- every 2 s for each model and state: where head and hands are from the hip in the body's own directions (right, up, forward) and which clips play. The same state on Ethan and on her side by side is the answer.
+CFG.gmot.stands, CFG.gmot.stands_n = {}, 0
+function CFG.gmot.posture(now)
+    local G, B = CFG.gmot, CFG.body
+    if now - (G.stand_at or -100) < 2 or not (G.cur and B.xf and B.put) then return end
+    G.stand_at = now
+    local label = tostring(G.cur.label)
+    if not (label == "idle" or label == "crouch" or label == "walk" or label == "gun_idle") then return end
+    local key = tostring(CFG.real and (CFG.real.built_model or CFG.real.model) or "?") .. " " .. label
+    if not G.stands[key] then
+        if G.stands_n >= 24 then return end
+        G.stands_n = G.stands_n + 1
+    end
+    pcall(function()
+        local function at(nm) local j = B.xf:call("getJointByName", nm) return j and j:call("get_Position") or nil end
+        local hip, yaw = at("Hip"), B.xf:call("get_EulerAngle").y
+        local s, c = math.sin(yaw), math.cos(yaw)
+        local out = { at = math.floor(now), clip = G.cur.key, how = G.cur.how, hip_over_feet = math.floor((hip.y - B.put[2]) * 100 + 0.5) / 100, arms = string.format("%s; %s; %s", tostring(G.act_text), tostring(G.act2_text), tostring(G.gun_text)) }
+        for _, nm in ipairs({ "Chest", "Head", "L_Hand", "R_Hand" }) do
+            local p = at(nm)
+            if p then
+                local x, z = p.x - hip.x, p.z - hip.z
+                out[nm] = string.format("%.2f %.2f %.2f", x * c - z * s, p.y - hip.y, x * s + z * c)
+            end
+        end
+        G.stands[key] = out
+    end)
 end
 
 -- (10.10) THE SMALL ACTIONS ON A SECOND LAYER, the other mod's recipe (coop_dummy.lua action_layer / run_slot): the body's Motion gets a layer (setLayerCount, a fresh constructed
@@ -40348,9 +40635,13 @@ function CFG.gmot.act_slot(rec, now, S)
                 G.n[S.n .. "_unbound"] = (G.n[S.n .. "_unbound"] or 0) + 1
                 G[S.failed] = G[S.failed] or {}
                 G[S.failed][fkey] = now
+                -- (13.178, the owner: "Correct holding animation for bomb") SEEN in the 31 Dec report: the closed hand played 7 times and bound nothing 2 of them, and then the bomb hung in an open hand for 10 s. Its
+                -- set is put back at once (13.99995), before the clip is bound: a guess at why. It is tried again soon, five times in a row.
+                if S.back and (rec.back_bad or 0) < 5 then rec.back_bad, G[S.failed][fkey] = (rec.back_bad or 0) + 1, now - G.MISS_RETRY + 0.3 end
                 pcall(function() layer:call("set_BlendRate", 0.0) end)
                 G[S.text] = "muted: " .. key .. " bound nothing on this body"
                 rec[S.key] = nil
+            elseif S.back and endf then rec.back_bad = 0
             end
         end
         return
@@ -41663,8 +41954,11 @@ CFG.gmot.STAGES = {
     end,
     ready = function(G, rec, now)
         pcall(CFG.jack.apply, rec, now) -- (10.14) the banks their game added (and the list of their scripted move) onto this body
+        pcall(G.layer_check, rec, now) -- (13.178)
         G.drive(rec, now)
         G.watch(rec, now)
+        if not pcall(G.diag_drive, rec, now) then G.diag, G.diag_bad, G.n.diag_errors = nil, now, (G.n.diag_errors or 0) + 1 end -- (13.178)
+        G.posture(now) -- (13.178)
         G.act_drive(rec, now) -- (10.10) the small actions on a second layer (10.14: and a third)
     end,
     rig_bad = function(G, rec, now) rec.next = now + 5 end, -- (10.4) the recorded clips animate this body
@@ -41697,7 +41991,10 @@ function CFG.gmot.step(now)
         if rec.stage == "rig_bad" then G.state, G.why = "this body's rig does not fit", tostring(rec.rig_bad) .. " (the recorded clips animate it)" end
     end
     -- (12.124) the body is in a grab of an enemy's: its clips are left to the grab
-    if rec.stage == "ready" and rec.m and G.grab_hold(rec, now) then return end
+    if rec.stage == "ready" and rec.m and G.grab_hold(rec, now) then
+        if G.diag and G.diag.layer then pcall(function() G.diag.layer:call("set_BlendRate", 0.0) end) G.diag = nil end -- (13.178)
+        return
+    end
     if fn then fn(G, rec, now) end
 end
 -- (12.124, 13 Dec, both players' notes: "Jack grabbing other player freezes both their models in place. Other player can still move around but their model is stuck next to Jack";
@@ -41803,6 +42100,7 @@ function CFG.gmot.report()
             no_clip_for = { crawl = G.n.no_clip.crawl, crawl_walk = G.n.no_clip.crawl_walk },
             crawl_clips = { Hands_Crawl_Loop = found.Hands_Crawl_Loop, Hands_WalkCrawl_Loop = found.Hands_WalkCrawl_Loop, Hands_WalkCrawlB_Loop = found.Hands_WalkCrawlB_Loop, Hands_WalkCrawlR_Loop = found.Hands_WalkCrawlR_Loop, Hands_WalkCrawlL_Loop = found.Hands_WalkCrawlL_Loop } },
         about = "10.2 / 10.4: the other player's body plays the game's own clips from the motion bank; the recorded clips play for anything it has no clip for, or when this fails. 10.4: the Motion is off until a clip plays, each bank id is listed once (and kept for the next body), the rig is checked, and a block or heal on the other player's overlay layer (the 'mol' event) plays too.",
+        layer_lost_last = G.layer_lost_last, posture = G.stands, second_way = G.diag and { clip = G.diag.key, share = G.diag.w } or nil, -- (13.178)
         source = src and { character = src.who, bank_asset = src.bank_path, bank_asset_type = src.bank_type, joint_map = src.jmap_path, joint_map_type = src.jmap_type } or G.src_why or "not read yet",
         body = rec and { stage = rec.stage, motion = rec.m and G.counts(rec.m) or "no Motion yet", weapon_set = rec.type, self_test = rec.test_result, joints_bound = rec.bound,
             rig = rec.rig, motion_kept_on = G.keep_enabled == true } or "no body of its own yet",
@@ -49659,7 +49957,11 @@ function V.killed(info) -- app.EnemyActionController.onDeadForStats: an enemy di
     local now = os.clock()
     if not (enemy.hit.my_attack_at and now - enemy.hit.my_attack_at <= 1.5) or info == nil then return end
     local ok, by = pcall(function() return tostring(info:call("get_attackOwner"):call("get_Name")) end)
-    if not ok or not by:match("^[Ww][Pp]%d") then return end
+    -- (13.178, the owner: "Put voice lines for the character that you have chosen") NO KILL WAS EVER SAID: none in the ten recordings of 30 and 31 December, while hurt and healing are heard and played for every character.
+    -- Only a weapon's name (wp...) counted, and in Nightmare the same rule counted nobody's kill (13.158). getAttackOwner gives whoever stands behind the attack: that this is my player and not the gun is a GUESS
+    -- (last_owner in the report says it). Now everything counts that is not an enemy, a trap or a thing of the level; the shot or swing of mine just before it is asked for above.
+    V.last_owner = ok and by or "nobody"
+    if not ok or by == "nil" or by:match("^[Ee]m%d") or by:lower():match("^sm%d") or by:lower():find("turret", 1, true) or by:lower():find("trap", 1, true) then return end
     V.due = now + 0.6 -- (after the shot, not under it)
 end
 function V.update(now)
@@ -49686,7 +49988,7 @@ net_on(V.MSG, function(payload) V.receive(payload) end)
 function V.report()
     local parts = {}
     for who, p in pairs(V.parts) do parts[who] = p.failed and "failed" or p.ready and "ready" or "starting" end
-    return { on = V.on, hooked = V.hooked, counts = V.n, parts = parts, last_play = V.last_play, last_error = V.last_error, log = V.lines }
+    return { on = V.on, hooked = V.hooked, counts = V.n, parts = parts, last_play = V.last_play, last_owner = V.last_owner, last_error = V.last_error, log = V.lines }
 end
 end
 function CFG.vsync.report()
