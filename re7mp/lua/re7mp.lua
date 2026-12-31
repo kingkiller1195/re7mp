@@ -76845,11 +76845,8 @@ function CFG.turn.draw_a(now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
     pcall(CFG.tvask.draw, now) -- (13.97)
-<<<<<<< HEAD
     pcall(CFG.carride.draw, now) -- (13.179)
-=======
     if CFG.leave.q or CFG.leave.toast then pcall(CFG.leave.draw, now) end -- (13.179)
->>>>>>> work-bl1
     pcall(CFG.vsync.draw, now) -- (13.97)
     pcall(CFG.cutskip.draw, now) -- (13.99996)
     pcall(CFG.srun.draw, now) -- (13.9993)
