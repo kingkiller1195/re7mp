@@ -33401,6 +33401,7 @@ function CFG.who.of_object(name)
 end
 
 -- Which character am I playing right now? key (known), "other" (a player object that is none of the list), or nil (not found yet).
+CFG.who.STANDS = { parts = true, size = true, go = true, running = true } -- (13.179) the steps of CFG.real in which a body is there
 function CFG.who.playing()
     local n = mgr.player_name
     if type(n) ~= "string" then return nil end
@@ -33613,7 +33614,10 @@ function CFG.who.update(now)
     -- (13.106, 28 Dec, SEEN in two copies) MY PARTNER WAS INVISIBLE FOR THE WHOLE OF NOT A HERO. They were in first; my game, still at the title, heard "Chris", found none there and gave up, "a new scene tries again" never came
     -- (the whole episode is one), and Ethan, who stands in for a missing one, does not exist in it either: no body, looked for 41 times. Tried again every AGAIN_S while no body stands there, or when I am that character
     -- myself: then he is here.
-    if W.unavailable and W.unavailable == want and now - (W.gave_up_at or now) >= W.AGAIN_S and player_object() ~= nil and not (CFG.busy and CFG.busy.busy) and (W.playing() == want or R.stage ~= "go") then
+    -- (13.179, 31 Dec, SEEN in two copies: 28 times in 8 minutes) AND THEN IT WAS TRIED WHILE ETHAN STOOD THERE. PROVEN live: a body that is up goes on from "go" to "running", and only "go" counted as standing: every 15 s
+    -- Ethan was taken down, the missing model looked for, and Ethan made again; for about 7 s of it nobody or the green figure stood there. For everybody whose partner chose a character this game cannot load.
+    local stands = W.STANDS[R.stage] == true
+    if W.unavailable and W.unavailable == want and now - (W.gave_up_at or now) >= W.AGAIN_S and player_object() ~= nil and not (CFG.busy and CFG.busy.busy) and (W.playing() == want or not stands) then
         W.applied, W.unavailable, W.gave_up_at = nil, nil, now
         W.tried_again = (W.tried_again or 0) + 1
     end
