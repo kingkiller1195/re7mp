@@ -682,6 +682,54 @@ function V.question()
     return nil
 end
 
+-- (13.161, 31 Dec, the owner's list: "make A yes and B no") the right hand's A and B, for CFG.ask in re7mp.lua. First answer: is a headset on at all
+function V.ab()
+    if not V.headset() then return false end
+    local a, b = false, false
+    pcall(function()
+        local r = vrmod:get_right_joystick()
+        a, b = vrmod:is_action_active(vrmod:get_action_a_button(), r) == true, vrmod:is_action_active(vrmod:get_action_b_button(), r) == true
+    end)
+    return true, a, b
+end
+-- Every question the mod draws at the top of the screen (CFG.tapejoin.mid_text), once, as a subtitle: the drawing itself is never seen in a headset
+V.ask = { AGAIN_S = 60 }
+function V.asked(text)
+    if not V.headset() or not text:find("= yes", 1, true) then return end
+    local now, key = os.clock(), text:gsub("%d+", "")
+    local Q = V.ask
+    if Q.key == key and now - Q.seen < 3 then Q.seen = now return end
+    local again = Q.key == key and now - Q.at < Q.AGAIN_S
+    Q.key, Q.seen = key, now
+    if again then return end
+    Q.at = now
+    V.tell((text:gsub("%s*%(%d+ s%)", ""):gsub("Y or hold A", "Hold A"):gsub("N or hold B", "hold B"):gsub("= yes%s+hold B", "= yes, hold B"):gsub("%s+", " ")))
+    V.signal(2, now)
+end
+-- (13.161, the owner's list: "The health bars dont show in vr", "Boss health bars dont show") THE BOSS'S HEALTH IN WORDS. A bar can not be drawn into a headset from here (see V.s), so his health is said as a subtitle: when
+-- the fight begins, then at each step of STEP, GAP_S apart at least, and never while other words wait. The small bars over ordinary enemies have no such way: they stay on the monitor. NOT RUN with a headset.
+V.boss = { STEP = 10, GAP_S = 6, told = {}, at = -100 }
+function V.boss_words(rows, now)
+    local B = V.boss
+    if #rows == 0 or not V.headset() then if #rows == 0 and now - (B.seen or now) > 10 then B.told = {} end return end
+    B.seen = now
+    if now - B.at < B.GAP_S or V.s.cur or #V.s.q > 0 then return end
+    for _, r in ipairs(rows) do
+        if r.max and r.max > 0 then
+            local pc = math.max(0, math.min(100, math.ceil(r.hp / r.max * 100)))
+            local step = math.ceil(pc / B.STEP)
+            local last = B.told[r.name]
+            if last == nil or math.abs(step - last) >= 1 then
+                B.told[r.name], B.at = step, now
+                local name = CFG.ids and CFG.ids.label and CFG.ids.label(r.name) or tostring(r.name)
+                V.n.boss_words = (V.n.boss_words or 0) + 1
+                V.tell(string.format("%s  [%s%s]  %d%%", name, string.rep("|", step), string.rep(".", math.floor(100 / B.STEP) - step), pc))
+                return
+            end
+        end
+    end
+end
+
 function V.call_words(long)
     local who = tostring(state.remote_name or "the other player")
     if V.question() then return "Left trigger: YES, join the tape", "Hold it: no" end
@@ -730,8 +778,7 @@ function V.call_tick(now)
     local T = V.question()
     if T and C.asked ~= T.incoming then
         C.asked = T.incoming
-        chat_add("VR", string.format("%s put a tape in the video deck. Join them? Left hand over your head, hold left grip, then left trigger = yes, held 2 s = no.", tostring(T.incoming.who or "The other player")))
-        V.signal(2, now)
+        -- (13.161: the question itself is said by V.asked, with A and B; the left hand's way goes on working)
     end
     local gl = V.grips()
     local menu, busy = CFG.menu and CFG.menu.open, CFG.busy and CFG.busy.busy

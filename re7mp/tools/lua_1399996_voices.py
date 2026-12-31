@@ -10,7 +10,7 @@ def new(extra=""):
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
     L.execute('''T0 = 100 os.clock = function() return T0 end function say() end sent = {} function net_send(k, t) sent[#sent + 1] = k .. ":" .. t end PEER = true function peer_present() return PEER end
 state = { local_pos = { x = 0, y = 0, z = 0 }, render_pos = { x = 1, y = 0, z = 0 }, remote_name = "Bob" } pstat = {} enemy = { hit = {} } HANDLER = {} function net_on(k, f) HANDLER[k] = f end
-CFG = { DEFAULT_NAME = "x", tapejoin = { KEY_YES = 89, mid_text = function(t) TEXT = t end }, busy = {}, menu = {}, dw = {}, tvask = {}, vsync = { MSG = 39, receive = function(p) FILM = p end }, mp = { peers = {} } }
+CFG = { ask = { take = function() end }, DEFAULT_NAME = "x", tapejoin = { KEY_YES = 89, mid_text = function(t) TEXT = t end }, busy = {}, menu = {}, dw = {}, tvask = {}, vsync = { MSG = 39, receive = function(p) FILM = p end }, mp = { peers = {} } }
 KEY = false reframework = { is_drawing_ui = function() return false end, is_key_down = function() return KEY end }
 SPEED = {} sdk = { get_native_singleton = function() return 1 end, find_type_definition = function() return 1 end, typeof = function(t) return t end, call_native_func = function(_, _, m, v) SPEED[#SPEED + 1] = v end }
 function player_object() return "me" end ''' + extra)

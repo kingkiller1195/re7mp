@@ -76,7 +76,7 @@ L.execute('W.got = { key = W.CUTTERS.key, grip = "-0.106 -0.020 0.033 1.0000 0.0
 L.execute('A = { WALK_VISITS = 60, WALK_DEPTH = 6, WALK_SIBLINGS = 30, MAX_PARTS = 3, n = { events = 0, parts_pointed = 0, errors = 0 }, retargeted = {}, NOTES = {}, ready = function() return true end, note = function(t) A.NOTES[#A.NOTES + 1] = t end }')
 L.execute(local_fn("cc(o, ...)") if "\nlocal function cc(o, ...)" in src else "")
 L.execute(cut("A.HAND_JOINTS = ", "\nfunction A.hide_tools") + fn("A.hide_tools()") + fn("A.retarget(c, key, near)"))
-L.execute('''A.go = go("VrDummyPlayer", {}) hands()
+L.execute('''A.there = function() return true end A.go = go("VrDummyPlayer", {}) hands()
 CUT, PEN = go("ChainCutter", {}, { drawn = true }), go("sm1762_Pen_GimmickDraw", {}, { drawn = true }) CLOWN = go("sm1685_TattooDoll", {})
 function part(joint, player, target, root) return go("part", { ["app.GameEventAction"] = obj({ get_isTargetPlayer = player }, { RootJointName = joint, TargetObjTemp = target, RootObjTemp = root }) }) end
 lock = go("sm0316_CutChain01A_ChainCut", {}, { kids = { part("", true, ME, nil), part("R_Wep", false, CUT, ME), part("L_Hand", false, PEN, CLOWN) } })

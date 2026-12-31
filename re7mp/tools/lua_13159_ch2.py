@@ -122,9 +122,11 @@ ok('["3crestkeya"] = true, ["3crestkeyb"] = true,\n    morguekey' in src and src
 L = LuaRuntime(); L.execute(BASE + " H = CFG.house H.bump = function() end H.note = function(t) NOTE = t end CFG.miawalk = { flag = function(n) return FLAG[n] end } SH = obj('sm9011_Shutter01D_Open', true) SH.fsm.st = 'StartState' OBJ[SH.name] = SH SH.fsm.call = function(f, w, v) f.st = v end COP = obj('900_DaveDead_ADE_Event_Obj', true) COP.fsm.st = 'ActivateOff' OBJ[COP.name] = COP")
 L.execute(cut("H.SHUT = {", '-- THE FUSE CABINET ("Fuse cabinet')); L.execute("function t(n) NOW = NOW + 1 H.shutter_tick(NOW) run() end")
 L.execute("R = H.shutter_theirs(NOW) t()"); ok(L.eval("R == true and SH.fsm.st == 'GimmickOpen' and H.SHUT.want == nil"), "their press: my shutter opens, nothing else")
+L.execute("SH.fsm.st = 'MiddleClose' t() A = SH.fsm.st t() t()"); ok(L.eval("A == 'GimmickOpen_End' and SH.fsm.st == A and H.SHUT.open == nil"), "13.161: nobody pushes here, it would go down again: put in the step that stays open")
+L.execute("SH.fsm.st = 'StartState' H.shutter_theirs(NOW) t() COP.fsm.st = 'Event' SH.fsm.st = 'GimmickClose_End' t() t()"); ok(L.eval("SH.fsm.st == 'GimmickClose_End' and H.SHUT.open == nil"), "the cop's scene shuts it in between: left shut")
 L.execute("SH.fsm.st = 'StartState_End' COP.fsm.st = 'Event' H.shutter_theirs(NOW) t()"); ok(L.eval("SH.fsm.st") == "StartState_End", "the cop's scene has begun here: the shutter the level has shut stays shut")
 L.execute("COP.fsm.st = 'ActivateOff' OBJ[SH.name] = nil H.shutter_theirs(NOW) t() W = H.SHUT.want OBJ[SH.name] = SH t()"); ok(L.eval("W ~= nil and SH.fsm.st == 'GimmickOpen'"), "the garage is not loaded here: opened when it is")
-L.execute("LI = { { to = 'SwitchOnCheck', at = NOW }, { to = 'OpenEndCheck', at = NOW } } SH.fsm.st = 'StartState' H.shutter('k', nil, LI, NOW) t()"); ok(L.eval("#LI == 0 and SH.fsm.st == 'GimmickOpen'"), "their script says it is open: the same")
+L.execute("LI = { { to = 'SwitchOnCheck', at = NOW }, { to = 'OpenEndCheck', at = NOW } } SH.fsm.st = 'StartState' H.shutter('k', nil, LI, NOW) t()"); ok(L.eval("#LI == 0 and SH.fsm.st:find('^GimmickOpen') ~= nil"), "their script says it is open: the same")
 L.execute("FLAG.c03_1_DaveDefectHead = true"); ok(L.eval("H.shutter_theirs(NOW)") is False, "after the cop's scene a press is a press again")
 ok('c03e02_10 = "own", c03e02_00 = "move"' in src and "FORCE_ALWAYS = {}" in src, "the cop's loop is nobody's scene; the cop's death still brings the other one in")
 # --- the wall's blow

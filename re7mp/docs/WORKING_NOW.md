@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec | Garage (car, Jack, shutter), 21, VR add-on, from the owner's 02:43 report: `re7mp.lua`, `addons/vr.lua` | 13.161 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 31 Dec, Claude H: 13.161 pushed, NOT released: garage (car's place, forced seat, Jack, shutter), 21, VR. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.161. **Next:** two copies when RE7 is closed: the garage (get in, get out, the other one gets in, Retry), then 21 for more than 2 minutes; then alpha 105 on the owner's word.
+- Next free: 13.162, alpha 105 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.160 = v0.13 alpha 104, with 13.159: the crash at the title with a headset. START HERE
 - HANDOFF_NOTES, 13.160. Next free: 13.161, alpha 105 (ask), launcher message 65015. Script message kinds: 102 is the hatch; 101, 103, 104 are free.
