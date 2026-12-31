@@ -2,6 +2,20 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 109
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 109. Start a **new** 21 match.
+
+**These changes have NOT been played yet.** Please test 21 against each other, and send a report from **both** players while you are still connected, also when it went well.
+
+**21 against each other**
+
+- Fixed: **the table froze** when one player stayed and the other one used trump cards and then stayed too. The game alone decides now when a round is over: with its verdict, when somebody is hurt or it is a draw.
+- Fixed: **a retry starts a proper new match**, 0 : 0 with a new deck. Before, the cards were dealt and nothing followed.
+- **The other player's character sits opposite you**, the one they chose in the launcher. Without a choice it is Clancy. Cut fingers and a moving face are not shown on it.
+- **The deck is shuffled before every hit**, the same way for both, so a removed card does not simply come back.
+- Both tables compare their verdicts, and it is said at the top of the screen when they do not match.
+
 ## v0.13 alpha 108
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 108. Start a **new** 21 match.
