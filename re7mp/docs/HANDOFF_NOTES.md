@@ -1,5 +1,8 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.172, 21: the deck is shuffled before every hit. Pushed, NOT released. NOT RUN IN A GAME
+The owner: "before someone hits it should shuffle the deck so that removes arent just an inconvenience". READ: `takeCard` takes the last card of the stock, and a card put back was sorted in where it came from, so it was often drawn again. `V.mix()` right before a hit of mine or theirs: the numbers left, sorted, then shuffled by seed, round and number of moves, so both games get the same order without a message. Trump cards that ask for a number are not touched. Test `tools/lua_13172.py`. **Read next time:** `counts.shuffles` (the same in both files), the hands after a Remove or Return.
+
 ## 31 Dec, Claude H: 13.171, 21: a retry is a new match, the other player's character sits opposite. Pushed, NOT released. NOT RUN IN A GAME
 Script test `tools/lua_13171.py`. From the joiner's running game on alpha 108 (06:27 to 06:34).
 - **"when we retry it doesnt restart the match correctly"** PROVEN: both games restarted (06:32:17, the shared Retry), the cards were dealt 10 s later and nothing followed; "at the table" never came again. The retry makes the level anew, the script held the old machines (a dead one answers "?" and throws nothing), and the old match and deck went on. `V.again()`: when both games restart, or when the table's object is gone: machines looked for again, 0 : 0, game 1, a new deck from the host; the deck of before is refused (`last_seed`).

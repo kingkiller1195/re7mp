@@ -16,7 +16,7 @@ L.execute("CH = 30 FG.on_message('g|X_Flag|!IsElectricBetGame', 1)"); ok(L.eval(
 L.execute("FG.update(1) FG.update(2)"); ok(L.eval("WORKED == nil and FORGOT == 1"), "nor told or switched; what was waiting is dropped once")
 L.execute("CH = 5 FG.update(3)"); ok(L.eval("WORKED == 1 and FG.at_table == nil"), "away from it: as before")
 L.execute("CFG.vs21 = { on = true } FG.update(4)"); ok(L.eval("WORKED == 1"), "against each other: from the moment one sits down")
-i = src.index("    local function mine(m)"); L = LuaRuntime(); L.execute('''H, SAID, MOVES = {}, {}, {} SKIP, F = "skip", "" W = "me" V = { n = {}, begun = 1, f = { pl = {} }, whose = function() return W end, say = function(t) SAID[#SAID + 1] = t end, move = function(m) MOVES[#MOVES + 1] = m end, state_of = function() return ST end }
+i = src.index("    local function mine(m)"); L = LuaRuntime(); L.execute('''H, SAID, MOVES = {}, {}, {} SKIP, F = "skip", "" W = "me" V = { shuffle_for_hit = function() end, n = {}, begun = 1, f = { pl = {} }, whose = function() return W end, say = function(t) SAID[#SAID + 1] = t end, move = function(m) MOVES[#MOVES + 1] = m end, state_of = function() return ST end }
  function hook(t, m, f) H[t] = f end ''' + src[i:src.index('    hook(F .. "CardGameUseItem", "start"', i)])
 L.execute("ST = 'DrawCard' A = H.CardGameTakeCard() B = H.CardGameSetPlayerNoTakeCard()"); ok(L.eval("A == nil and B == nil and MOVES[1] == 'd' and MOVES[2] == 's' and V.rest_pl == nil"), "my draw and my stay in my turn: done and told")
 L.execute("W = 'they' A = H.CardGameTakeCard() B = H.CardGameSetPlayerNoTakeCard()"); ok(L.eval("A == 'skip' and B == 'skip' and #MOVES == 2 and V.n.not_my_turn == 2 and V.rest_pl == true"), "in his turn: neither done nor told")
