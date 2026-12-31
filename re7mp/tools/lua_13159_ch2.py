@@ -98,4 +98,75 @@ L.execute("at(0, false) at(0.4, false)"); ok(L.eval("COL.on == nil"), "just stop
 L.execute("at(1, true)"); ok(L.eval("COL.on") is False, "it moves on: off first")
 L.execute("PX = 0.5 at(2, false) at(3, false)"); ok(L.eval("COL.on") is False, "I stand in it: not round me"); L.execute("PX = 3 at(4, false)"); ok(L.eval("COL.on") is True, "I left: solid")
 L.execute('at(5, true) S.rs.phase = "puppet" at(6, false) at(7, false)'); ok(L.eval("COL.on") is False, "I ride in it: never")
+# ===== the owner's answers of 31 Dec =====
+# --- the dog heads
+CR = BASE + """ items = { have_count = function(id) return BAG[id] or 0, true end, take_out = function(id, n) BAG[id] = (BAG[id] or 0) - n end } BAG = {} NOTES = {}
+ CFG.sharedkey = { note = function(t) NOTES[#NOTES + 1] = t end } CFG.door = { old_try = function() return OLD end } CFG.hatch = { MSG = 102 }
+ DOOR = obj("door", true) KID = { GimmickA = { st = "Default" }, GimmickB = { st = "Default" }, GimmickC = { st = "Default" }, ItemReaction = { st = "StateCheck_Reaction" } } OBJ.sm2013_TripleCrestDoor01A_ItemKeyLock = DOOR
+ CFG.gsync.child = function(_, n) return KID[n] and { call = function() return { call = function() return KID[n] end } end } end
+ CFG.gsync.put = function(f, s) PUT = (PUT or "") .. s .. " " local x = s:match("SelectSuccess(%u)") if x then KID["Gimmick" .. x].st = "StateCheck_GimmickOpen" end return true end
+ function go(s) local till = NOW + s while NOW < till - 1e-6 do NOW = NOW + 0.5 CFG.crest.update(NOW) run() end end NOW = 1000"""
+def crest(lua=""): L = LuaRuntime(); L.execute(CR); L.execute(cut("CFG.crest = {", "net_on(CFG.hatch.MSG")); L.execute(lua); return L
+L = crest('BAG["3CrestKeyC"] = 1 BAG["3CrestKeyA"] = 1 go(5)'); ok(L.eval('PUT == nil and #SENT == 0 and BAG["3CrestKeyC"] == 1'), "no head in the door: nothing is told, nothing is taken")
+L.execute('KID.GimmickC.st = "StateCheck_GimmickOpen" go(6)'); ok(L.eval('BAG["3CrestKeyC"] == 0 and BAG["3CrestKeyA"] == 1 and SENT[1] == "d|C"'), "C is in its place: my own C goes, A stays, the other game is told")
+L = crest('BAG["3CrestKeyB"] = 1 CFG.crest.heard("B", NOW) go(4)'); ok(L.eval('PUT == nil'), "theirs has B: the item use gets its time first")
+L.execute('CFG.crest.heard("B", NOW) go(8)'); ok(L.eval('PUT == "SelectSuccessB " and BAG["3CrestKeyB"] == 0'), "still missing in mine: put in by the door's own step, once, and mine out of the bag")
+L = crest('KID.ItemReaction.st = "SelectSuccessA" CFG.crest.heard("B", NOW) go(4) CFG.crest.heard("B", NOW) go(6)'); ok(L.eval("PUT == nil"), "the door is busy with another one: waits")
+L.execute('KID.ItemReaction.st = "StateCheck_Reaction" CFG.crest.heard("B", NOW) go(4)'); ok(L.eval('PUT == "SelectSuccessB "'), "and then does it")
+L = crest('OLD = true CFG.crest.heard("ABC", NOW) go(10)'); ok(L.eval("PUT == nil"), "over a shared retry the old door does not count")
+L = crest('CFG.crest.heard("A", NOW) go(2) CFG.busy.busy = true go(2) CFG.busy.busy = nil go(20)'); ok(L.eval("PUT == nil"), "a load forgets what was heard")
+L = crest('CFG.biorand = { own = function() return true end } BAG["3CrestKeyA"] = 1 KID.GimmickA.st = "StateCheck_GimmickOpen" go(6)'); ok(L.eval('BAG["3CrestKeyA"]') == 1, "on a BioRand seed the spare one is not touched")
+L = crest('OUT = {} CFG.crest.look({ crest = "A" }, DOOR, OUT) S1 = OUT.shut SAID = OUT.open() CFG.crest.look({ crest = "A" }, DOOR, OUT)'); ok(L.eval('S1 == true and SAID == "put in" and OUT.shut == false'), "the net under the shared keys can put one in")
+ok('["3crestkeya"] = true, ["3crestkeyb"] = true,\n    morguekey' in src and src.count('door = "sm2013_TripleCrestDoor01A_ItemKeyLock", ') == 3, "A and B are one for both, C is given to each; three rows in the net")
+# --- the shutter
+L = LuaRuntime(); L.execute(BASE + " H = CFG.house H.bump = function() end H.note = function(t) NOTE = t end CFG.miawalk = { flag = function(n) return FLAG[n] end } SH = obj('sm9011_Shutter01D_Open', true) SH.fsm.st = 'StartState' OBJ[SH.name] = SH SH.fsm.call = function(f, w, v) f.st = v end COP = obj('900_DaveDead_ADE_Event_Obj', true) COP.fsm.st = 'ActivateOff' OBJ[COP.name] = COP")
+L.execute(cut("H.SHUT = {", '-- THE FUSE CABINET ("Fuse cabinet')); L.execute("function t(n) NOW = NOW + 1 H.shutter_tick(NOW) run() end")
+L.execute("R = H.shutter_theirs(NOW) t()"); ok(L.eval("R == true and SH.fsm.st == 'GimmickOpen' and H.SHUT.want == nil"), "their press: my shutter opens, nothing else")
+L.execute("SH.fsm.st = 'StartState_End' COP.fsm.st = 'Event' H.shutter_theirs(NOW) t()"); ok(L.eval("SH.fsm.st") == "StartState_End", "the cop's scene has begun here: the shutter the level has shut stays shut")
+L.execute("COP.fsm.st = 'ActivateOff' OBJ[SH.name] = nil H.shutter_theirs(NOW) t() W = H.SHUT.want OBJ[SH.name] = SH t()"); ok(L.eval("W ~= nil and SH.fsm.st == 'GimmickOpen'"), "the garage is not loaded here: opened when it is")
+L.execute("LI = { { to = 'SwitchOnCheck', at = NOW }, { to = 'OpenEndCheck', at = NOW } } SH.fsm.st = 'StartState' H.shutter('k', nil, LI, NOW) t()"); ok(L.eval("#LI == 0 and SH.fsm.st == 'GimmickOpen'"), "their script says it is open: the same")
+L.execute("FLAG.c03_1_DaveDefectHead = true"); ok(L.eval("H.shutter_theirs(NOW)") is False, "after the cop's scene a press is a press again")
+ok('c03e02_10 = "own", c03e02_00 = "move"' in src and "FORCE_ALWAYS = {}" in src, "the cop's loop is nobody's scene; the cop's death still brings the other one in")
+# --- the wall's blow
+KN = BASE + """ pstat = {} player = obj("Pl0000", true) function player_object() return player end tracer = { crumb = function() end } CFG.jack = { mine = function() return HELD end } CFG.hatch = { MSG = 102 }
+ CFG.jackdo.hook = function(_, _, f) HOOK = f end sdk.to_managed_object = function(x) return { call = function() return x end } end state.role = "join" state.local_pos = { x = 12.5, y = 1.6, z = 13 }
+ local function half(n, me) return { n = n, add_ref = function() end, call = function() return me end } end
+ LIST = { half("EM", false), half("PL", true) } LO = { call = function(_, w, i, v) if w == "get_Count" then return #LIST elseif w == "get_Item" then return LIST[i + 1] elseif w == "RemoveAt" then table.remove(LIST, i + 1) else table.insert(LIST, i + 1, v) end end }
+ EV = { get_address = function() return 5 end, call = function(_, w, n) if w:find("findEventSetting") then return n and { get_field = function() return LO end } end STARTED, WITH = n, #LIST .. LIST[1].n if FAIL then error("no") end EAC.cur = TASK end }
+ TASK = { call = function() return EV end } EAC = { get_field = function(e, n) if n == "CurrentTask" then return e.cur end return e.nxt end, set_field = function(e, _, v) e.nxt = v end, call = function(e, w) if w == "get_isActive" then return e.cur ~= nil end ENDED = (ENDED or 0) + 1 if not STUCK then e.cur = nil end end }
+ player.comp = EAC WALLO = obj("sm9048_BreakWallanim", true) WALLO.comp = EV OBJ.sm9048_BreakWallanim = WALLO
+ function go(s) local till = NOW + s while NOW < till - 1e-6 do NOW = NOW + 0.1 CFG.jbreak.update(NOW) run() end end NOW = 100"""
+def knock(lua=""): L = LuaRuntime(); L.execute(KN); L.execute(cut("CFG.jbreak = {", "-- THE HATCH IN THE PANTRY")); L.execute(lua); return L
+L = knock('CFG.jbreak.heard("F", NOW) go(0.3)'); ok(L.eval('STARTED == "em3000_DestroyWall" and WITH == "1PL" and #LIST == 2 and LIST[1].n == "EM"'), "told: my own wall's event with my half alone, and its list is whole again")
+L.execute("EAC.cur = nil go(1)"); ok(L.eval("CFG.jbreak.held == nil and ENDED == nil"), "over by itself: nothing is ended")
+L = knock('CFG.jbreak.heard("B", NOW) go(9)'); ok(L.eval('STARTED == "em3000_DestroyWallBack" and ENDED == 1 and EAC.cur == nil and CFG.jbreak.held == nil'), "it does not end: ended by the game's own call after 8 s, control is back")
+L = knock('CFG.jbreak.heard("F", NOW) go(0.5) pstat.downed = true go(0.5)'); ok(L.eval("ENDED == 1 and EAC.cur == nil"), "I go down in it: ended at once")
+L = knock('FAIL = true CFG.jbreak.heard("F", NOW) go(3)'); ok(L.eval('#LIST == 2 and LIST[1].n == "EM" and CFG.jbreak.held == nil'), "the call throws: the list is whole, nobody is held")
+L = knock('EV.call = function(_, w, n) if w:find("findEventSetting") then return { get_field = function() return LO end } end EAC.nxt = TASK end CFG.jbreak.heard("F", NOW) go(4)'); ok(L.eval("EAC.nxt == nil and CFG.jbreak.held == nil"), "it only waits in line: taken out of it, or it would come later")
+L = knock('STUCK = true CFG.jbreak.heard("F", NOW) go(12)'); ok(L.eval("ENDED == 5 and CFG.jbreak.held == nil"), "the game will not let go: tried five times and written down")
+for why, lua in (("I am down", "pstat.downed = true"), ("a menu", "CFG.menu = { open = true }"), ("a scene", 'CFG.guard.why = function() return "a cutscene" end'), ("a hold", "HELD = true"), ("away from the wall", "state.local_pos.x = 20"),
+                 ("my body is taken", "EAC.cur = {}"), ("told too late", "LATE = 1"), ("two halves for a player", "LIST[1] = LIST[2]"), ("I am the host", 'state.role = "host"')):
+    L = knock(lua + ' CFG.jbreak.heard("F", NOW - (LATE or 0)) go(1)'); ok(L.eval("STARTED == nil"), "no blow: " + why)
+L = knock('state.role = "host" go(0.2) HOOK({ 0, 0, "em3000_DestroyWall" }) go(0.2) S0 = #SENT CFG.jbreak.SPOTS[2].run = { at = NOW, put = true, point_at = NOW, fsm = WALLO.fsm, go = WALLO, name = "w", from = "x" } HOOK({ 0, 0, "em8100_Tremors_PL" }) HOOK({ 0, 0, "em3000_DestroyWallBack" }) go(0.2)')
+ok(L.eval('S0 == 0 and #SENT == 1 and SENT[1] == "w|B"'), "the host tells it only when the joiner set the wall off, and which side; his own is his own")
+# --- the car
+CAR = """pstat = { hp = 1000 } BUSY = nil CFG = { guard = { why = function() return BUSY end } } Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end }
+ sdk = { typeof = function(t) return t end, find_type_definition = function() return { get_field = function(_, n) return { get_data = function() return n end } end } end, get_managed_singleton = function() return { call = function(_, _, a, b, f) return RAY(a, b, f) end } end }
+ RAY = function(a, b, f) return f == "TerrainCheckCharacter" end HITS = {} PX, PY, PZ = 0.6, 0, 1 PL = {}
+ PL.call = function(p, w, a) if w == "get_Transform" then return { call = function(_, k, v) if k == "set_Position" then PX, PY, PZ = v.x, v.y, v.z end end } elseif w == "newFakeDamageInfo" then return a elseif w == "addManualDamage" then HITS[#HITS + 1] = a pstat.hp = pstat.hp - a end return p end
+ S = { n = { runovers = 0, runover_held = 0 }, opt = { runover = true, run_damage = 500 }, RUN_SPEED = 2, RUN_W = 1.5, RUN_B = 2.8, RUN_F = 3, RUN_COOL = 1.5, runover_at = -100, car = {}, rs = { phase = "bystander" }, puppet = { placed = { x = 0, y = 0, z = 0 } }, remote = { flags = 0, state = "PlayerDriving", speed = 5 },
+   player_pos = function() return PX, PY, PZ, PL end, qinv = function(q) return q end, qrot = function(_, v) return v end, quat_of = function() return {} end, crumb = function() end, clean = function() end, note = function() end, fail = function(e) ERR = tostring(e) end }
+ NOW = 0 MPS = 0 function go(s) local till = NOW + s while NOW < till - 1e-6 do NOW = NOW + 1 / 60 S.puppet.placed.z = S.puppet.placed.z + MPS / 60 S.runover_tick(NOW) S.push_tick(NOW) end end"""
+def car(lua): L = LuaRuntime(); L.execute(CAR); L.execute(cut("S.FRIEND_LO, S.FRIEND_HI", "-- The runner's side of the end: tell the other game")); L.execute("PX = 9 go(4) S.puppet.placed.z = 0 PX = 0.6 " + lua); return L
+L = car("MPS = 5 PX = 9 go(1) PX, PZ = 0.6, S.puppet.placed.z + 1 go(1)"); ok(L.eval("ERR == nil and #HITS == 1 and HITS[1] > 150 and HITS[1] < 230"), "a friend drives into me at 5 m/s: hurt once, " + str(L.eval("HITS[1]")))
+ok(L.eval("PX >= 1.35 and PY == 0"), "and pushed out of its way, to the side I stood on (" + str(round(L.eval("PX"), 2)) + " m)")
+L = car("S.remote.speed = 14 MPS = 14 PX = 9 go(1) PX, PZ = 0.6, S.puppet.placed.z + 1 go(0.4)"); ok(L.eval("#HITS == 1 and HITS[1] == 350"), "at full speed: 350 of 1000, no instant death")
+L = car("MPS = 5 RAY = function() return false end go(0.5)"); ok(L.eval("#HITS == 1 and PX == 0.6 and S.n.push_stopped_no_floor == 1"), "no floor beside me: hurt, not pushed")
+L = car('MPS = 5 RAY = function(a, b, f) return f == "TerrainCheckCharacter" or f == "EffectCheckVision" and b.x > 1.4 end go(0.5)'); ok(L.eval("#HITS == 1 and PX < 1.4 and S.n.push_stopped_wall == 1"), "a wall beside me: I stop in front of it")
+L = car("MPS = 5 RAY = function() return nil end go(0.5)"); ok(L.eval("#HITS == 1 and PX == 0.6"), "the rays give no answer: not pushed")
+for why, lua in (("it stands", "MPS = 0 S.remote.speed = 0"), ("it rolls slowly", "MPS = 1 S.remote.speed = 1"), ("only my picture of it catches up", "MPS = 6 S.remote.speed = 0.5"), ("only its word says so", "MPS = 0"), ("I sit in it", 'MPS = 5 S.rs.phase = "seated"'),
+                 ("I have just got out", 'MPS = 5 S.rs.phase = "out" go(0.1) S.rs.phase = "bystander"'), ("I am down", "MPS = 5 pstat.downed = true"), ("a scene plays", 'MPS = 5 BUSY = "a cutscene"'), ("the box is off", "MPS = 5 S.opt.runover = false")):
+    L = car(lua + " go(0.5)"); ok(L.eval("#HITS == 0 and PX == 0.6"), "no hit and no push: " + why)
+L = car("pstat.hp = 40 MPS = 5 go(0.4)"); ok(L.eval("pstat.hp") == 1, "the last point of health stays"); L.execute("PX = 0.6 PZ = S.puppet.placed.z + 2 go(3)"); ok(L.eval("pstat.hp") == 1, "and is not taken by the next one")
+L = car('S.remote.flags = 32 S.remote.state = "EnemyDriving" MPS = 5 go(0.5)'); ok(L.eval("#HITS == 1 and HITS[1] == 500 and PX > 1.3"), "Jack at the wheel: as before, and he pushes too")
 raise SystemExit(1 if bad else 0)
