@@ -132,6 +132,7 @@ void demo_title_tapes() {
         f.character = character_choices()[1 + pick(character_choices().size() - 1)].key;
         for (size_t n = pick(4); n > 0; --n) f.t.sticks.push_back(clean_stick(static_cast<int>(1 + pick(stickers().size() - 1)), 80 + static_cast<int>(pick(840)), 120 + static_cast<int>(pick(760)), static_cast<int>(pick(60)) - 30));
         for (size_t n = pick(4); n > 0; --n) { const Badge& b = badges()[pick(badges().size())]; if (!b.later && std::find(f.worn.begin(), f.worn.end(), b.key) == f.worn.end()) f.worn.push_back(b.key); }
+        if (f.worn.size() < kWornMax && pick(2) == 0) f.worn.push_back(steam_key(static_cast<int>(1 + pick(56) + (pick(2) ? 100 : 0))));  // (13.187)
         if (pick(4) == 0) f.creator = kPassCreator;
         looks.push_back(std::move(f));
     }

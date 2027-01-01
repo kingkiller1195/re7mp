@@ -86,14 +86,27 @@ inline int badge_at(const std::string& key) {
     for (size_t i = 0; i < badges().size(); ++i) if (key == badges()[i].key) return static_cast<int>(i);
     return -1;
 }
+// (13.187, 1 Jan, the owner: "the re7 achievements should be like badges and you can use them on your cassette") one of RE7's on Steam, worn like a badge: "s1" to "s64" (its number there); RE8's "a1" to "a64", here 101 to 164. It gives no points. An older launcher
+// leaves it out (parse_card).
+inline int steam_badge(const std::string& k) {
+    if (k.size() < 2 || k.size() > 3 || (k[0] != 's' && k[0] != 'a') || k[1] < '1' || k[1] > '9' || (k.size() == 3 && (k[2] < '0' || k[2] > '9'))) return 0;
+    const int n = std::stoi(k.substr(1));
+    return n > 64 ? 0 : k[0] == 'a' ? n + 100 : n;
+}
+inline std::string steam_key(int n) { return n > 100 ? "a" + std::to_string(n - 100) : "s" + std::to_string(n); }
+inline bool wearable(const std::string& k) { return badge_at(k) >= 0 || steam_badge(k) > 0; }
 constexpr size_t kWornMax = 3, kTapesMax = 12, kTapeLineMax = 24, kTapeLineBytes = 72;
-constexpr int kRanks = 5;
+// (13.187, 1 Jan, the owner: "up the point ceiling as more are added, adding more ranks") nine, and the last one asks for every point there is, so the ceiling rises with each new badge. An older launcher throws a whole card away
+// whose rank it does not know: they are told 4 at the most (kRanksTold), a newer one reads the real one from the badges (profile).
+constexpr int kRanks = 9, kRanksTold = 5;
+inline int badge_points(const Badge& b) { return b.metal == 3 ? 4 : b.metal; }
+inline int points_there_are() { int n = 0; for (const auto& b : badges()) if (!b.later) n += badge_points(b); return n; }
 inline const char* rank_name(int r) {
-    static const char* n[kRanks] = {"Visitor", "Guest", "Survivor", "One of the family", "Head of the house"};
+    static const char* n[kRanks] = {"Visitor", "Guest", "Survivor", "One of the family", "Head of the house", "Keeper of the farm", "Blood of the Bakers", "Eveline's favourite", "The mold itself"};
     return n[std::clamp(r, 0, kRanks - 1)];
 }
 inline int rank_from(int r) {  // the points it begins at
-    static const int p[kRanks] = {0, 3, 8, 16, 28};
+    static const int p[kRanks] = {0, 3, 8, 16, 28, 42, 56, 72, points_there_are()};
     return p[std::clamp(r, 0, kRanks - 1)];
 }
 inline int rank_of(int points) {
@@ -237,7 +250,7 @@ struct ShownCard {
 inline std::string card_text(uint64_t id, const ShownCard& c) {
     std::string w;
     for (size_t i = 0; i < c.worn.size() && i < kWornMax; ++i) w += (i ? "," : "") + c.worn[i] + (c.marked(c.worn[i]) ? "*" : "");
-    return "card|1|" + std::to_string(id) + "|" + std::to_string(c.rank) + "|" + std::to_string(c.minutes) + "|" + std::to_string(c.round) + "|" + w + "|" + tape_colours(c.tape) +
+    return "card|1|" + std::to_string(id) + "|" + std::to_string(std::min(c.rank, kRanksTold - 1)) + "|" + std::to_string(c.minutes) + "|" + std::to_string(c.round) + "|" + w + "|" + tape_colours(c.tape) +
            (c.tape.finish || c.tape.sticker || !c.tape.pic.empty() ? "." + std::to_string(c.tape.finish) + "." + std::to_string(c.tape.sticker) + "." + c.tape.pic : "") + "|" + clean_tape_line(c.tape.line);
 }
 inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
@@ -253,13 +266,13 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
     }
     uint64_t r = 0, m = 0, e = 0;
     ShownCard c;
-    if (!lobby_parse_u64(f[0], id) || id == 0 || !lobby_parse_u64(f[1], r) || r >= kRanks || !lobby_parse_u64(f[2], m) || m > 10000000 || !lobby_parse_u64(f[3], e) || e > 100000) return false;
+    if (!lobby_parse_u64(f[0], id) || id == 0 || !lobby_parse_u64(f[1], r) || r >= kRanksTold || !lobby_parse_u64(f[2], m) || m > 10000000 || !lobby_parse_u64(f[3], e) || e > 100000) return false;
     if (!parse_tape_colours(f[5].substr(0, 24), c.tape)) return false;
     if (f[5].size() > 24) {  // (13.131) a finish or sticker of a newer launcher, or one their rank cannot have, is left out; so is a picture
         const size_t a = f[5].find('.', 25), b = a == std::string::npos ? a : f[5].find('.', a + 1);
         uint64_t fin = 0, st = 0;
         if (f[5][24] != '.' || b == std::string::npos || !lobby_parse_u64(f[5].substr(25, a - 25), fin) || !lobby_parse_u64(f[5].substr(a + 1, b - a - 1), st)) return false;
-        const int most = r + 1 < kRanks ? rank_from(static_cast<int>(r) + 1) - 1 : 1000000;
+        const int most = r + 1 < kRanksTold ? rank_from(static_cast<int>(r) + 1) - 1 : 1000000;
         if (fin < finishes().size() && extra_open(finishes(), static_cast<int>(fin), most)) c.tape.finish = static_cast<int>(fin);
         if (st < stickers().size() && extra_open(stickers(), static_cast<int>(st), most)) c.tape.sticker = static_cast<int>(st);
         if (const std::string pic = f[5].substr(b + 1); picture_open(pic, most)) c.tape.pic = pic;
@@ -269,7 +282,7 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
         std::string k = f[4].substr(i, end - i);
         const bool mark = !k.empty() && k.back() == '*';  // (13.130)
         if (mark) k.pop_back();
-        if (badge_at(k) >= 0 && std::find(c.worn.begin(), c.worn.end(), k) == c.worn.end()) {
+        if (wearable(k) && std::find(c.worn.begin(), c.worn.end(), k) == c.worn.end()) {
             c.worn.push_back(k);
             if (mark) c.seen.push_back(k);
         }  // (a badge of a newer launcher is left out)
@@ -526,6 +539,9 @@ struct RankCard {
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
     int helped = 0;                             // (13.149) friends helped up while this window was open
+    int best_rank = 0;                          // (13.187) the highest that was reached: a new badge raises the ceiling, and nobody falls
+    uint64_t steam8 = 0;                        // RE8's on Steam
+    uint64_t steam = 0;                         // (13.187) RE7's achievements on Steam, a bit for each (steam_trophies.hpp); not kept in this file
     int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op, 3 = a tester); not kept in this file
     int reach() const { return creator == 1 ? kCreatorOnly : creator ? kCreatorOnly - 1 : points(); }  // what is unlocked
 
@@ -545,12 +561,13 @@ struct RankCard {
     }
     // (13.148, the owner: "as a par of being a creator I should have everything unlocked on max too, same with croissant") Both creators have every badge to wear and the highest rank. What was really earned keeps its
     // day; the rest has none, and is shown as a creator's, not as earned.
-    bool has(const std::string& k) const { const int i = badge_at(k); return earned.count(k) != 0 || (creator != 0 && i >= 0 && !badges()[static_cast<size_t>(i)].later); }
+    bool has(const std::string& k) const { if (const int s = steam_badge(k)) return ((s > 100 ? steam8 >> (s - 101) : steam >> (s - 1)) & 1u) != 0; const int i = badge_at(k); return earned.count(k) != 0 || (creator != 0 && i >= 0 && !badges()[static_cast<size_t>(i)].later); }
+    int rank() const { return std::max(rank_of(shown_points()), best_rank); }
     int shown_points() const { int p = 0; for (const auto& b : badges()) if (has(b.key)) p += b.metal == 3 ? 4 : b.metal; return p; }
     bool wears(const std::string& k) const { return std::find(worn.begin(), worn.end(), k) != worn.end(); }
     bool toggle(const std::string& k) {  // false: not earned, or there are three already
         if (const auto it = std::find(worn.begin(), worn.end(), k); it != worn.end()) { worn.erase(it); return true; }
-        if (!has(k) || badge_at(k) < 0 || worn.size() >= kWornMax) return false;
+        if (!has(k) || !wearable(k) || worn.size() >= kWornMax) return false;
         worn.push_back(k);
         return true;
     }
@@ -660,6 +677,7 @@ struct RankCard {
         }
         give("sr", speedrun_s > 0);
         give("sr4", speedrun_s > 0 && speedrun_s < 4 * 3600);
+        best_rank = std::max(best_rank, rank_of(points()));
         return fresh;
     }
     // (13.149) The ends of the DLCs, helping, 21: numbers that only go up. What they are when RE7 or this window is started gives nothing, what they go up by counts.
@@ -787,7 +805,7 @@ struct RankCard {
     }
     ShownCard shown() const {
         ShownCard c;
-        c.have = true, c.rank = rank_of(points()), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.tape = tape;
+        c.have = true, c.rank = std::max(rank_of(points()), best_rank), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.tape = tape;
         for (const auto& k : worn) if (has(k)) c.worn.push_back(k);  // (a creator's, while the pass is not here: not worn)
         for (const auto& k : c.worn) if (confirmed.count(k)) c.seen.push_back(k);
         c.tape.line = clean_tape_line(tape.line);
@@ -868,7 +886,7 @@ inline std::string card_file_text(const RankCard& c) {
     b += "},\"opened\":{";  // (13.187; an older launcher leaves it out when it writes the file again)
     first = true;
     for (const auto& e : c.opened) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
-    b += "},\"helped\":" + std::to_string(c.helped) + ",\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
+    b += "},\"helped\":" + std::to_string(c.helped) + ",\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"rank\":" + std::to_string(c.best_rank) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
     for (size_t i = 0; i < c.worn.size(); ++i) b += (i ? "," : "") + card_quote(c.worn[i]);
     b += "],\"confirmed\":[";
     first = true;
@@ -909,9 +927,10 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     if (const auto* e = c->get("earned")) for (const auto& kv : e->obj) if (kv.second.type == T::Str) r.earned[kv.first] = kv.second.str;  // (a newer launcher's badge is kept, only not shown)
     if (const auto* e = c->get("opened")) for (const auto& kv : e->obj) if (kv.second.type == T::Str && r.opened.size() < 64) r.opened[kv.first] = kv.second.str;  // (13.187)
     if (const auto* t = c->get("together_s"); t && t->type == T::Num && t->num >= 0) r.together_s = t->num;
+    r.best_rank = json_int(c->get("rank"), 0, kRanks - 1, 0);  // (13.187)
     r.round = json_int(c->get("round"), 0, 100000, 0), r.helped = json_int(c->get("helped"), 0, 100000, 0);
     if (const auto* s = c->get("speedrun_s"); s && s->type == T::Num && s->num > 0) r.speedrun_s = s->num;
-    if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str) && badge_at(k.str) >= 0 && r.worn.size() < kWornMax) r.worn.push_back(k.str);  // (13.148: also one that is not earned: who is a creator is known only later, `shown` looks)
+    if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str) && wearable(k.str) && r.worn.size() < kWornMax) r.worn.push_back(k.str);  // (13.148: also one that is not earned: who is a creator is known only later, `shown` looks)
     // (13.130; a file of 13.129 has none of these)
     if (const auto* w = c->get("confirmed")) for (const auto& k : w->arr) if (r.earned.count(k.str)) r.confirmed.insert(k.str);
     if (const auto* o = c->get("old_speedruns")) r.old_speedruns = o->type == T::Bool && o->b;

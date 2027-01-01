@@ -271,7 +271,7 @@ void draw_slot_mold(HDC dc, int w, int h, const TapeLook& f, int rank, const std
     if (f.creator) draw_star(dc, left, y + S(2), S(18), kSeeThrough, f.creator == kPassTester), left += S(23);
     put_ink(dc, g_mf.name, 0xF1ECE2, f.name, RECT{left, y, w - S(8), y + S(22)}, DT_LEFT | DT_VCENTER, 1);
     int medals = w - S(5);
-    if (!f.kick) for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= S(28), draw_medal(dc, medals, foot - S(31), S(27), badge_at(*it), true, kSeeThrough, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
+    if (!f.kick) for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= S(28), draw_worn(dc, medals, foot - S(31), S(27), *it, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
     else medals = w - S(74);
     std::wstring state = f.state;  // "Host  /  One of the family": without the rank where there is no room for both
     if (const size_t cut = state.find(L"  /  "); cut != std::wstring::npos && S(13) + text_wide(dc, g_mf.tiny, state) > medals) state.resize(cut);

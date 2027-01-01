@@ -1340,8 +1340,8 @@ static void test_tcp_network(const fs::path& tmp) {
     std::string err;
     CHECK(host.start(ch, err));
     std::atomic<int> fa{0}, fb{kFlagReady | (2 << 1)};
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 3800, &fa); });
-    std::thread g2([&] { fake_game(cj.data_dir, -50.0, 70.0, 3800, &fb); });
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 5600, &fa); });  // (13.188: 3800; the games stopped 0.1 s after the joiner was back, and it failed by chance)
+    std::thread g2([&] { fake_game(cj.data_dir, -50.0, 70.0, 5600, &fb); });
     std::this_thread::sleep_for(milliseconds(400));
     CHECK(join.start(cj, err));  // the joiner starts after the host and connects on its own
     std::this_thread::sleep_for(milliseconds(1800));

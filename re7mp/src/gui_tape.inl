@@ -154,7 +154,7 @@ void draw_cassette(HDC dc, int x, int y, int w, const CassetteLook& f, bool shad
     CharUpperBuffW(rank.data(), static_cast<DWORD>(rank.size()));
     put_text(dc, typed.f, f.creator ? (dark ? title_ink(f.creator) : f.creator == kPassTester ? 0x46525E : 0x8A5A00) : ink, rank, RECT{left, y + Z(79), right, y + Z(95)}, DT_LEFT | DT_VCENTER);
     at = left;
-    for (const auto& k : f.worn) draw_medal(dc, at, y + Z(97), Z(30), badge_at(k), true, kSeeThrough, std::find(f.marks.begin(), f.marks.end(), k) != f.marks.end()), at += Z(32);
+    for (const auto& k : f.worn) draw_worn(dc, at, y + Z(97), Z(30), k, std::find(f.marks.begin(), f.marks.end(), k) != f.marks.end()), at += Z(32);
     const Layer& photo = taped_photo(photo_key(f.t, f.character), u);
     const int px = x + Z(296) - photo.w / 2, py = y + Z(75) - photo.h / 2;
     lay_shadow(dc, px + Z(1), py + Z(2), photo, 110);

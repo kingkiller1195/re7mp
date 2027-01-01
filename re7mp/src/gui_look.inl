@@ -94,7 +94,7 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
-        case 14: case 15: case 17: case 18: case 19: case 20: case 21: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 14: case 15: case 17: case 18: case 19: case 20: case 21: case 22: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
         case 16: return {g_their_title.empty() ? L"Player" : g_their_title, L"player profile"};  // (13.143)
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -224,7 +224,7 @@ void draw_start_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h);
 bool nav_here(int id) {
     switch (id) {
         case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
-        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18 || g.page == 19 || g.page == 20 || g.page == 21;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18 || g.page == 19 || g.page == 20 || g.page == 21 || g.page == 22;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -710,7 +710,7 @@ void place_controls() {
     // the rank card (13.129)
     {   // (13.149) seven of them
         int n = 0;
-        for (const int id : {IDC_CARD_TAB1, IDC_CARD_TAB6, IDC_CARD_TAB7, IDC_CARD_TAB5, IDC_CARD_TAB2, IDC_CARD_TAB3, IDC_CARD_TAB4}) put(id, kPageCardBoth, kX + 74 * n++, 114, 72, 30);
+        for (const int id : {IDC_CARD_TAB1, IDC_CARD_TAB6, IDC_CARD_TAB7, IDC_CARD_TAB5, IDC_CARD_TAB8, IDC_CARD_TAB2, IDC_CARD_TAB3, IDC_CARD_TAB4}) put(id, kPageCardBoth, kX + 65 * n++, 114, 63, 30);
     }
     // (13.131) the third tab
     put(IDC_TAPE_BIG3, kPagePics, kX - 8, 146, 244, 142);
@@ -734,6 +734,8 @@ void place_controls() {
     }
     for (int i = kRe7Badges; i < kTeamBadges; ++i) { const int n = i - kRe7Badges; put(IDC_BADGE + i, kPageCard8, kX + (n % 3) * (W + 8) / 3, 318 + (n / 3) * 80, (W + 8) / 3 - 8, 74); }  // (13.142)
     for (int i = 0; i < kRe7Badges; ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
+    put(IDC_STEAM_GAME, kPageSteam, kX + 10 * (W + 6) / 12, 322 + 4 * 64 + 14, 2 * (W + 6) / 12 - 6, 32);  // (the two free places behind the 58)
+    for (int i = 0; i < kSteamButtons; ++i) put(IDC_STEAM + i, kPageSteam, kX + (i % 12) * (W + 6) / 12, 322 + (i / 12) * 64, (W + 6) / 12 - 6, 60);  // (13.187)
     put(IDC_CARD_HINT, kPageBadgesBoth, kX + 530, 112, W - 530, 18, A_W);
     put(IDC_CARD_NOTE, kPageBadgesBoth, kX + 530, 130, W - 530, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX - 8, 146, 402, 228);

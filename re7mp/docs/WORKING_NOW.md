@@ -10,6 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 1 Jan 2027, Claude J: 13.188 = v0.13 alpha 115 (13.181 to 13.188). Seen in two copies, no play session. START HERE
+- HANDOFF_NOTES, 13.188. **Next:** read the first reports of alpha 115 from BOTH players: is anything still late (the link), 21, joining without a save, autosaves of both.
+- Next free: 13.189, alpha 116 (ask), launcher message 65016. Script message kinds: 106 is free.
+
 ### 1 Jan 2027, Claude J: 13.187 pushed, NOT released (with 13.181 to 13.186): fifteen characters and their unlocks, 21 (chair, fingers, own hands, mouse, hit at once). Seen in two copies, no play session. START HERE
 - HANDOFF_NOTES, 13.187; who earns what: UNLOCKS.md. **Next:** a 21 match up to game 4 (fingers again), Not a Hero begun in two copies to see `this_episode_counts_as`, then alpha 115 on the owner's word.
 - Next free: 13.188, alpha 115 (ask), launcher message 65016. Script message kinds: 106 is free (96 has a second form now, "d|n").
@@ -35,7 +39,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 - HANDOFF_NOTES, 13.180. **Next:** a Bedroom session of both past the fork, and their files.
 - Next free: 13.181, alpha 115 (ask). Message kinds as below.
 
-### 31 Dec, Claude I: 13.179 = v0.13 alpha 113, with 13.178 and 13.177 (the owner said to release it and plays it later): the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
+### 31 Dec, Claude I: 13.179 = v0.13 alpha 113, with 13.178 and 13.177 (the owner said to release it and plays it later): the whole bug list and the owner's answers. Partly seen in two copies, no play session.
 - HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; the owner answers when up again.
 - Next free: 13.180, alpha 114 (ask), launcher message 65015. Script message kinds: 104 is free (101: load and quit, 103: the car's seat).
 

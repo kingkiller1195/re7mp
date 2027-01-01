@@ -236,6 +236,9 @@ enum : int {
     IDC_CARD_TAB6 = 1646,    // (13.149) playing together, the DLCs
     IDC_CARD_TAB7 = 1647,    // (13.149) versus
     IDC_THEIR_MORE = 1648,   // (13.149) the other half of their achievements
+    IDC_STEAM_GAME = 1691,   // (13.187) RE7's or RE8's
+    IDC_CARD_TAB8 = 1690,    // (13.187) RE7's achievements on Steam, to wear
+    IDC_STEAM = 1900,        // ... 1900 to 1963
     IDC_PIC = 1650,          // ... 1650 (none) to 1689 (13.187; 1700 is the next one taken)
     IDC_FINISH_HEAD = 1607,
     IDC_STICKER_HEAD = 1608,
@@ -985,17 +988,30 @@ int my_re7_minutes() {
 
 // (13.185) RE7's achievements of this player, from Steam's own file for its library page; `names`: what they are called, in the language of this Steam.
 std::map<int, std::string> g_trophy_names, g_trophy_icons;  // g_trophy_icons: the file of each picture
-Trophies my_trophies() {
-    const uint32_t account = steam_active_user();
+// re8: (13.187, the owner: "we should do the steam achievements for 8 too") the same of Resident Evil 8; its numbers stand 100 higher in the two lists.
+Trophies my_trophies(bool re8 = false) {
+    const uint32_t account = steam_active_user(), app = re8 ? 1196590u : kSteamAppIdRe7;
+    const std::string head = re8 ? "" : kTrophyHead7;
+    const int add = re8 ? 100 : 0;
+    if (g_trophy_icons.lower_bound(add + 1) == g_trophy_icons.lower_bound(add + 65)) for (const fs::path& steam : re8_steam_roots()) {  // (13.187) names and pictures first: the others wear them too, whoever is signed in here
+        std::ifstream s(steam / L"appcache" / L"stats" / (L"UserGameStatsSchema_" + std::to_wstring(app) + L".bin"), std::ios::binary);
+        if (!s) continue;
+        read_trophy_names(std::string((std::istreambuf_iterator<char>(s)), std::istreambuf_iterator<char>()), g_trophy_names, &g_trophy_icons, head, add);
+        break;
+    }
     if (account == 0) return {};
     for (const fs::path& steam : re8_steam_roots()) {
-        std::ifstream f(steam / L"userdata" / std::to_wstring(account) / L"config" / L"librarycache" / (std::to_wstring(kSteamAppIdRe7) + L".json"), std::ios::binary);
+        std::ifstream f(steam / L"userdata" / std::to_wstring(account) / L"config" / L"librarycache" / (std::to_wstring(app) + L".json"), std::ios::binary);
         if (!f) continue;
         const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-        const Trophies t = read_trophies(text, &g_trophy_names);
-        std::ifstream s(steam / L"appcache" / L"stats" / (L"UserGameStatsSchema_" + std::to_wstring(kSteamAppIdRe7) + L".bin"), std::ios::binary);
-        if (s) read_trophy_names(std::string((std::istreambuf_iterator<char>(s)), std::istreambuf_iterator<char>()), g_trophy_names, &g_trophy_icons);
-        if (t.got >= 0) return t;
+        Trophies t = read_trophies(text, &g_trophy_names, head, add);
+        if (t.got < 0) continue;
+        const auto whole = [&](const std::wstring& name) {
+            std::ifstream s(steam / L"appcache" / L"stats" / (name + std::to_wstring(app) + L".bin"), std::ios::binary);
+            return s ? std::string((std::istreambuf_iterator<char>(s)), std::istreambuf_iterator<char>()) : std::string();
+        };
+        t.mask |= read_trophy_times(whole(L"UserGameStatsSchema_"), whole(L"UserGameStats_" + std::to_wstring(account) + L"_"), head);  // (13.187)
+        return t;
     }
     return {};
 }
@@ -2064,10 +2080,10 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     if (own == IDC_START) return draw_start(d);
     if (own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
     if (draw_card_item(d)) return;  // (13.129)
-    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5 || own == IDC_CARD_TAB6 || own == IDC_CARD_TAB7;
+    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5 || own == IDC_CARD_TAB6 || own == IDC_CARD_TAB7 || own == IDC_CARD_TAB8;
     const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
-    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB6 ? kPageTeam : own == IDC_CARD_TAB7 ? kPageVersus : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets);
+    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB6 ? kPageTeam : own == IDC_CARD_TAB7 ? kPageVersus : own == IDC_CARD_TAB8 ? kPageSteam : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets);
     wchar_t words[64] = {};
     GetWindowTextW(d->hwndItem, words, 63);
     draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, words, g.page == tab_page); });  // (13.143, 13.144)
@@ -5973,6 +5989,8 @@ void refresh_status() {
         }
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         g_slot_profiles = st.running ? st.lobby_profiles : std::vector<ShownProfile>{};  // (13.143)
+        for (size_t i = 0; i < g_slot_cards.size() && i < g_slot_profiles.size(); ++i)  // (13.187) the ranks above the fifth: by their badges
+            if (g_slot_cards[i].have && g_slot_profiles[i].have) g_slot_cards[i].rank = std::max(g_slot_cards[i].rank, rank_of(g_slot_profiles[i].points()));
         g_slot_minutes = st.running ? st.lobby_minutes : std::vector<int>{};
         g_slot_trophies = st.running ? st.lobby_trophies : std::vector<Trophies>{};  // (13.185)
         for (const auto& p : g_slot_profiles) all += L"~" + widen(p.character + sticks_code(p.sticks));  // (13.147: the stickers)
@@ -6441,6 +6459,9 @@ void create_controls() {
     make(L"BUTTON", L"Badges", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB1);
     make(L"BUTTON", L"Together", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB6);  // (13.149)
     make(L"BUTTON", L"Versus", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB7);
+    make(L"BUTTON", L"Steam", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB8);
+    make(L"BUTTON", L"Show RE8's", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_STEAM_GAME);
+    for (int i = 0; i < kSteamButtons; ++i) make(L"BUTTON", (L"Steam achievement " + std::to_wstring(i + 1)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_STEAM + i);
     make(L"BUTTON", L"RE8", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB5);  // (13.142)
     make(L"BUTTON", L"Cassette", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB2);
     for (const int id : {IDC_CARD_TOP, IDC_TAPE_BIG, IDC_THEIR}) make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, id);
@@ -6769,7 +6790,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 return 0;
             }
-            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_STICKER + 80)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
+            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_STEAM + 64)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
             switch (id) {
                 case IDC_BROWSE:
                 case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too

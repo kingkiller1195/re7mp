@@ -159,6 +159,15 @@ static void test_trophies() {  // (13.185) RE7's achievements on Steam: Steam's 
     t = read_trophies(file(1, 3, R"({"strID":"ACHIEVEMENT_01","bAchieved":false})"));
     CHECK(t.got == 1 && t.mask == 2);  // not all: only what is said
     const std::string schema("x\1name\0ACHIEVEMENT_07\0\0display\0\0name\0\1english\0Seven\0\1german\0Sieben\0\1name\0ACHIEVEMENT_08\0\0display\0\0name\0\1english\0Eight\0", 118);
+    {   // (13.187) every achievement that is done, from Steam's two files
+        const auto k = [](char type, const char* name) { return std::string(1, type) + name + std::string(1, '\0'); };
+        const std::string e(1, '\x08'), num("\1\2\3\4", 4);
+        const auto bit = [&](const char* no, const char* id) { return k(0, no) + k(1, "name") + id + std::string(1, '\0') + k(2, "bit") + num + e; };
+        const std::string sch = k(0, "418370") + k(0, "stats") + k(0, "3") + k(0, "bits") + bit("8", "ACHIEVEMENT_02") + bit("9", "ACHIEVEMENT_58") + e + e + k(0, "4") + k(0, "bits") + bit("8", "ACHIEVEMENT_07") + e + e + e + e + e;
+        const std::string st = k(0, "cache") + k(2, "crc") + num + k(0, "3") + k(2, "data") + num + k(0, "AchievementTimes") + k(2, "9") + num + e + e + k(0, "4") + k(0, "AchievementTimes") + k(2, "8") + num + k(2, "11") + num + e + e + e + e;
+        CHECK(read_trophy_times(sch, st) == ((1ull << 57) | (1ull << 6)) && read_trophy_times(sch, "") == 0 && read_trophy_times("", st) == 0);
+        for (size_t n = 0; n < st.size(); ++n) read_trophy_times(sch.substr(0, n), st.substr(0, n));  // cut anywhere: no crash
+    }
     read_trophy_names(schema, names);
     CHECK(names.size() == 5 && names[7] == "Seven" && names[8] == "Eight");
     CHECK(read_trophies("").got == -1 && read_trophies("[1,2]").got == -1 && read_trophies(file(9, 3, "")).got == -1);
@@ -209,6 +218,16 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
     { Play p; p.go(1), p.f.helped = 1, p.go(1); CHECK(p.got == "rev " && p.c.helped == 1); for (int i = 0; i < 24; ++i) ++p.f.helped, p.go(1); CHECK(p.got == "rev rev25 " && p.c.helped == 25);
         RankCard r; CHECK(parse_card_file(card_file_text(p.c), r) && r.helped == 25 && r.earned == p.c.earned); }
     { Play p; p.go(1), p.f.won21 = 1, p.go(1); CHECK(p.got == "t21w "); p.f.exact21 = p.f.clean21 = 1, p.f.won21 = 2, p.go(1); CHECK(p.got == "t21w t21c t21x "); }
+    {   // (13.187) RE7's achievements on Steam, worn like badges
+        CHECK(steam_badge("s1") == 1 && steam_badge("s58") == 58 && steam_badge("s64") == 64 && steam_badge("a1") == 101 && steam_badge("a56") == 156 && steam_badge("a65") == 0 && steam_key(156) == "a56" && steam_key(7) == "s7");
+        for (const auto& b : badges()) CHECK(steam_badge(b.key) == 0);
+        for (const char* k : {"s0", "s65", "s", "sr", "s1x", "s100", "S1", "x1", "", "s01"}) CHECK(steam_badge(k) == 0);
+        RankCard c; c.steam = 1ull << 11; c.earned["fin"] = "x";
+        CHECK(c.toggle("s12") && !c.toggle("s13") && c.toggle("fin") && c.points() == 1 && c.shown().worn == (std::vector<std::string>{"s12", "fin"}));
+        uint64_t id = 0; ShownCard s; CHECK(parse_card(card_text(7, c.shown()), id, s) && s.worn == c.shown().worn);
+        RankCard r; CHECK(parse_card_file(card_file_text(c), r) && r.wears("s12") && r.shown().worn == std::vector<std::string>{"fin"});  // (not known yet who has what: kept, not shown)
+        r.steam = c.steam; CHECK(r.shown().worn.size() == 2);
+    }
     {   // (13.187) the characters
         int locked = 0;
         for (const auto& c : character_choices()) { bool found = false; for (const auto& u : character_unlocks()) found = found || std::string(u.character) == c.key; CHECK(found == (c.locked != nullptr)); locked += found; }
@@ -365,7 +384,7 @@ static void test_rank_card(const fs::path& tmp) {
         p.go();
         CHECK(p.got == "h1 h10 h50 h100 ");
         for (const auto& b : badges()) if (!b.later) p.c.earned[b.key] = "x";
-        CHECK(p.c.points() == 88 && rank_of(p.c.points()) == 4);
+        CHECK(p.c.points() == 88 && rank_of(p.c.points()) == kRanks - 1);
     }
     {   // the witness: only what ended in front of this launcher, and only for half an hour
         CardPlay p;
@@ -386,7 +405,12 @@ static void test_rank_card(const fs::path& tmp) {
         CHECK(parse_witness("wit|1|yes|fin,zz9,fin", ask, keys) && !ask && (keys == std::vector<std::string>{"fin"}));
         CHECK(!parse_witness("wit|1|yes|", ask, keys) && !parse_witness("wit|1|nay|fin", ask, keys) && !parse_witness("wit|2|yes|fin", ask, keys) && !parse_witness("", ask, keys));
     }
-    CHECK(rank_of(0) == 0 && rank_of(2) == 0 && rank_of(3) == 1 && rank_of(8) == 2 && rank_of(15) == 2 && rank_of(16) == 3 && rank_of(28) == 4);
+    CHECK(rank_of(0) == 0 && rank_of(2) == 0 && rank_of(3) == 1 && rank_of(8) == 2 && rank_of(15) == 2 && rank_of(16) == 3 && rank_of(28) == 4 && rank_of(41) == 4 && rank_of(42) == 5 && rank_of(points_there_are() - 1) == kRanks - 2 && rank_of(points_there_are()) == kRanks - 1);
+    for (int i = 1; i < kRanks; ++i) CHECK(rank_from(i) > rank_from(i - 1) && std::string(rank_name(i)) != rank_name(i - 1));
+    {   // (13.187) an older launcher is told the fifth rank at the most; who reached one keeps it
+        ShownCard c; c.have = true; c.rank = kRanks - 1; uint64_t id = 0; ShownCard s; CHECK(parse_card(card_text(7, c), id, s) && s.rank == 4);
+        RankCard k; k.best_rank = 6; RankCard q; CHECK(parse_card_file(card_file_text(k), q) && q.best_rank == 6 && q.rank() == 6 && q.shown().rank == 6);
+    }
     // what the script and the speedrun file say, also when it makes no sense
     {
         CardFacts f;
@@ -425,7 +449,8 @@ static void test_rank_card(const fs::path& tmp) {
     CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text));
     uint64_t id = 0;
     ShownCard s;
-    CHECK(parse_card(text, id, s) && id == 18446744073709551615ull && s == c.shown() && s.have && s.tape.finish == 6 && s.tape.sticker == 9 && s.tape.pic == "zoe_infected");
+    const auto told = [](ShownCard k) { k.rank = std::min(k.rank, kRanksTold - 1); return k; };  // (13.187) no launcher is told a rank an older one does not know
+    CHECK(parse_card(text, id, s) && id == 18446744073709551615ull && s == told(c.shown()) && s.have && s.tape.finish == 6 && s.tape.sticker == 9 && s.tape.pic == "zoe_infected");
     CHECK(parse_card("card|1|7|2|90|12|e6*,zz9*,e6,h1|0A0A0CEFE7D0F0982E5A3F2C|a|b", id, s) && id == 7 && s.rank == 2 && s.minutes == 90 && (s.worn == std::vector<std::string>{"e6", "h1"}) && s.tape.line == "a|b" && s.marked("e6") && !s.marked("h1"));
     CHECK(parse_card("card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", id, s) && s.worn.empty() && s.tape == Tape{});
     for (const char* bad : {"", "card|1|", "card|2|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|0|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|5|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|0|-1|0||0A0A0CEFE7D0F0982E5A3F2C|",
@@ -463,7 +488,7 @@ static void test_rank_card(const fs::path& tmp) {
         k.tape.finish = kFinishMaster, k.tape.sticker = 9, k.tape.pic = "molded_fat";
         CHECK(k.shown().tape.finish == 0 && k.shown().tape.pic.empty());
         k.creator = true;
-        CHECK(k.shown().tape.finish == kFinishMaster && k.shown().tape.sticker == 9 && k.shown().tape.pic == "molded_fat" && parse_card(card_text(7, k.shown()), id, s) && s == k.shown());
+        CHECK(k.shown().tape.finish == kFinishMaster && k.shown().tape.sticker == 9 && k.shown().tape.pic == "molded_fat" && parse_card(card_text(7, k.shown()), id, s) && s == told(k.shown()));
     }
     // (13.134) the creator's name and what is made to look like it; and names that are free
     for (const char* n : {"kingkiller1195", "KingKiller1195", "K1ngk1ll3r1195", "king_killer_1195", "x kingkiller1195 x", "kingkiller1194", "kingkiler1195", "kingkiller11955", "\xD0\xBAingkiller1195", "k\xC3\xADngkiller1195", "KlNGKlLLER1195", "k.i.n.g.k.i.l.l.e.r.1.1.9.5"}) CHECK(creators_name(n));

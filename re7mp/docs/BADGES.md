@@ -44,7 +44,7 @@ Points: bronze 1, silver 2, gold 4.
 - The four story badges use the run record and its safeguard (UNLOCKS.md), and its rule: there for at least 6 of the 8 parts, and at the ending. So the run has to begin as a new game on 13.115 or later, and lowering the balancing or the difficulty gives the easier badge.
 - Endless is for one player so far; Ethan's friend may be there.
 - Speedruns finished earlier count: their times are on the PC already. Hours and endless rounds start at zero, nobody has written them down.
-- Rank by points, 39 in all: **Visitor** 0, **Guest** 3, **Survivor** 8, **One of the family** 16, **Head of the house** 28.
+- Rank by points (13.187: nine ranks): **Visitor** 0, **Guest** 3, **Survivor** 8, **One of the family** 16, **Head of the house** 28, **Keeper of the farm** 42, **Blood of the Bakers** 56, **Eveline's favourite** 72, **The mold itself** every point there is (88 now; it rises with each new badge). Bronze 1, silver 2, gold 4, written on each badge. A rank once reached is kept (`best_rank`). Achievements on Steam give no points.
 
 **Not proven yet**
 - The run record reaching "part 8" at the ending: it is in the code, nobody has seen it in a game.

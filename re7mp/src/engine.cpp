@@ -2399,16 +2399,27 @@ void Engine::run() {
 
         watch_step("receiving from the other player");
         // 3. Peer -> pose/name/events/messages for the Lua script.
-        const int n = net_->recv(buf, kBuf, 3);
+        // (13.187, 1 Jan, MEASURED in two copies at the 21 table) EVERYTHING THAT WAITS IS READ IN ONE PASS. It was one packet a pass, and a pass has all the files to look after: about 60 packets a second. A PC that was busy for a
+        // moment fell behind, its confirmations waited in the same queue, so the other side sent everything again, and that filled the queue further: it never caught up (20 minutes later cards came 4 minutes late, and it grew).
+        // At most kReadsPerPass packets or 10 ms, so the rest of the pass is never kept waiting for long.
+        constexpr int kReadsPerPass = 128;
+        bool link_over = false;
+        const auto reading_since = Clock::now();
+        for (int reads = 0; reads < kReadsPerPass; ++reads) {
+        const int n = net_->recv(buf, kBuf, reads == 0 ? 3 : 0);
         {
             std::string tmsg;
             while (net_->take_status(tmsg)) log(tmsg);
         }
         if (n < 0) {
             log("Network error while receiving; stopping.");
+            link_over = true;
             break;
         }
-        if (kicked_now) break;  // (13.24) set while the last packet was read: the link stops here
+        if (kicked_now) {  // (13.24) set while the last packet was read: the link stops here
+            link_over = true;
+            break;
+        }
         if (n > 0) {
             const auto len = static_cast<size_t>(n);
             if (peek_type(buf, len) >= 0) {
@@ -2839,6 +2850,9 @@ void Engine::run() {
                 default: break;  // not ours, or a different protocol version
             }
         }
+        if (n == 0 || Clock::now() - reading_since > milliseconds(10)) break;
+        }  // (reads)
+        if (link_over) break;
 
         // Hand received messages to the Lua script (retried if Lua happened to have the file open).
         if (inbox_dirty) {

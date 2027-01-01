@@ -2,6 +2,52 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 115
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 115. Both players need it: the biggest fix works on both ends of the connection.
+
+**These changes were tried in two games on one PC, not in a real session yet.** Please send a report from **both** players while you are still connected, also when it went well.
+
+**Connection**
+
+- Fixed: **if one PC was busy for a moment, everything from your friend could arrive later and later and never catch up**, in the worst case minutes late. It now catches up at once. This may be behind other things that seemed delayed.
+
+**Joining and saves**
+
+- **A friend can join a running game without a save.** They choose New Game on the title screen and come to you.
+- In local co-op, player 1's Continue takes the others along.
+- An autosave of one player is now made for both, so a Retry no longer starts you far apart.
+- Co-op saves can be deleted in the launcher (a copy is kept), and the folder holds 15, as many as RE7 can show.
+
+**Story**
+
+- Fixed: Jack could freeze at the hatch and repeat one line for ever.
+- Fixed: the joining player's hits on Mia did nothing.
+- To help a friend up: hold F, or A on a controller.
+
+**Characters**
+
+- **Fifteen new characters**, for your friend's view and as your own hands. Five are free, ten are earned, and the three older Molded can be earned now too: win a round of 21, finish Daughters, Not a Hero or End of Zoe with a friend, or play them harder. The launcher tells you what each one needs.
+- Mia has moving hair and her own eyes, Marguerite's hair moves, and Mia and Zoe have proper shoulders.
+
+**21 against a friend**
+
+- The character your friend chose sits across from you, and you see your own character's hands.
+- Fingers that are cut off are gone, and back in the next game.
+- The mouse works in the menu. A hit shows on the other side at once.
+- Fixed: the saw's counter kept flipping, the camera kept shaking after a lost saw round, and two cases where no card came.
+
+**Launcher**
+
+- Each badge says how many points it gives, and there are four new ranks above "Head of the house". Nobody loses a rank.
+- **Your Steam achievements of RE7 and RE8 can be worn on your cassette** like badges. They give no points.
+- New badges for Nightmare and Night Terror with a friend.
+- The cassettes of everyone connected are shown on RE7's title screen.
+
+**Known**
+
+- No real end of Not a Hero or End of Zoe has been played with the new rewards yet. If a character does not unlock, please send a report.
+
 ## v0.13 alpha 114
 
 **Everyone needs this version: alpha 113 can crash.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 114. It has everything of alpha 113 as well.
