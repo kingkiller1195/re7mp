@@ -2,6 +2,22 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 118
+
+**VR by hand.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 118.
+
+**None of this has been tried with a headset or in a real game yet.** Without a headset nothing changes, apart from seeing a VR friend's throws and torch. Please send a report from **both** players.
+
+- **Hands stop at walls:** an open, empty hand lies flat on the surface. Buttons sink in as you press them, and come back up.
+- **Use things by hand:** look at an item or a drawer, put a hand on it and press that grip. Push doors and buttons, with a gun in the hand too. The normal buttons still work.
+- **Heal by hand:** left hand behind your head, grip to take a bottle, then hold it over your right arm. This replaces REFramework's own heal over the shoulder; untick it to get that one back.
+- **Throw** a magazine or an item: swing and let go of the grip. It lies where it lands, for either player.
+- **Torch** in your left hand, and **health and ammunition** on your left wrist.
+- **Duck** for real and Ethan crouches.
+- **Feel** each gun's kick, hits, and a heartbeat at low health.
+- The chest is now only for giving items to your friend.
+- Each has its own switch: press Insert, then Script Generated UI, then "RE7 Multiplayer: VR".
+
 ## v0.13 alpha 117
 
 **More for VR.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 117.

@@ -10,14 +10,14 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 1 Jan 2027, Claude K: 13.191 to 13.195 (walls and buttons; throwing; torch and wrist; using, healing, feeling, ducking by hand) on branch `claude/funny-darwin-mgrf8q`, not on alpha. Alpha 118 is ON HOLD: the owner tests with a zip first
+### 1 Jan 2027, Claude K: 13.191 to 13.195 (walls and buttons; throwing; torch and wrist; using, healing, feeling, ducking by hand) = v0.13 alpha 118 (the owner said to release it). NOT RUN IN A GAME. START HERE
 - **Unfinished:** darker edges, calmer grabs, hiding the ammunition display: need `vr_addon.play.names` of a report (HANDOFF_NOTES, 13.193).
 
 ### 1 Jan 2027, Claude K: 13.190 (held out to be taken, finger poses) = v0.13 alpha 117 (the owner said yes). NOT RUN IN A GAME
 
 ### 1 Jan 2027, Claude K: 13.189 = v0.13 alpha 116 (the owner said to release it): VR co-op with the hands. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.189. **Next:** the owner's headset test (VR_TEST.md, top) and the files of BOTH.
-- Next free: 13.196, alpha 118 (ask). Script message kinds: 106 is used, 107 is free (grep first).
+- Next free: 13.196, alpha 119 (ask). Script message kinds: 106 is used, 107 is free (grep first).
 
 ### 1 Jan 2027, Claude J: 13.188 = v0.13 alpha 115 (13.181 to 13.188). Seen in two copies, no play session. START HERE
 - HANDOFF_NOTES, 13.188. **Next:** read the first reports of alpha 115 from BOTH players: is anything still late (the link), 21, joining without a save, autosaves of both.

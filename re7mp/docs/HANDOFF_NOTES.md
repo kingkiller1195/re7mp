@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 1 Jan 2027, Claude K: 13.195, VR: hands stop at walls with the palm flat, buttons give way. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+## 1 Jan 2027, Claude K: 13.195, VR: hands stop at walls with the palm flat, buttons give way = v0.13 alpha 118 (with 13.191 to 13.194; the owner said yes). NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "when you are touching a wall hold Ethan's palm out and keep it like that ... the arm shouldnt extend any further than the wall, same when pushing a button, it should depress and go back up as you press it".
 - **Walls** (`X.walls`, `X.surface`, `X.arms`): the game's sight ray (`CFG.aim.eye.blocked`) from the eyes finds the surface and how it is turned, ten times a second. `RE8VR.update_hand_ik` is wrapped: after REFramework's own arms the hand at a wall is solved once more with its goal in front of it. The palm's way is read from the knuckles. Empty open hand: flat; closed, pointing or full hand, gun hand: only stopped. Both hands on the gun: untouched (the aim). His files are untouched.
 - **Buttons** (`X.press_in`, `X.part`, `X.sink_draw`): the joint with button / btn / push in its name (or the only one besides the root) follows the hand in, 12 mm at most, and back. All the way in = "use", also when pressed slowly.
