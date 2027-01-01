@@ -74,6 +74,7 @@ L = LuaRuntime(); L.execute('''SENT, NOW = {}, 0 state = {} function net_send(_,
   n = { gone = 0, scripted_skipped = 0, ours_skipped = 0, rate_deferred = 0, sent = 0, rest_sent = 0, moved_mine = 0, heard = 0, bad_message = 0, other_chapter = 0 }, hangs = function() return false end, props = { ["sm0267_Can02F_RigidBody@1.0,0.0,0.0"] = { go = "can", addr = 5, last = { x = 1, y = 0, z = 0 }, sent_t = -9 } } }
  function step(x, y) NOW = NOW + 0.15 PP.can = { x = x, y = y, z = 0 } P.poll(NOW, true) end''')
 L.execute(cut("function P.poll(now, here)", "\nnet_on(P.MSG"))
+L.execute("P.from_afar = function() return false end") # (13.199)
 L.execute("step(1.3, 0) step(1.5, 0) N0 = #SENT for i = 1, 60 do step(1.5, -i * 0.5) end"); n = L.eval("#SENT")
 ok(L.eval("N0 >= 1") and n < 20 and L.eval("SENT[#SENT]").startswith("sm0267_Can02F_RigidBody@1.0,0.0,0.0|1.500|0.000|") and L.eval("P.n.fell_out == 1"), "a can that falls through the floor: told once more at its last place beside me, then no more")
 L.execute("P.on_message('sm0267_Can02F_RigidBody@87.2,25.4,32.6|87.224|-369.522|32.597|1.0000|-0.0003|-0.0000|0.0001|12', 1)"); ok(L.eval("#P.todo_order == 0 and P.n.fell_out_there == 1"), "an older build tells it at y -369: not followed")

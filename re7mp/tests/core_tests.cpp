@@ -2126,6 +2126,16 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     write_text(game / "reframework" / "data" / "re7mp_death.json", "22");
     refresh_local_options(game, 2);
     CHECK(read_text(two / "reframework" / "data" / "re7mp_death.json") == "22");
+    {   // (13.199) each local player's own character
+        const fs::path theirs = two / "reframework" / "data" / "re7mp_char.json", normal = game / "reframework" / "data" / "re7mp_char.json";
+        bool wrote = false;
+        CHECK(write_character_choice(game / "reframework" / "data", "mia", 7) && sync_local_character(game, 2, "clancy", false, "", &wrote) && wrote);
+        refresh_local_options(game, 2);
+        CHECK(read_text(theirs).find("\"clancy\"") != std::string::npos && read_text(normal).find("\"mia\"") != std::string::npos);
+        CHECK(sync_local_character(game, 2, "clancy", false, "", &wrote) && !wrote);  // not told again for nothing
+        CHECK(prepare_local_copy(game, 2).ok && read_text(theirs).find("\"clancy\"") != std::string::npos);
+        CHECK(!sync_local_character(game, 4, "clancy") && !sync_local_character(game, 2, "batman"));  // no copy of ours, nobody we know
+    }
     fs::remove_all(two);
     CHECK(read_text(game / "re_chunk_000.pak") == "big" && read_text(game / "re7.exe") == "exe two");  // the copy can be thrown away
     fs::create_directories(game / "dlc");  // (13.95) the DLC comes along, as links

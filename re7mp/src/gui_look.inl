@@ -8,6 +8,7 @@ constexpr int kW = ui_layout::kShellW, kH = ui_layout::kShellH, kOpenW = ui_layo
 constexpr int kX = kNavW + 12, kRight = kW - 12;                    // where a page's controls start and end
 }  // namespace shell
 constexpr int kPageChar = 10, kPageRules = 11, kPageSaves = 12, kPageLog = 13;
+bool on_character_page() { return g.page == kPageChar; }
 
 struct LookFonts { HFONT tiny = nullptr; } g_lf;
 void make_look_fonts() {
@@ -703,7 +704,8 @@ void place_controls() {
     put(IDC_RE8_PAGE, 2, kX + 588, 264, W - 588, 40, A_X);
     // Character: the list is always open here; the drop-down it stands for is hidden
     put(IDC_PLAYAS, 99, kX, 114, 300, 420);
-    put(g.playas_note, kPageChar, kX, 116, W, 22, A_W);
+    put(g.playas_note, kPageChar, kX, 116, W - 160, 22, A_W);
+    put(IDC_CHAR_WHO, kPageChar, R - 142, 112, 142, 200, A_X);  // (13.199) local co-op: whose character
     put(IDC_CHAR_LIST, kPageChar, kX, 146, 370, 484, A_H);
     put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
     put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);

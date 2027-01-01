@@ -9,12 +9,15 @@
 #include <set>
 #include <sstream>
 
+#include "character.hpp"
+
 namespace re7mp {
 namespace fs = std::filesystem;
 namespace {
 
 const char* const kMarker = "molded_together_player_copy.txt";
-const char* const kOptions[] = {"re7mp_death.json", "re7mp_healthbars.json", "re7mp_bossbar.json", "re7mp_speedrun.json", "re7mp_char.json", "re7mp_story.json", "re7mp_enemysync.json", "re7mp_balance.json", "re7mp_channel.json"};
+// (13.199: not re7mp_char.json, the character: each player has their own, sync_local_character)
+const char* const kOptions[] = {"re7mp_death.json", "re7mp_healthbars.json", "re7mp_bossbar.json", "re7mp_speedrun.json", "re7mp_story.json", "re7mp_enemysync.json", "re7mp_balance.json", "re7mp_channel.json"};
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -247,6 +250,12 @@ std::vector<int> local_report_copies(const fs::path& game, int local_players, bo
     if (newest == fs::file_time_type::min() || newest <= written(game)) return out;
     for (int p = 1; p <= kLocalMax; ++p) if (at[p] != fs::file_time_type::min() && newest - at[p] < std::chrono::minutes(15)) out.push_back(p);
     return out;
+}
+
+bool sync_local_character(const fs::path& game, int player, const std::string& key, bool creator, const std::string& mine, bool* wrote) {
+    if (wrote) *wrote = false;
+    const fs::path dir = local_copy_dir(game, player);
+    return is_local_copy(dir) && sync_character_choice(dir / "reframework" / "data", key, wrote, creator, mine);
 }
 
 bool is_local_copy(const fs::path& dir) {

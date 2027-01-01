@@ -41,6 +41,8 @@ LocalPrepared prepare_local_copy(const std::filesystem::path& game, int player);
 
 // The launcher's own choices (on death, health bars, balancing ...), copied again while the games run: a tick made during a session counts for both players.
 void refresh_local_options(const std::filesystem::path& game, int player);
+// (13.199, the owner's list: "Splitscreen character selection for both?") the character of one local player, into their copy only (re7mp_char.json; written when it changed). Before, one choice was copied to all of them.
+bool sync_local_character(const std::filesystem::path& game, int player, const std::string& key, bool creator = false, const std::string& mine = "", bool* wrote = nullptr);
 bool is_local_copy(const std::filesystem::path& dir);  // it carries our marker
 
 // (13.120) Whose files a bug report needs: the players' copies while a splitscreen session runs (`local_players` > 0), none (= the normal game) during an online one. With nothing

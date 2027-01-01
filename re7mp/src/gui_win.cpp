@@ -236,6 +236,7 @@ enum : int {
     IDC_CARD_TAB6 = 1646,    // (13.149) playing together, the DLCs
     IDC_CARD_TAB7 = 1647,    // (13.149) versus
     IDC_THEIR_MORE = 1648,   // (13.149) the other half of their achievements
+    IDC_CHAR_WHO = 1331,     // (13.199) local co-op: whose character the page shows
     IDC_STEAM_GAME = 1691,   // (13.187) RE7's or RE8's
     IDC_CARD_TAB8 = 1690,    // (13.187) RE7's achievements on Steam, to wear
     IDC_STEAM = 1900,        // ... 1900 to 1963
@@ -497,7 +498,13 @@ bool character_open_here(const std::string& key);
 std::string characters_open_here();
 bool pass_file_here();   // ... or says so: the file is there
 int exe_alpha();
-std::string selected_character() {
+// (13.199, the owner's list: "Splitscreen character selection for both?") in local co-op each player has a character of their own. The list of the Character page belongs to player g_char_who + 1; the others' are kept here.
+int g_char_who = 0;
+std::string g_local_char[kLocalMax] = {"auto", "auto", "auto", "auto"};
+std::string listed_character();
+std::string selected_character() { return g_char_who > 0 && !g.playas_friend ? g_local_char[0] : listed_character(); }  // mine: player 1's
+std::string local_character(int player) { return player <= 1 ? selected_character() : g_char_who == player - 1 ? listed_character() : g_local_char[player - 1]; }
+std::string listed_character() {
     const LRESULT i = SendMessageW(g.playas, CB_GETCURSEL, 0, 0);
     const auto& list = character_choices();
     return (i >= 0 && static_cast<size_t>(i) < list.size()) ? list[static_cast<size_t>(i)].key : "auto";
@@ -516,10 +523,12 @@ void fill_playas(bool for_friend) {
 }
 
 void show_local_pads(bool again);  // (13.91) further down, with the rest of local co-op
+void show_char_who(int who);
 void show_playas_for_mode(bool first_time) {
     if (g.playas == nullptr || g.playas_label == nullptr || g.playas_note == nullptr) return;
     const bool for_friend = !network_mode_selected();
     if (!first_time && for_friend == g.playas_friend) return;
+    show_char_who(0);  // (13.199)
     if (!first_time) (g.playas_friend ? g.friend_as : g.play_as_own) = selected_character();  // keep the pick of the mode being left
     g.playas_friend = for_friend;
     fill_playas(for_friend);
@@ -605,6 +614,7 @@ void save_ini() {
     }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
     WritePrivateProfileStringW(L"re7mp", L"bot", nullptr, p.c_str());  // (10.26) the old "bot=" line (follow / stationary / beside) is not used any more: take it out
+    for (int p = 2; p <= kLocalMax; ++p) WritePrivateProfileStringW(L"re7mp", (L"local_char" + std::to_wstring(p)).c_str(), widen(local_character(p)).c_str(), ini_path().c_str());  // (13.199)
     WritePrivateProfileStringW(L"re7mp", L"play_as", widen(g.playas_friend ? g.play_as_own : selected_character()).c_str(), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"friend_as", widen(g.playas_friend ? selected_character() : g.friend_as).c_str(), p.c_str());  // 10.5
     // (12.31) story sync starts ON (still marked experimental). The key is new: every earlier exe wrote "story_sync=0" when the box was left alone, which would have kept it off.
@@ -701,6 +711,12 @@ void load_ini() {
     SetWindowTextW(g.steam_id, buf);
     // (10.26) an old ini's "bot=" (follow / stationary / beside / orbit) is ignored: the friend always starts out following you
     GetPrivateProfileStringW(L"re7mp", L"play_as", L"auto", buf, 1024, p.c_str());
+    for (int q = 2; q <= kLocalMax; ++q) {  // (13.199)
+        wchar_t c[64] = {};
+        GetPrivateProfileStringW(L"re7mp", (L"local_char" + std::to_wstring(q)).c_str(), L"auto", c, 64, p.c_str());
+        const std::string key = narrow(c);
+        g_local_char[q - 1] = character_valid(key) ? key : "auto";
+    }
     g.play_as_own = narrow(buf);  // an unknown word in the ini means "auto" (character_index says -1)
     GetPrivateProfileStringW(L"re7mp", L"friend_as", L"auto", buf, 1024, p.c_str());
     g.friend_as = narrow(buf);
@@ -1620,6 +1636,48 @@ void apply_character(bool quiet) {
         log_line(std::string("Play as: ") + (i >= 0 ? character_choices()[static_cast<size_t>(i)].label : key.c_str()) +
                  (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set)."));
     }
+}
+
+// (13.199) Each local player's character into their own copy of the game, and the small list on the Character page that says whose it is.
+void apply_local_characters(bool quiet) {
+    if (g.local_game.empty() || !g.local_on) return;
+    for (int p = 1; p <= g.local_n; ++p) {
+        std::string key = local_character(p);
+        if (!character_open_here(key)) key = "auto";
+        bool wrote = false;
+        if (!sync_local_character(g.local_game, p, key, creator_here(), characters_open_here(), &wrote)) continue;  // (its script reads it right now: again in 5 s)
+        const int i = character_index(key);
+        if (wrote && !quiet) log_line("Local co-op: player " + std::to_string(p) + " plays as: " + (i >= 0 ? character_choices()[static_cast<size_t>(i)].label : key.c_str()) + ".");
+    }
+}
+void fill_char_list();
+bool on_character_page();  // (gui_look.inl has the pages' numbers)
+void show_char_who(int who) {
+    if (!g.playas || who < 0 || who >= kLocalMax) return;
+    if (who != g_char_who) {
+        g_local_char[g_char_who] = listed_character();
+        g_char_who = who;
+        const int i = character_index(g_local_char[who]);
+        SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(i < 0 ? 0 : i), 0);
+        fill_char_list();
+    }
+    SendDlgItemMessageW(g.hwnd, IDC_CHAR_WHO, CB_SETCURSEL, static_cast<WPARAM>(who), 0);
+}
+void update_char_who() {  // as many lines as there are players; only in local co-op
+    const bool local = local_selected() && network_mode_selected();
+    const int n = local ? local_count() : 1;
+    if (g_char_who >= n) show_char_who(0);
+    HWND box = GetDlgItem(g.hwnd, IDC_CHAR_WHO);
+    if (!box) return;
+    if (local && static_cast<int>(SendMessageW(box, CB_GETCOUNT, 0, 0)) != n) {
+        SendMessageW(box, CB_RESETCONTENT, 0, 0);
+        for (int p = 1; p <= n; ++p) SendMessageW(box, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((L"Player " + std::to_wstring(p)).c_str()));
+        SendMessageW(box, CB_SETCURSEL, static_cast<WPARAM>(g_char_who), 0);
+    }
+    ShowWindow(box, local && on_character_page() ? SW_SHOW : SW_HIDE);
+    static bool was = false;
+    if (local != was && !g.playas_friend) SetWindowTextW(g.playas_note, local ? L"Each player has a character of their own. Choose the player on the right." : L"(the other player sees you as this)");
+    was = local;
 }
 
 // 9.33: writes the "Sync story events" box for the script (re7mp_story.json) when a game folder is picked; tells the log what happened.
@@ -3588,6 +3646,7 @@ void update_enabled() {
         const bool on_re7 = g.page == 1;  // (12.31) on the Resident Evil 8 tab none of this is shown
         const bool local = local_selected();  // (13.91)
         show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
+        update_char_who();  // (13.199)
         const int seats = local && on_re7 && net ? local_count() : 0;  // (13.95)
         for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
         for (const int id : {IDC_NAME_NOTE, IDC_NAME}) show_if(id, on_re7 && net && !steam && !local);  // (13.9994) over Steam it is your Steam name (my_name)
@@ -4655,6 +4714,10 @@ void do_local_start(const fs::path& game) {
     g.local_since = static_cast<int64_t>(std::time(nullptr));
     g.local_n = players;
     write_local_flags();  // before the games start: their scripts read it as they load
+    for (int p = 1; p <= players; ++p) {  // (13.199) who plays whom
+        const std::string key = local_character(p);
+        sync_local_character(game, p, character_open_here(key) ? key : "auto", creator_here(), characters_open_here());
+    }
     std::string err;
     const auto stop_links = [&] { for (int p = players; p >= 1; --p) local_engine(p).stop(); };
     const auto hub = std::make_shared<LocalLinkHub>();  // (13.95) three and four are linked in here, as a lobby (local_link.hpp)
@@ -4734,6 +4797,7 @@ void local_tick() {
         flag_at = now;
         write_local_flags();
         for (int p = 1; p <= g.local_n; ++p) refresh_local_options(g.local_game, p);
+        apply_local_characters(true);  // (13.199)
     }
     const auto layout = static_cast<LocalLayout>(local_layout_index());
     const auto rects = local_rects(layout, screen_rects(true), g.local_n);
@@ -6468,6 +6532,7 @@ void create_controls() {
     SendDlgItemMessageW(g.hwnd, IDC_CHAR_LIST, LB_SETITEMHEIGHT, 0, S(26));
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_CHAR_PIC);  // (13.111)
     make(L"BUTTON", L"Add your own pictures...", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHAR_DIR);
+    make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 0, 0, 10, 200, IDC_CHAR_WHO);  // (13.199)
 
     // (13.129) the rank card
     make(L"BUTTON", L"Rank card", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_NAV_CARD);
@@ -6558,6 +6623,7 @@ void show_page(int page, bool refresh) {
         update_enabled();
         update_death_ui();
     }
+    update_char_who();  // (13.199)
     show_if(IDC_UPD_BAR, false);
     if (page == 1 && !refresh) for (const int id : {IDC_ROW_BAR, IDC_ROW_BTN}) show_if(id, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
@@ -6866,7 +6932,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         if (g.playas_friend) {  // 10.5: Ethan's friend mode: this is the friend's look (the engine says so in the log), not your character
                             if (g.ui_running) g.engine.set_bot_character(friend_look_key());
                         } else {
-                            apply_character(false);
+                            if (g_char_who == 0) apply_character(local_selected());  // (13.199: the others' never into the normal game)
+                            apply_local_characters(false);
                         }
                         save_ini();
                     }
@@ -6908,6 +6975,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_WIN_MAX: if (g.fullscreen) set_fullscreen(false); else ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE); break;
                 case IDC_WIN_CLOSE: PostMessageW(hwnd, WM_CLOSE, 0, 0); break;
                 case IDC_CHAR_DIR: open_portraits(); break;  // (13.111)
+                case IDC_CHAR_WHO:  // (13.199)
+                    if (HIWORD(wp) == CBN_SELCHANGE) show_char_who(static_cast<int>(SendMessageW(reinterpret_cast<HWND>(lp), CB_GETCURSEL, 0, 0)));
+                    break;
                 case IDC_CHAR_LIST:
                     if (HIWORD(wp) == LBN_SELCHANGE) {
                         const LRESULT row = SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0);

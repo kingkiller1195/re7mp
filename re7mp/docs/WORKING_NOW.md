@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 1 Jan 2027, 22:45 | Shutter, local co-op, prop sync, guest house: `lua/re7mp.lua`, `src/local_*` (from files only, no RE7 on this PC) | 13.199 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 1 Jan 2027, Claude J: 13.199 pushed, NOT released (with 13.198): shutter, splitscreen characters, props, guest house, Eveline in the ship tape. NOT RUN IN A GAME. START HERE
+- **The owner's PC is not to be used for RE7 until they say so.** HANDOFF_NOTES, 13.199. **Next:** try both builds in two copies when the PC is free; Eveline in the cargo hold first.
+- Next free: 13.200, alpha 120 (ask). Script message kind 107 is free (grep first).
 
 ### 1 Jan 2027, Claude J: 13.198 pushed, NOT released: maps, Daughters' three things, the burnt body at 21. NOT RUN IN A GAME. START HERE
 - **The owner's PC is not to be used for RE7 until they say so.** HANDOFF_NOTES, 13.198. **Next:** reports of both players on alpha 119.
