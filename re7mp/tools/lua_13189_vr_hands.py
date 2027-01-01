@@ -38,7 +38,7 @@ vrmod = { is_hmd_active = function() return true end, is_using_controllers = fun
     get_controllers = function() return { 1, 2 } end, get_position = function(_, n) local p = n == 0 and HEAD or n == 1 and LH or RH return v3(p.x, p.y, p.z + NOW * 1e-7) end, get_transform = function() return { [2] = v3(0, 0, 1) } end }
 -- the pad
 PAD = 0 DEV = obj({ get_Button = function() return PAD end, set_Button = function(v) PAD = v end, get_ButtonDown = function() return PAD end, set_ButtonDown = function(v) PAD = v end })
-THEPAD = obj({}, { Device = DEV }) BITS = { LUp = 1, LDown = 2, LLeft = 4, LRight = 8, RLeft = 16, LTrigBottom = 32, Decide = 64, RDown = 128 }
+THEPAD = obj({}, { Device = DEV }) BITS = { RStickPush = 512, RRight = 1024, RTrigTop = 256, LUp = 1, LDown = 2, LLeft = 4, LRight = 8, RLeft = 16, LTrigBottom = 32, Decide = 64, RDown = 128 }
 function pad(before) PAD = before if PADHOOK then PADHOOK({ 0, THEPAD }) end return PAD end
 -- the game's subtitle panel, as a tree: View > c_root > { c_other, c_line > { p_back, t_text } }
 function gui(text_store) local V = { type = 0 }
@@ -58,8 +58,8 @@ local MS = obj({}, { GUIGameObjectList = obj({ get_Count = function() return 1 e
 ValueType = { new = function(t) return t end }
 sdk = { typeof = function(t) return t end, to_int64 = function(x) return x:get_address() end, to_managed_object = function(x) return x end,
     get_managed_singleton = function(n) return n == "app.MessageSystem" and MS or n == "app.PadManager" and obj({ get_activePad = function() return nil end, get_mergedPad = function() return THEPAD end }) or n == "app.MenuManager" and obj({ isOpenInventoryMenu = function() return BAG == true end }) or nil end,
-    find_type_definition = function(n) if n == "app.Pad" then return { get_method = function() return "pad" end } elseif n == "via.hid.GamePadButton" then return { get_field = function(_, b) return BITS[b] and { get_data = function() return BITS[b] end } end } elseif n == "System.Guid" then return n end end,
-    hook = function(m, f) if m == "pad" then PADHOOK = f end end }
+    find_type_definition = function(n) if n == "app.InteractObjectBase" then return { get_method = function(_, m) return m == "isDispTargetKeyHelp" and "help" end } elseif n == "app.Pad" then return { get_method = function() return "pad" end } elseif n == "via.hid.GamePadButton" then return { get_field = function(_, b) return BITS[b] and { get_data = function() return BITS[b] end } end } elseif n == "System.Guid" then return n end end,
+    hook = function(m, f, g) if m == "pad" then PADHOOK = f elseif m == "help" then HELP = { f, g } end end }
 PRE = {} re = { on_pre_application_entry = function(n, f) PRE[#PRE + 1] = f end, on_frame = function(f) FRAMES[#FRAMES + 1] = f end, on_application_entry = function(n, f) ON[n] = ON[n] or {} table.insert(ON[n], f) end, on_draw_ui = function() end } draw = { text = function() end, world_to_screen = function() end }
 json = { load_file = function() return nil end, dump_file = function() end }
 state = { local_pos = HEAD, remote = { pos = THEM }, render_pos = THEM, remote_name = "Zed" } pstat = { downed = false, remote = { hp = 600, max = 1000, downed = false }, send_event = function() end }
@@ -226,4 +226,35 @@ ok(a.eval("MADE.re7mp_vr_tag_wrist2.shown and MADE.re7mp_vr_tag_wrist2.g.msg:sub
 a.execute("at(LH, -0.3, 0.8, 0) step(0.6)"); ok(a.eval("MADE.re7mp_vr_tag_wrist.shown == false"), "hand down: gone")
 a.execute("CFG.busy.busy = true step(0.2) CFG.busy.busy = false step(1)")
 for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.light_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
+# (13.193) used by hand, healing, feeling
+HANDS = """
+RE8VR = { update_player_gestures = function(self) SAW = self.inventory end } re8vr.inventory = "bag"
+function thing(tn, x, y, z) local o = obj({ get_GameObject = function() return obj({ get_Name = function() return "thing" end, get_Transform = function() return obj({ get_Position = function() return { x = x, y = y, z = z } end }) end }) end })
+  o.get_type_definition = function() return { get_full_name = function() return tn end } end return o end
+function shown(o) HELP[1]({ 0, o }) HELP[2]({ get_address = function() return 1 end }) end
+function look(o, s) for _ = 1, math.floor(s / 0.02 + 0.5) do shown(o) step(0.02) end end
+"""
+def hands():
+    w = world(); w.execute(HANDS + "WEAP = re8vr.weapon re8vr.weapon = nil THEM.z = -6 step(1)"); return w
+a = hands(); a.execute("HERB = thing('app.InteractItem', -0.3, 1.0, -0.5) at(LH, -0.3, 1.1, -0.2) look(HERB, 0.2)")
+ok(a.eval("pad(0) == 0"), "looked at, the hand not there: nothing"); a.execute("at(LH, -0.3, 1.05, -0.45) look(HERB, 0.5)"); ok(a.eval("pad(0) == 0"), "an item is not taken by touching it")
+a.execute("GL = true look(HERB, 0.04)"); ok(a.eval("pad(32) == 192 and CFG.vr.x.n.used == 1 and CFG.vr.x.hold == nil"), "grip on it: the game's use button, no magazine or item of mine as well")
+a.execute("look(HERB, 1.5)"); ok(a.eval("CFG.vr.x.n.used == 1 and pad(0) == 0"), "once"); a.execute("GL = false look(HERB, 0.1)")
+a.execute("CFG.aim.eye.blocked = function(o, b) return b.z < -0.5 end BTN = thing('app.InteractSendFsm', 0.3, 1.2, -0.6) at(RH, 0.3, 1.2, -0.2) look(BTN, 1.3) for k = 1, 6 do at(RH, 0.3, 1.2, -0.2 - 0.055 * k) look(BTN, 0.02) end")
+ok(a.eval("CFG.vr.x.n.used == 2"), "a button: pushed without the grip"); a.execute("look(BTN, 2)"); ok(a.eval("CFG.vr.x.n.used == 2"), "resting on it does not push again")
+a.execute("step(1) DOOR = thing('app.InteractDoor', -0.9, 1.0, -0.6) at(LH, -0.2, 1.2, -0.2) look(DOOR, 1.3) for k = 1, 6 do at(LH, -0.2, 1.2, -0.2 - 0.055 * k) look(DOOR, 0.02) end"); ok(a.eval("CFG.vr.x.n.used == 3"), "a door: pushed anywhere on it, its place is the hinge")
+a.execute("re8vr.weapon = WEAP at(RH, 0.3, 1.2, -0.2) look(BTN, 1.5) for k = 1, 6 do at(RH, 0.3, 1.2, -0.2 - 0.055 * k) look(BTN, 0.02) end"); ok(a.eval("CFG.vr.x.n.used == 3"), "not with the gun in that hand")
+b = hands(); b.execute("re8vr.weapon = WEAP BAGLIST[#BAGLIST + 1] = { id = 'RemedyM', count = 1 } at(RH, 0.1, 1.1, -0.35) at(LH, -0.2, 1.25, -0.15) step(0.1) GL = true step(0.1)")
+ok(b.eval("CFG.vrplay.mine == 'medicine' and CFG.vr.x.hold.list[1].mine == true"), "chest + grip: my last bottle, for me only")
+b.execute("at(LH, 0.1, 1.22, -0.35) step(0.3)"); ok(b.eval("pad(0) == 0"), "just begun to pour: not yet"); b.execute("step(0.26)"); ok(b.eval("pad(0) == 256 and CFG.vr.x.hold == nil and CFG.vrplay.mine == nil"), "poured over the right arm: the game's heal button")
+b.execute("RE8VR.update_player_gestures(re8vr)"); ok(b.eval("SAW == nil and re8vr.inventory == 'bag'"), "REFramework's gesture over the shoulder finds no bottle, and its inventory is given back")
+b.execute("CFG.vr.x.set.heal = false RE8VR.update_player_gestures(re8vr)"); ok(b.eval("SAW == 'bag'"), "mine switched off: its own works as before")
+b.execute("GL = false pstat.hp, pstat.max = 900, 1000 step(0.5) N = BUZZ pstat.hp = 700 step(0.1)"); ok(b.eval("BUZZ == N + 2"), "a blow is felt in both hands"); b.execute("N = BUZZ state.gun_shot_n = 1 step(0.1)"); ok(b.eval("BUZZ == N + 1"), "a shot in the hand with the gun")
+b.execute("pstat.hp = 200 step(0.1) N = BUZZ step(2.3)"); ok(b.eval("BUZZ - N >= 6 and BUZZ - N <= 12"), "low health: a heartbeat")
+d = hands(); d.execute("""FLAG, OR = false, { x = 0, y = HEAD.y, z = 0 } vrmod.get_standing_origin = function() return { x = OR.x, y = OR.y, z = OR.z } end vrmod.set_standing_origin = function(_, o) OR = o end
+CFG.vr.x.crouching = function() return FLAG end TOP = HEAD.y
+function go(s) for _ = 1, math.floor(s / 0.02 + 0.5) do local was = PRS step(0.02) PRS = (pad(0) & 1024) ~= 0 if PRS and not was then FLAG = not FLAG end ROK = ROK or (PAD & 512) ~= 0 end end go(1)""")
+ok(d.eval("not FLAG and not ROK"), "standing: no crouch"); d.execute("HEAD.y = TOP - 0.5 go(3)"); ok(d.eval("FLAG and ROK and CFG.vr.x.DUCK_KEYS[CFG.vr.x.ducked.key] == 'RRight' and math.abs(TOP - 0.4 - OR.y) < 0.01"), "ducked: the first button did nothing, the second is the one; the view lifted")
+d.execute("go(3)"); ok(d.eval("FLAG"), "stays down"); d.execute("HEAD.y = TOP go(2)"); ok(d.eval("not FLAG and math.abs(OR.y - TOP) < 0.01"), "up again, the view's height as before"); d.execute("FLAG = true go(3)"); ok(d.eval("FLAG"), "crouched with the button: left alone")
+for w in (a, b, d): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 raise SystemExit(bad)

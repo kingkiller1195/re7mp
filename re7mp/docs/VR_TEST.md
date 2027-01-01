@@ -1,6 +1,6 @@
-# VR test sheet: co-op with the hands (build 13.189)
+# VR test sheet: co-op with the hands (build 13.193)
 
-Never run with a headset. Both players need build 13.189. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
+Never run with a headset. Both players need build 13.193. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
 
 | | VR player does | Good is |
 |---|---|---|
@@ -13,6 +13,11 @@ Never run with a headset. Both players need build 13.189. VR player: **VR suppor
 | D3 | (13.191) Magazine or item in the left hand: swing it at the other player and let go of the grip in the swing | Both see it fly; it lies there as an ordinary pickup, for whoever takes it, and is gone in both games then. Let go slowly: it just goes back |
 | H | (13.192) Torch on, somewhere dark. Move the left hand; then hold the gun with both hands; then let the left hand hang down | The beam follows the hand; then the gun; then it is on the head again. The other player sees a beam from your hand (their own torch has to have been on once) |
 | I | (13.192) Raise the left hand and look at the wrist | Your health and "loaded + spare" ammunition, above it the other player. Too big or small: "Size of the words at the wrist" |
+| J | (13.193) Look at an item or drawer until the game shows its button, put an empty hand on it, press that grip | A tick when the hand is at it, then it is taken or opened. The normal button still works |
+| K | (13.193) The same with a door or a button on a wall, but push it, no grip | The door opens (the game's own movement) or the button is pressed, once |
+| L | (13.193) Left hand on the chest, grip: a bottle comes first (also the last one). Hold it over your right arm for half a second | Ethan heals. Right hand behind the head: REFramework's old heal no longer comes |
+| M | (13.193) Shoot a pistol, then a shotgun; get hit; have little health | A kick in the gun hand, stronger for the shotgun; a thump in both; a soft heartbeat |
+| N | (13.193) Duck about 40 cm for 2 seconds, then stand up | Ethan crouches and stands up with you. Say if the view is too low or too high while you are down |
 | E | Slap the other player's hand; then with the grips held, touch fists | One "High five!" / "Fist bump!" in both games, both VR players' hands buzz |
 | F | Left arm stretched out, hold left grip a moment (trigger NOT held), point at something | The other player gets a ping there; in a headset "HERE" stands there |
 

@@ -787,6 +787,8 @@ function V.keep_buttons()
     for _, n in ipairs({ "Decide", "RDown", "RLeft" }) do local f = b:get_field(n) mask = mask | (f and tonumber(f:get_data(nil)) or 0) end
     V.pad_bits = {} -- (13.189) the weapon cross, reload (RLeft) and aim (LTrigBottom), for X.push
     for _, n in ipairs({ "LUp", "LDown", "LLeft", "LRight", "RLeft", "LTrigBottom" }) do local f = b:get_field(n) V.pad_bits[n] = f and tonumber(f:get_data(nil)) or nil end
+    for _, n in ipairs({ "RTrigTop", "Decide", "RDown", "RStickPush", "RRight" }) do local f = b:get_field(n) V.pad_bits[n] = f and tonumber(f:get_data(nil)) or nil end -- (13.193) the heal button, and "use" as REFramework presses it for A
+    if V.pad_bits.Decide and V.pad_bits.RDown then V.pad_bits.Use = V.pad_bits.Decide | V.pad_bits.RDown end
     sdk.hook(m, function(args)
         local X = V.x
         local item = X and X.hold and X.hold.what == "item" -- (an item in the left hand: A and B belong to it)
@@ -1138,10 +1140,12 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, hands_on = true, heal = true, feel = true, duck = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
         { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
+        { "hands_on", "Use things by hand: grip on items and drawers, push doors and buttons" }, { "heal", "Heal: bottle from the chest, tipped over the right arm (off: REFramework's over the shoulder)" },
+        { "feel", "Feel shots, hits and a low heartbeat" }, { "duck", "Duck for real: Ethan crouches" },
         { "wrist", "Look at your left wrist: health, ammunition, the other player" }, { "torch", "The torch is in the left hand (hanging down: on the head)" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
@@ -1268,6 +1272,11 @@ end
 function X.ammo_kind(low)
     return low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or (low:find("flame") or low:find("acid") or low:find("burner")) and "flame" or "handgun"
 end
+function X.label(id)
+    local label = id
+    pcall(function() label = CFG.ids and CFG.ids.item_label and CFG.ids.item_label(id) or id:gsub("(%l)(%u)", "%1 %2") end)
+    return label
+end
 function X.items()
     local out, seen, G, I = {}, {}, api.give, api.items
     for _, e in ipairs(api.inventory_items() or {}) do
@@ -1275,15 +1284,18 @@ function X.items()
         local cat = I and I.cat_cache and I.cat_cache[e.id]
         local heal = cat == 3 or low:find("herb") or low:find("remedy") or low:find("medicine")
         local ammo = cat == 2 or low:find("bullet") or low:find("ammo")
-        if not seen[id] and (heal or ammo or cat == 7 or low:find("chem") or low:find("gunpowder")) then
+        if not seen[id] and X.set.heal and low:find("remedy") then -- (13.193) a bottle is for me as well, the last one too; `mine` = not to be given away
+            seen[id] = true
+            local _, least = G.would_empty_entry(e.id, 1)
+            table.insert(out, 1, { id = e.id, n = 1, label = X.label(id), kind = "medicine", remedy = true, mine = not (G.last_ok or type(least) == "number" and least > 1) })
+        elseif not seen[id] and (heal or ammo or cat == 7 or low:find("chem") or low:find("gunpowder")) then
             seen[id] = true
             local n = ammo and X.AMMO or 1 -- (kinds: X.ammo_kind)
             local _, least = G.would_empty_entry(e.id, 1)
             if type(least) == "number" and n >= least and not G.last_ok then n = ammo and least - 1 or 0 end -- (the last of a kind stays, unless the player ticked that box: see give.would_empty_entry)
             if type(least) == "number" then n = math.min(n, least) end
             if n >= 1 then
-                local label = id
-                pcall(function() label = CFG.ids and CFG.ids.item_label and CFG.ids.item_label(id) or id:gsub("(%l)(%u)", "%1 %2") end)
+                local label = X.label(id)
                 local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and X.ammo_kind(low) or "medicine"
                 table.insert(out, heal and 1 or #out + 1, { id = e.id, n = n, label = label, kind = kind })
             end
@@ -1294,7 +1306,8 @@ end
 function X.say_item()
     local it = X.hold.list[X.hold.i]
     CFG.vrplay.hold(it.kind)
-    V.tell(string.format("%s x%d. Let go at %s to give it. A: next, B: put it back", it.label, it.n, CFG.vrplay.who()), 6, true)
+    local give = not it.mine and peer_present(os.clock()) and X.set.pass
+    V.tell(string.format("%s x%d.%s%s A: next, B: put it back", it.label, it.n, it.remedy and " Tip it over your right arm to heal." or "", give and " Let go at " .. CFG.vrplay.who() .. " to give it." or ""), 6, true)
 end
 function X.near_them(h) -- my left hand at one of their hands, or at their body
     local t = X.their_hands()
@@ -1382,6 +1395,7 @@ end
 function X.hand_over(H, it)
     X.hold = nil
     CFG.vrplay.hold(nil)
+    if it.mine then V.tell("It is your last one: it stays with you", 4, true) return end -- (13.193)
     if api.give.item(it.id, it.n) then X.n.gave = X.n.gave + 1 V.buzz(0.25, 1.0, true)
     else X.n.not_given = X.n.not_given + 1 V.buzz(0.05, 0.3, true) end -- (why not is said by give.item itself, in the chat and so in the headset)
 end
@@ -1396,6 +1410,10 @@ function X.offer(now, h, H) -- true = it was handed over
     H.out_at, H.since = now, H.since or now
     if H.offered or now - H.since < X.OFFER_S then return false end
     it = it or X.give_up_mag(H)
+    if it and it.mine then
+        if not H.said then H.said = true V.tell("It is your last one: it stays with you", 4, true) end
+        return false
+    end
     if not it then
         if not H.said then H.said = true V.tell("No ammunition to spare for this gun (the last one stays with you)", 4, true) end
         return false
@@ -1460,6 +1478,219 @@ function X.wrist(now, h, steady)
     local me = "You  " .. (hp and max and max > 0 and X.tag.bar(hp, max) or "") .. (X.my_ammo and "   " .. X.my_ammo or "")
     X.tag.want("wrist", h.l.x, h.l.y + W.UP_M, h.l.z, me, X.set.wrist_size)
     if peer_present(now) then X.tag.want("wrist2", h.l.x, h.l.y + W.UP_M + W.LINE_M, h.l.z, X.tag.words(), X.set.wrist_size) else X.tag.want("wrist2") end
+end
+
+-- ---- (13.193, 1 Jan, the owner: "The bottle heal is over the right shoulder and left shoulder and then trigger to use so we can change that to yours"; "button pushes in vr would be great too"; grabbing and
+-- feeling: "all of them are great") HEALING: a bottle from the chest in the left hand, held over the right arm for HEAL_S. It presses the game's own heal button (RTrigTop, as REFramework names it): the game picks
+-- the bottle, plays its animation and takes it out of the bag. REFramework's own gesture (right hand behind the head, grip, trigger) looks for a bottle in re8vr.inventory, once a turn in
+-- re8vr:update_player_gestures (READ: RE8VR.cpp, re8_vr.lua). That one call is wrapped and sees no inventory while mine is on; its block gesture goes on. His files are untouched; a wrap that fails leaves his as it is.
+X.HEAL_M, X.HEAL_S = 0.22, 0.5
+function X.heal(now, h, H)
+    local it = H.list[H.i]
+    local over = X.set.heal and it.remedy and dist(h.l, h.r) < X.HEAL_M and h.l.y > h.r.y + 0.04
+    if not over then H.pour = nil return false end
+    if not H.pour then H.pour = now end
+    if now - (H.drip or -1) > 0.12 then H.drip = now V.buzz(0.05, 0.4, true) V.buzz(0.05, 0.3, false) end
+    if now - H.pour < X.HEAL_S then return true end
+    X.hold = nil
+    CFG.vrplay.hold(nil)
+    if X.push("RTrigTop", now) then X.n.healed = (X.n.healed or 0) + 1 X.note("heal: " .. it.label .. " over the arm, the heal button pressed") end
+    return true
+end
+function X.own_heal()
+    local T = rawget(_G, "RE8VR")
+    local his = T and T.update_player_gestures
+    if not his then X.heal_wrap = "REFramework's gesture call was not found: its heal over the shoulder is still there" return end
+    T.update_player_gestures = function(self, ...)
+        local inv, hid = nil, false
+        X.n.his_gestures = (X.n.his_gestures or 0) + 1 -- (0 in a report = the wrap is not what REFramework calls)
+        if X.set.heal and V.on and V.was_active and not X.other then
+            hid = pcall(function() inv = self.inventory if inv ~= nil then self.inventory = nil end end) and inv ~= nil
+        end
+        local ok, err = pcall(his, self, ...)
+        if hid then pcall(function() self.inventory = inv end) end
+        if not ok then error(err, 0) end
+    end
+    X.heal_wrap = "wrapped"
+end
+
+-- ---- (13.193) USING THINGS BY HAND. The game says itself what can be used now: app.InteractObjectBase.isDispTargetKeyHelp answers yes for the one whose button help is shown. When my hand is AT that thing the
+-- game's own "use" is pressed: everything the other game is told, every lock and every rule stays as with the button, which goes on working. Items, drawers and the rest: grip. Doors and things with a button or
+-- a switch: a push. AT it: near its own place, or (a door's place is its hinge) the sight ray from my eyes ends at the hand. Should the help never say yes, a grip looks for the nearest usable thing once.
+-- So one still has to look at a thing to take it. The hand with a weapon in it does nothing of this.
+X.GRAB_M, X.PUSH_M, X.DOOR_M, X.PUSH_MS, X.USE_REST_S, X.LONG_S = 0.30, 0.15, 1.15, 0.25, 1.2, 6
+function X.seen_target(obj, now)
+    local T, addr = X.target, obj:get_address()
+    if T and T.addr == addr and now - T.read < 0.3 then T.at = now return end
+    local go = obj:call("get_GameObject")
+    local p = go:call("get_Transform"):call("get_Position")
+    X.target = { addr = addr, at = now, read = now, x = p.x, y = p.y, z = p.z, type = tostring(obj:get_type_definition():get_full_name()), name = tostring(go:call("get_Name")) }
+end
+function X.watch_target()
+    local td = sdk.find_type_definition("app.InteractObjectBase")
+    local m = td and td:get_method("isDispTargetKeyHelp")
+    if not m then X.target_why = "app.InteractObjectBase.isDispTargetKeyHelp was not found" return end
+    local cur
+    sdk.hook(m, function(args) cur = V.was_active and X.set.hands_on and args[2] or nil end, function(r)
+        local a = cur
+        cur = nil
+        if a then
+            X.n.help_asked = (X.n.help_asked or 0) + 1
+            if sdk.to_int64(r) & 1 == 1 then X.n.help_yes = (X.n.help_yes or 0) + 1 pcall(function() X.seen_target(sdk.to_managed_object(a), os.clock()) end) end
+        end
+        return r
+    end)
+    X.target_why = "watched"
+end
+function X.find_usable(p, now) -- only after a grip that met nothing, and only while the help has never said yes
+    if (X.n.help_yes or 0) > 0 or now - (X.find_at or -100) < 1 then return nil end
+    X.find_at = now
+    local best, near = nil, X.GRAB_M
+    pcall(function()
+        for _, c in ipairs(CFG.mold.items(sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene"):call("findComponents(System.Type)", sdk.typeof("app.InteractObjectBase"))) or {}) do
+            pcall(function()
+                local q = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+                local d = dist(p, q)
+                if d < near and c:call("get_Enabled") == true and not c:get_type_definition():get_full_name():find("Auto") then best, near = c, d end
+            end)
+        end
+    end)
+    if best then X.seen_target(best, now) X.n.found_by_hand = (X.n.found_by_hand or 0) + 1 return X.target end
+    return nil
+end
+function X.touching(p, now) -- is there something solid at the hand?
+    local o, eye = state.local_pos, CFG.aim and CFG.aim.eye
+    if not (o and eye) then return false end
+    local l = dist(o, p)
+    if l < 0.1 then return false end
+    local k = (l + 0.08) / l
+    return eye.blocked(o, { x = o.x + (p.x - o.x) * k, y = o.y + (p.y - o.y) * k, z = o.z + (p.z - o.z) * k }) == true
+end
+function X.hands_on(now, h, edges, free) -- returns the hand that used something with its grip
+    local T = X.target
+    if T and now - T.at > 0.25 then X.target, T = nil, nil end
+    local used = nil
+    for _, m in ipairs({ "l", "r" }) do
+        local p, S = h[m], X.hand or {}
+        X.hand = S
+        local s = S[m] or { }
+        S[m] = s
+        local dt = s.at and now - s.at or 0
+        local ms = s.p and dt > 0.001 and dt < 0.15 and dist(p, s.p) / dt or 0
+        if state.local_pos and s.p and dist(p, state.local_pos) < dist(s.p, state.local_pos) then ms = 0 end -- (a push goes away from me)
+        s.ms = math.max(ms, (s.ms or 0) * 0.8)
+        s.p, s.at = { x = p.x, y = p.y, z = p.z }, now
+        if free[m] then
+            local t = T or edges[m] and X.find_usable(p, now) or nil
+            local door = t and t.type:find("Door") ~= nil
+            local push = t and (door or t.type:find("SendF") ~= nil and not t.type:find("Auto"))
+            local d = t and dist(p, t) or 99
+            local at = d < (push and not door and X.PUSH_M or X.GRAB_M) or push and d < (door and X.DOOR_M or 0.4) and X.touching(p, now)
+            if at and not s.near then V.buzz(0.03, 0.25, m == "l") end
+            if not at then s.done = nil end
+            s.near = at
+            if at and s.done == t.addr and t.type:find("LongPress") and now - s.since < X.LONG_S then X.push("Use", now) -- (kept pressed while the hand stays)
+            elseif at and s.done ~= t.addr and now - (X.used_at or -100) > X.USE_REST_S and (edges[m] or push and s.ms > X.PUSH_MS) and X.push("Use", now) then
+                s.done, s.since, X.used_at = t.addr, now, now
+                X.n.used = (X.n.used or 0) + 1
+                V.buzz(0.1, 0.8, m == "l")
+                X.note(string.format("used by hand: %s (%s), %.2f m from its place, %s", t.name, t.type, d, edges[m] and "grip" or "push"))
+                if edges[m] then used = m end
+            end
+        else s.near, s.done = nil, nil end
+    end
+    return used
+end
+
+-- ---- (13.193) FEELING IT. REFramework passes the game's own rumble on, the same to both hands. Added: the kick by the gun, in the hand that holds it (both when both do), a blow, and a heart under 30 % health.
+X.KICK = { handgun = { 0.08, 0.7 }, shotgun = { 0.18, 1 }, magnum = { 0.16, 1 }, machinegun = { 0.05, 0.6 }, flame = { 0.12, 0.8 } }
+function X.feel(now)
+    local n, hp, max = state.gun_shot_n or 0, tonumber(pstat.hp), tonumber(pstat.max)
+    if X.shot_n and n > X.shot_n then
+        local k, both = X.KICK[X.gun_kind()] or X.KICK.handgun, false
+        pcall(function() both = re8vr.was_gripping_weapon == true end)
+        V.buzz(k[1], k[2], false)
+        if both then V.buzz(k[1], k[2] * 0.7, true) end
+        X.n.kicks = (X.n.kicks or 0) + 1
+    end
+    X.shot_n = n
+    if hp and max and max > 0 then
+        if X.felt_hp and X.felt_hp - hp > 1 then
+            local s = math.min(1, 0.4 + (X.felt_hp - hp) / max * 2)
+            V.buzz(0.2, s, true) V.buzz(0.2, s, false)
+            X.n.blows = (X.n.blows or 0) + 1
+        end
+        if hp > 0 and hp < max * 0.3 and not pstat.downed then
+            local t = now - (X.beat or -100)
+            if t > 1.1 then X.beat, X.beat2 = now, true V.buzz(0.05, 0.35, true) V.buzz(0.05, 0.35, false)
+            elseif X.beat2 and t > 0.25 then X.beat2 = nil V.buzz(0.05, 0.2, true) V.buzz(0.05, 0.2, false) end
+        end
+    end
+    X.felt_hp = hp
+end
+
+-- ---- (13.193) DUCKING FOR REAL. Head DUCK_M under the height REFramework last centred the view at (sitting players: their own height counts): the game's crouch button, once. Which button that is depends on the
+-- player's controls: the two likely ones are tried, and the game's own app.PlayerMovement.IsCrouch says whether it worked; that one is used from then on. No flag, no pressing. The game lowers the camera as well,
+-- so the view is lifted by the same DUCK_M meanwhile (or I would look at the world from the floor). Up again: pressed again, only if it was I who crouched. HEIGHT IS A GUESS.
+X.DUCK_M, X.UP_M, X.DUCK_KEYS, X.DUCK_TRY_S = 0.40, 0.22, { "RStickPush", "RRight" }, 0.9
+function X.crouching()
+    local v = nil
+    pcall(function()
+        local c = player_object():call("getComponent(System.Type)", sdk.typeof("app.PlayerMovement"))
+        v = c:get_field("IsCrouch")
+        if type(v) ~= "boolean" then v = c:get_field("<IsCrouch>k__BackingField") end
+        if type(v) ~= "boolean" then v = c:call("get_IsCrouch") end
+    end)
+    if type(v) == "boolean" then return v end
+    return nil
+end
+function X.lift(m) -- the view's own height, moved by m; only while the height is still the one I set
+    local D = X.ducked
+    local o = vrmod:get_standing_origin()
+    if D.lifted and math.abs(o.y - D.y) > 0.01 then D.lifted = nil if m < 0 then return end end -- (centred anew meanwhile)
+    o.y = o.y - m
+    vrmod:set_standing_origin(o)
+    D.lifted, D.y = m > 0 or nil, o.y
+end
+function X.duck(now)
+    local D = X.ducked or { key = 1, tries = 0, at = -100 }
+    X.ducked = D
+    if now - (D.read or -1) < 0.1 then return end
+    D.read = now
+    local down = X.crouching()
+    if down == nil then X.duck_why = "the game's crouch flag was not found: nothing is pressed" return end
+    X.duck_why = "ready"
+    if D.mine and not down and now - D.at > X.DUCK_TRY_S then D.mine, D.tries = nil, 9 end -- (stood up by the button or by the game: not again before I stood up myself)
+    if D.lifted and not down then X.lift(-X.DUCK_M) end
+    local o = vrmod:get_standing_origin()
+    local under = o.y + (D.lifted and X.DUCK_M or 0) - vrmod:get_position(0).y
+    if under > X.DUCK_M then
+        if down then
+            if D.wait then D.wait, D.mine, D.known = nil, true, true X.n.ducked = (X.n.ducked or 0) + 1 X.note("ducked: " .. X.DUCK_KEYS[D.key] .. " is the crouch button") end
+            if D.mine and not D.lifted then X.lift(X.DUCK_M) end
+        elseif not D.mine and now - D.at > X.DUCK_TRY_S and D.tries < 2 then
+            if D.wait and not D.known then D.key = D.key % #X.DUCK_KEYS + 1 end -- (the last one did nothing)
+            D.at, D.tries, D.wait = now, D.tries + 1, true
+            X.push(X.DUCK_KEYS[D.key], now)
+        end
+    elseif under < X.UP_M then
+        D.wait = nil
+        if down and D.mine then
+            if now - D.at > X.DUCK_TRY_S then D.at = now X.push(X.DUCK_KEYS[D.key], now) end -- (no room to stand up: asked again)
+        else D.tries, D.mine = 0, nil end
+    end
+end
+-- what the next step needs to know and nobody has written down: the names of the game's own displays that are on while one plays (to hide the ammunition), and the engine's words for darker edges
+function X.names()
+    local on, dark = {}, {}
+    pcall(function() for _, r in ipairs(CFG.menu.guis or {}) do if r.vis and #on < 60 then on[#on + 1] = r.path end end end)
+    pcall(function()
+        for _, m in ipairs(sdk.find_type_definition("via.render.ToneMapping"):get_methods()) do
+            local n = m:get_name()
+            if n:lower():find("vignet") and #dark < 30 then dark[#dark + 1] = n .. " (" .. m:get_num_params() .. ")" end
+        end
+    end)
+    return { displays_on = on, dark_edges = dark }
 end
 
 -- ---- (13.192) THE TORCH in the left hand; both hands on the gun: along the gun; the hand hanging down: where the game has it, on the head. Finding and turning it: CFG.vrplay (find_lamp, steer).
@@ -1538,6 +1769,7 @@ function X.throw(h, H) -- true = it was a throw (also one that was refused)
     if not X.set.throw or not eye or not v or speed < X.THROW_MS or not CFG.vrplay.throw or not api.give.throw then return false end
     if (h.l.x - eye.x) * v.x + (h.l.z - eye.z) * v.z <= 0 then return false end -- (towards me: the hand going back)
     local it = H.what == "item" and H.list[H.i] or H.what == "mag" and X.give_up_mag(H) or nil
+    if it and it.mine then return false end
     if not it then V.tell("Not thrown: no ammunition to spare for this gun", 4, true) return true end
     local k = math.min(speed * X.THROW_GAIN, X.THROW_MAX) / speed
     local f = { kind = it.kind, x = h.l.x, y = h.l.y, z = h.l.z, vx = v.x * k, vy = v.y * k, vz = v.z * k }
@@ -1624,6 +1856,7 @@ function X.left(now, h, grip, edge)
         end
         return
     elseif H then
+        if X.heal(now, h, H) then return end -- (13.193)
         local _, a, b = V.ab()
         if not a and not b then H.clear = true
         elseif H.clear and a then H.clear, H.i = nil, H.i % #H.list + 1 X.n.next_item = X.n.next_item + 1 X.say_item()
@@ -1643,9 +1876,10 @@ function X.left(now, h, grip, edge)
             CFG.vrplay.hold(X.hold.kind)
             V.buzz(0.08, 0.7, true)
             return
-        elseif S.pass and peer_present(now) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
+        elseif (S.heal or S.pass and peer_present(now)) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
             local list = X.items()
-            if #list == 0 then V.tell("Nothing here that can be given (the last one of a kind stays with you)", 4, true) return end
+            if not (S.pass and peer_present(now)) then for i = #list, 1, -1 do if not list[i].remedy then table.remove(list, i) end end end -- (13.193: alone, only what heals me)
+            if #list == 0 then V.tell("Nothing here to heal with or to give (the last one of a kind stays with you)", 4, true) return end
             X.hold = { what = "item", list = list, i = 1 }
             X.n.took_item = X.n.took_item + 1
             pcall(V.keep_buttons)
@@ -1814,6 +2048,7 @@ end
 -- ---- once a turn, from V.frame, with a headset on and the controllers awake
 function X.tick(now)
     X.run("tag", T.tick, now)
+    if X.set.feel and not (CFG.busy and CFG.busy.busy) then X.run("feel", X.feel, now) else X.felt_hp, X.shot_n = nil, nil end -- (13.193)
     if not (CFG.vrplay and CFG.vrplay.fingers) then return end -- (13.190: an older re7mp.lua than this file: an error a frame here would switch the whole add-on off)
     local gl, gr = V.grips()
     local el, er = gl and not X.was_l, gr and not X.was_r
@@ -1821,6 +2056,7 @@ function X.tick(now)
     local h = V.my_hands(now)
     if not h or not X.free(now) then
         if X.hold then X.hold = nil X.n.put_back = X.n.put_back + 1 CFG.vrplay.hold(nil) end
+        if X.ducked and X.ducked.lifted and CFG.busy and CFG.busy.busy then X.run("duck", X.lift, -X.DUCK_M) end -- (13.193)
         X.over, X.out_since, X.last, X.took = nil, nil, nil, nil
         if CFG.vrplay.fingers then CFG.vrplay.fingers(nil, nil) end
         X.wrist_on, X.wrist_since, X.torch_way = nil, nil, nil
@@ -1829,12 +2065,16 @@ function X.tick(now)
         return
     end
     X.run("fingers", X.fingers, h, gl, gr) -- (13.190)
+    if X.set.duck and not re8vr.is_in_cutscene then X.run("duck", X.duck, now) elseif X.ducked and X.ducked.lifted then X.run("duck", X.lift, -X.DUCK_M) end -- (13.193)
     local steady = false
     pcall(function() steady = re8vr.was_gripping_weapon == true end)
     X.run("wrist", X.wrist, now, h, steady) -- (13.192)
     X.run("torch", X.torch, now, steady)
     -- a hand that took something does nothing else until it opens again
     if not X.hold then X.took = X.run("take", X.take, h, el, er) or X.took end
+    if X.set.hands_on and not X.hold and not X.took and not X.other_mod(now) then -- (13.193)
+        X.took = X.run("hands_on", X.hands_on, now, h, { l = el, r = er }, { l = not steady and not CFG.vrplay.offer, r = not X.weapon() and not CFG.vrplay.offer })
+    end
     if X.took == "l" then if gl then gl, el = false, false else X.took = nil end elseif X.took == "r" then if gr then gr, er = false, false else X.took = nil end end
     X.run("left hand", X.left, now, h, gl, el)
     if X.set.holsters and not X.other_mod(now) then X.run("holsters", X.holsters, now, gr, er) end
@@ -1850,7 +2090,7 @@ function X.report()
     local tags = {}
     for k, t in pairs(T.list) do tags[k] = t.bad or t.text_el and (t.shown and "shown: " .. tostring(t.said) or "made, hidden") or "its file is loading" end
     return { about = "13.189: co-op with the hands (name tag, high five, pointing, passing, holsters, reloading by hand)", settings = X.set, vr_reloaded = X.other == true, counts = X.n, tags = tags, tag_why_not = T.why, tag_way = T.way,
-        switched_off = X.off, errors = X.err, last_error = X.last_error, gun_name = X.gun_name, left_hand_from_head = V.was_active and select(2, pcall(X.from_head, 1)) or nil, right_hand_from_head = V.was_active and select(2, pcall(X.from_head, 2)) or nil, lines = X.log }
+        switched_off = X.off, errors = X.err, last_error = X.last_error, gun_name = X.gun_name, heal_over_shoulder = X.heal_wrap, duck = X.duck_why, duck_button = X.ducked and X.ducked.known and X.DUCK_KEYS[X.ducked.key], names = X.names(), use_by_hand = X.target_why, last_target = X.target and (X.target.name .. " (" .. X.target.type .. ")"), left_hand_from_head = V.was_active and select(2, pcall(X.from_head, 1)) or nil, right_hand_from_head = V.was_active and select(2, pcall(X.from_head, 2)) or nil, lines = X.log }
 end
 -- the switches: REFramework's window (Insert) > Script Generated UI > RE7 Multiplayer: VR
 if re.on_draw_ui then re.on_draw_ui(function()
@@ -1904,7 +2144,10 @@ function V.frame()
     if not V.moments_on then
         V.moments_on = true
         pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
-        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("torch", V.x.torch_place) end)) end -- (13.190)
+        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("torch", V.x.torch_place) end)) end
+        V.x.run("heal", V.x.own_heal) -- (13.193)
+        V.x.run("hands_on", V.x.watch_target)
+        pcall(V.keep_buttons) -- (13.190)
         for _, nm in ipairs(V.m.ORDER) do
             if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end
         end

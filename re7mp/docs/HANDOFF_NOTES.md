@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.193, VR by hand: using things, healing, feeling, ducking. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner (the only VR player: VR + VR matters little now): "The bottle heal is over the right shoulder and left shoulder and then trigger to use so we can change that to yours, yes all of them are great, button pushes in vr would be great too".
+- **Using things** (`X.hands_on`, `X.watch_target`): the thing whose button help the game shows (`InteractObjectBase.isDispTargetKeyHelp` answers yes) with my hand at it: the game's own "use" is pressed. Grip for all; doors and `SendFsm` things also by a push. So one still looks at it. Nothing of the co-op sync changes. A door is NOT swung by the hand.
+- **Healing** (`X.heal`, `X.own_heal`): bottle from the chest (the last one and alone too), left hand over the right arm 0.5 s, the game's heal button. REFramework's gesture is kept from finding a bottle by a wrap round `RE8VR.update_player_gestures`; his files are untouched. Box off = his is back.
+- **Feeling** (`X.feel`): kick by the gun, blows, a heart under 30 %, on top of REFramework's rumble.
+- **Ducking** (`X.duck`): 0.4 m down presses crouch; the button is found by trying two and reading `PlayerMovement.IsCrouch`.
+- **NOT built:** darker edges, calmer grabs, hiding the game's ammunition display. Their names are not known; `vr_addon.play.names` (`displays_on`, `dark_edges`) lists them in the next report.
+- **Guesses:** that the help check is asked for the looked-at thing only; every distance; that the wrap is what REFramework calls (`counts.his_gestures` above 0 = yes); that the heal button picks a bottle; the view's height while ducked.
+- **Tests:** `lua_13189_vr_hands.py` (96), the older VR tests, the three checks. **Read next time:** `vr_addon.play`: `counts.help_asked / help_yes / used / found_by_hand / healed / his_gestures / ducked / kicks / blows`, `last_target`, `duck`, `duck_button`, `names`.
+
 ## 1 Jan 2027, Claude K: 13.192, the torch in the left hand and a wrist display in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "Wrist and torch are a great idea, let's have that too".
 - **Torch** (`X.torch`, `X.torch_place`; `CFG.vrplay.find_lamp / steer / lamp_back`): nobody had written down which object the player's light is, so it is looked for: a `via.render...Light` under the camera or the player, or near the eyes, that is on and shines where the camera looks. It is turned to the left hand's fingers, along the gun when both hands hold it, back to the head when the hand hangs down. Its place in its parent is put back before each look.
