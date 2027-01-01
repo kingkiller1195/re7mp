@@ -1,4 +1,4 @@
-# 13.199: the camcorder's picture fills a window that is not 16:9 (splitscreen). The shutter: lua_13159_ch2.py.
+# 13.199: props moved from afar, Eveline in the cargo hold. The shutter: lua_13159_ch2.py; the tape's effect in splitscreen: lua_13200.py.
 # Outside the game, with stand-ins. Run: py -3.12 tools/lua_13199.py
 import pathlib
 from lupa import LuaRuntime
@@ -8,26 +8,6 @@ def cut(a, b): i = src.index(a); return src[i:src.index(b, i)] + "\n"
 bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
-L = LuaRuntime(); L.execute('''W, H, ON, JOBS, L = 960, 1080, true, {}, {}
- imgui = { get_display_size = function() return { x = W, y = H } end }
- function node(name, adj, scale, kids, trans) local n = { name = name, adj = adj, scale = scale } n.get_type_definition = function() return { is_a = function() return trans ~= false end } end
-   for i, k in ipairs(kids or {}) do k.next = kids[i + 1] end
-   n.call = function(s, m, v) if m == "get_ResolutionAdjust" then return s.adj elseif m == "get_ResAdjustScale" then return s.scale elseif m == "set_ResAdjustScale" then s.scale = v SETS = (SETS or 0) + 1 return nil
-     elseif m == "get_Name" then return s.name elseif m == "get_Child" then return kids and kids[1] elseif m == "get_Next" then return s.next end error(m) end return n end
- TEX = node("tex", true, 2, nil, false) INNER = node("frame", true, 2, { TEX }) PLAIN = node("plain", false, 2) ROOT = node("main", true, 2, { INNER, PLAIN })
- VIEW = { call = function(_, m) assert(m == "get_Child") return ROOT end }
- GUI = { call = function(_, m) assert(m == "get_View") return VIEW end }
- GO = { call = function(_, m) if m == "get_Update" then return ON end return GUI end }
- UI = { call = function() return GO end }
- sdk = { typeof = function(t) return t end }
- CFG = { busy = {}, marg = { jobs = JOBS }, mold = { items = function(l) return l or {} end }, couch = { scene = function() return { call = function(_, _, t) return t == "app.VideoCameraUI" and { UI } or nil end } end } }
- function go(now) L.tape_tick(now) while #JOBS > 0 do table.remove(JOBS, 1)() end end''')
-L.execute(cut("L.STRETCH, L.tape_n, L.tape_names = 1, 0, {}", "-- A player's saved options ask for full screen"))
-L.execute("ON = false go(10)"); ok(L.eval("SETS") is None, "no tape is playing: nothing is touched")
-L.execute("ON = true go(12)"); ok(L.eval("ROOT.scale == 1 and INNER.scale == 1 and PLAIN.scale == 2 and SETS == 2"), "what is fitted to the window is stretched, the rest is left alone")
-L.execute("go(12.5) go(14)"); ok(L.eval("SETS") == 2 and L.eval("L.tape_n") == 2, "once")
-L.execute("ROOT.scale = 2 W, H = 1920, 1080 go(16)"); ok(L.eval("SETS") == 2, "a 16:9 window: as the game has it")
-L.execute("W = 1920 H = 540 GUI.call = function() error('gone') end go(18)"); ok("gone" in L.eval("L.last_error"), "a layer that is gone: said, no error")
 # --- props moved from afar
 L = LuaRuntime(); L.execute('''state = { role = "host", local_pos = { x = 0, y = 1.6, z = 0 }, local_quat = "q", render_pos = { x = 50, y = 1.6, z = 0 } } P = { n = {}, NEAR_ME_M = 2.5 }
  CFG = { FORWARD = { 0, 0, -1 }, own = { peer = {} } } function rotate(q, f) assert(q == "q") return { 0, 0, -1 } end

@@ -361,44 +361,44 @@ function L.fill()
     end
 end
 
--- (13.199, 1 Jan, the owner's list: "VHS filter is not stretched to screen resolution on vertical/horizontal split") THE CAMCORDER'S PICTURE FILLS THE WINDOW TOO. READ: it is an interface layer (app.VideoCameraUI, in the DLC's tapes
--- app.DLC1VideoCameraUI; ui2020.gui), and such a layer is drawn for 16:9 and fitted evenly (via.gui.TransformObject.ResAdjustScale, FitSmallRatioAxis): in half a screen it ends above and below the picture, or beside it. The
--- engine has Stretch for that. Only the parts that are fitted at all are changed, only in a window that is not 16:9, inside the game's own turn and never while it draws (13.160). NOT RUN in a game: tape_picture in the report
--- names what was stretched; nothing named = the lines are drawn by something else (the film timeline RetroFilm.tml).
-L.STRETCH, L.tape_n, L.tape_names = 1, 0, {} -- (via.gui.ResolutionAdjustScale.Stretch)
-function L.stretch_part(o, depth)
-    for _ = 1, 64 do
-        if o == nil then return end
-        if o:get_type_definition():is_a("via.gui.TransformObject") then
-            if o:call("get_ResolutionAdjust") == true and tonumber(o:call("get_ResAdjustScale")) ~= L.STRETCH then
-                o:call("set_ResAdjustScale", L.STRETCH)
-                L.tape_n = L.tape_n + 1
-                if #L.tape_names < 12 then L.tape_names[#L.tape_names + 1] = tostring(o:call("get_Name")) end
+-- (13.200, 1 Jan, the owner's list: "VHS filter is not stretched to screen resolution on vertical/horizontal split") THE TAPE'S EFFECT COVERS A TALL WINDOW TOO. SEEN in real splitscreen, in the first tape: in half a screen RE7 shows more
+-- above and below, and the dark round frame ended there with an edge. It is none of the camera's filters and not the camcorder's interface (13.199 stretched that: wrong, taken out), but an effect that hangs in front of the camera
+-- (effect_envm_chapter1_27, at z -0.3, as wide as a 16:9 picture). An effect keeps its own size, whatever its object is scaled to; nearer it looks bigger. So it is brought nearer by as much as the window is taller than 16:9: SEEN,
+-- at half the distance it covers all of a 1280 x 1440 window and keeps its dark corners. Known by app.EPVStandard.HideEffectForVR, the game's mark for what is stuck to the screen. Back to its own place while my picture is the shared
+-- one (that is 16:9).
+L.near, L.near_n, L.near_names = {}, 0, {}
+function L.tape_plane(k)
+    local cam = sdk.get_primary_camera()
+    local t = cam and cam:call("get_GameObject"):call("get_Transform"):call("get_Child")
+    local ty = sdk.typeof("app.EPVStandard.HideEffectForVR")
+    for _ = 1, 40 do
+        if t == nil then return end
+        local go = t:call("get_GameObject")
+        if go:call("getComponent(System.Type)", ty) then
+            local id, p = go:get_address(), t:call("get_LocalPosition")
+            local e = L.near[id]
+            if not e or math.abs(p.z - e.now) > 0.001 then e = { own = p.z, now = p.z } L.near[id] = e end -- (new, or the game has put it somewhere itself)
+            local z = e.own / k
+            if p.z < -0.02 and p.z > -2 and math.abs(z - p.z) > 0.001 then
+                t:call("set_LocalPosition", Vector3f.new(p.x, p.y, z))
+                e.now = z
+                L.near_n = L.near_n + 1
+                if #L.near_names < 8 then L.near_names[#L.near_names + 1] = tostring(go:call("get_Name")) end
             end
-            if depth < 4 then L.stretch_part(o:call("get_Child"), depth + 1) end
         end
-        o = o:call("get_Next")
-    end
-end
-function L.stretch_tape()
-    for _, t in ipairs({ "app.VideoCameraUI", "app.DLC1VideoCameraUI" }) do
-        local ty = sdk.typeof(t)
-        for _, c in ipairs(ty and CFG.mold.items(CFG.couch.scene():call("findComponents(System.Type)", ty)) or {}) do
-            local go = c:call("get_GameObject")
-            local gui = go and go:call("get_Update") == true and go:call("getComponent(System.Type)", sdk.typeof("via.gui.GUI"))
-            local view = gui and gui:call("get_View")
-            if view then L.stretch_part(view:call("get_Child"), 1) end
-        end
+        t = t:call("get_Next")
     end
 end
 function L.tape_tick(now)
-    if now - (L.tape_at or -100) < 1 or CFG.busy and CFG.busy.busy or not (CFG.marg and CFG.marg.jobs) then return end
+    if now - (L.tape_at or -100) < 0.5 or CFG.busy and CFG.busy.busy or not (CFG.marg and CFG.marg.jobs) then return end
     L.tape_at = now
     local d = imgui.get_display_size()
-    if not d or d.y <= 0 or math.abs(d.x / d.y - 16 / 9) < 0.05 then return end
+    if not d or d.x <= 0 then return end
+    local k = L.PIC.who == L.player and 1 or math.max(1, d.y / d.x * 16 / 9)
+    if k < 1.03 and next(L.near) == nil then return end
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
-        local ok, err = pcall(L.stretch_tape)
-        if not ok then L.last_error = "tape picture: " .. tostring(err):sub(1, 110) end
+        local ok, err = pcall(L.tape_plane, k)
+        if not ok then L.near = {} L.last_error = "tape picture: " .. tostring(err):sub(1, 110) end
     end
 end
 
@@ -553,7 +553,7 @@ end
 
 function L.report()
     if not L.on then return nil end
-    return { one_voice = { on = L.ONE.on, near = L.ONE.near, quiet = L.ONE.set, times = L.ONE.n }, player = L.player, players = L.players, pad = L.pad, pad_name = L.pad_name, keyboard = L.keyboard, presses = L.told, pad_found = L.found, picture_filled = L.filled, tape_picture = { stretched = L.tape_n, parts = L.tape_names }, shared_picture = { i_am_in = L.PIC.key, shown_is = L.PIC.who, counts = L.PIC.n },  frame_limit = L.fps, frame_limit_set = L.fps_set, light_mode = L.light, light_set = L.lights, upscaler_before = L.was, window_kept = L.kept, swaps = L.swaps, hooked = L.hooked, errors = L.errors, last_error = L.last_error }
+    return { one_voice = { on = L.ONE.on, near = L.ONE.near, quiet = L.ONE.set, times = L.ONE.n }, player = L.player, players = L.players, pad = L.pad, pad_name = L.pad_name, keyboard = L.keyboard, presses = L.told, pad_found = L.found, picture_filled = L.filled, tape_picture = { moved = L.near_n, effects = L.near_names }, shared_picture = { i_am_in = L.PIC.key, shown_is = L.PIC.who, counts = L.PIC.n },  frame_limit = L.fps, frame_limit_set = L.fps_set, light_mode = L.light, light_set = L.lights, upscaler_before = L.was, window_kept = L.kept, swaps = L.swaps, hooked = L.hooked, errors = L.errors, last_error = L.last_error }
 end
 
 local d = L.read()
@@ -47119,43 +47119,47 @@ function H.shutter_cop() -- the step of the cop's scene, nil = not here
     local cf = cop and CFG.molded.machine_with(cop, "JackMove")
     return cf and CFG.gsync.state(cf)
 end
--- (13.199, 1 Jan, the owner: "The shutter door opens correctly but needs to open slower") IT RISES NOW, IT DOES NOT JUMP. READ in its machine (pak entry 11435) and its clips: GimmickOpen_End is only the picture of the raised
--- shutter, so the other player's was up within a few frames; the one who pushes sees it go up for about 2.7 s (1 Jan report: SwitchOnCheck 933.5, open 936.1). OpenState plays that same rise (Gimmick_Open) to its end, asks for
--- nobody at the switch, and comes to OpenState_End by itself. The speed is the shutter's own (app.Shutter.Speed), as in the push. Only then GimmickOpen_End, the step the level knows an open shutter by. NOT RUN in a game.
-H.SHUT.RISE_S = 15
-function H.shutter_speed(fsm) -- as processOpen does it: the layer plays at the shutter's own speed
-    local go = fsm:call("get_GameObject")
-    local v = tonumber(go:call("getComponent(System.Type)", sdk.typeof("app.Shutter")):get_field("Speed"))
-    if not v or v ~= v or v < 0.1 or v > 3 then return end
-    local layer = go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
-    if layer and math.abs(layer:call("get_Speed") - v) > 0.01 then layer:call("set_Speed", v) end
+-- (13.200, 1 Jan, the owner: "The shutter door opens correctly but needs to open slower") IT RISES NOW, IT DOES NOT JUMP. SEEN in two linked games: GimmickOpen starts the shutter's own clip (630 frames at its speed 4 = 2.7 s), but
+-- one turn later app.Shutter finds nobody pushing in this game and lets it fall. That check is <processOpen>b__14_1 (b__14_0 starts the clip and its sound); it is held back, for this one shutter and only until the clip is over. Then
+-- GimmickOpen_End, the step the level knows an open shutter by. (13.199 used OpenState: that step has no movement in it, and the shutter still jumped.)
+H.SHUT.RISE_S = 8
+function H.shutter_hold(fsm) -- true: the check can be held back
+    local S = H.SHUT
+    if S.hooked == nil then
+        S.hooked = pcall(function()
+            sdk.hook(sdk.find_type_definition("app.Shutter"):get_method("<processOpen>b__14_1"), function(args)
+                if S.holding and sdk.to_int64(args[2]) == S.holding then return sdk.PreHookResult.SKIP_ORIGINAL end
+            end, function(r) return r end)
+        end)
+    end
+    local sh = S.hooked and fsm:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.Shutter"))
+    S.holding = sh and sh:get_address() or nil
+    return S.holding ~= nil
 end
 function H.shutter_rise(now) -- true: it is on its way up, leave it alone
     local S = H.SHUT
-    if S.risen or now - (S.rise_at or now) > S.RISE_S + 2 then return false end
+    if not S.holding then return false end
+    if S.risen or now - S.open_at > S.RISE_S + 2 then return false end -- (held back until it is in GimmickOpen_End, or it would start to fall for a moment)
     if now - (S.rise_look or -100) < 0.1 then return true end
     S.rise_look = now
     H.job("the shutter rises", function()
         local fsm, cs = S.open, H.shutter_cop()
-        if not fsm or S.risen then return end
+        if not fsm or S.risen or now - S.open_at < 0.2 then return end
         if cs and cs ~= "ActivateOff" then S.risen = true return end -- (the cop's scene shuts it: H.shutter_open lets go)
         local st = CFG.gsync.state(fsm)
-        if not S.rise_at then
-            if not CFG.gsync.has(fsm, "OpenState") then S.risen = true return end
-            S.rise_at, S.risen = now, nil
-            fsm:call("setCurrentState(System.String)", "OpenState")
-        elseif st ~= "OpenState" or now - S.rise_at > S.RISE_S then
+        local layer = fsm:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+        local f, e = tonumber(layer:call("get_Frame")), tonumber(layer:call("get_EndFrame"))
+        if st ~= "GimmickOpen" or not f or not e or e <= 1 or f >= e - 1 or now - S.open_at > S.RISE_S then
             S.risen = true
-            H.note(string.format("the garage shutter: it rose for %.1f s (%s)", now - S.rise_at, tostring(st)))
-            return
+            H.note(string.format("the garage shutter: it rose for %.1f s (%s, %s of %s)", now - S.open_at, tostring(st), tostring(f and math.floor(f)), tostring(e and math.floor(e))))
         end
-        pcall(H.shutter_speed, fsm)
     end)
-    return not S.risen
+    return true
 end
 function H.shutter_open(now)
     local S = H.SHUT
-    if not S.open or H.shutter_rise(now) then return end
+    if not S.open then S.holding = nil return end
+    if H.shutter_rise(now) then return end
     if now - (S.end_at or -100) < 0.5 and S.open_n > 0 then return end
     S.end_at = now
     H.job("the shutter stays open", function()
@@ -47188,8 +47192,9 @@ function H.shutter_tick(now)
         S.want = nil
         if cs and cs ~= "ActivateOff" then H.note("the garage shutter: the cop's scene has begun here (" .. cs .. "): left as the level has it") return end
         if not S.SHUT[st] then H.note("the garage shutter: theirs was opened, mine is in " .. st .. ": left alone") return end
+        pcall(H.shutter_hold, fsm)
         fsm:call("setCurrentState(System.String)", "GimmickOpen")
-        S.open, S.open_at, S.open_n, S.rise_at, S.risen, S.rise_look = fsm, now, 0, nil, nil, nil
+        S.open, S.open_at, S.open_n, S.risen, S.rise_look = fsm, now, 0, nil, nil
         H.bump("shutter_opened")
         H.note("the garage shutter: the other player pressed the switch: opened here too, nobody is moved")
     end)
