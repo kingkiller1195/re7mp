@@ -57,6 +57,8 @@ const SIG={
  rabbit:()=>[[1,f('M12 60C14 50 24 42 36 42C46 42 52 45 58 44C60 40 63 37 67 36C61 30 56 22 58 18C61 14 69 24 72 31C71 23 74 15 78 17C82 20 79 30 78 36C84 38 88 43 89 47C89 51 84 52 79 52C76 56 71 59 68 61L80 69C83 72 80 75 76 74L58 66C52 68 45 68 39 66L27 73L15 82C11 84 8 81 11 77L20 67C16 66 13 64 12 60z')],[.8,f(O(12.5,55,4.6))],['+',-1.5,f(O(79.5,43.5,1.9))],['+',-.7,s(1.1,'M36 64C29 62 26 55 31 49','M60 63C57 60 57 56 60 53','M62 22L69 33M77 21L75 33')]],
  wall:()=>{const hole='M50 22L56 27L66 25L67 35L76 41L71 50L77 60L68 65L66 75L56 73L49 80L42 73L31 75L31 64L22 58L29 49L23 39L33 35L35 25L44 28z',w=f(B(15,20,70,60)),h=f(hole);const lines=[];for(let y=20;y<=80;y+=10)lines.push(`M15 ${y}H85`);for(let r=0;r<6;r++)for(let x=r%2?22:29;x<85;x+=14)lines.push(`M${x} ${20+r*10}v10`);
   return [[.72,w],['+',-.9,mul(s(1.5,...lines),not(h))],['+',.5,mul(G(s(2.4,hole+'z'),1),not(h))],['cut',h],['d',el(50,50,17,23).map(v=>.95*v)],['+',-1.6,f('M37 46C40 41 46 43 46 47C44 50 39 50 37 46z','M63 46C60 41 54 43 54 47C56 50 61 50 63 46z','M39 56C44 53 56 53 61 56C60 67 55 71 50 71C45 71 40 67 39 56z')],['+',1.9,f('M41 55.5L44 55L43 62zM46 54.6L49 54.4L47.7 63zM51 54.4L54 54.6L52.3 63zM56 55L59 55.5L57 62zM44 68.5L47 69.8L46 62.6zM49 70.4L52 70.4L50.4 63.8zM54 69.6L56.5 68L54.6 62.4z')]]},
+ night:()=>[[1,f('M60 16A35 35 0 1 0 84 64A29 29 0 1 1 60 16z')],[.9,f(STAR(70,36,9),STAR(56,52,5))]],
+ terror:()=>[['d',map(i=>{const q=Math.hypot(X[i]/.86*50,Y[i]/.86*50);return 1.05*Math.sqrt(cl(1-(q/34)**2))**.7})],['+',-2.2,f('M27 27C33 42 37 58 37 80C32 62 27 46 21 34z','M43 20C48 38 51 58 50 84C46 62 42 42 36 24z','M59 20C62 38 64 58 62 82C59 62 56 42 52 22z','M74 27C75 41 75 56 72 74C70 58 69 44 67 26z')]],
  podium:()=>[[.95,f(B(38,52,24,30))],[.75,f(B(15,62,23,20))],[.65,f(B(62,68,23,14))],['+',-1.2,text('1',50,68,19)],['+',-1.1,text('2',26.5,73,14)],['+',-1.1,text('3',73.5,76,11)],[1.15,f(STAR(50,31,17))],['+',.35,f(STAR(50,31,8))]]
 };
 function sign(name){let h=F32();for(const l of SIG[name]()){
@@ -90,7 +92,7 @@ function molded(name,metal,seed){
   for(let c=0;c<3;c++){const mc=cl(([.040,.036,.034][c]*(d*1.5+.25)+sp*[.34,.35,.36][c])*.8)**(1/2.2);out[i*4+c]=cl(col[i*3+c]*(1-.6*sh*(1-g[i]))*(1-a)+mc*a)*alpha}out[i*4+3]=alpha}
  return out}
 // [sign, metal 1 bronze 2 silver 3 gold, seed of its wear and mold]
-const MORE=[['heart',1,211],['bag',2,222],['chain',3,233],['four',2,244],['shuffle',2,255],['bed',1,266],['dinner',1,277],['cake',1,288],['skull',3,299],['gasmask',2,310],['fist',2,321],['reel',3,332],
+const MORE=[['heart',1,211],['bag',2,222],['chain',3,233],['four',2,244],['shuffle',2,255],['bed',1,266],['dinner',1,277],['cake',1,288],['skull',3,299],['gasmask',2,310],['fist',2,321],['reel',3,332],['night',2,343],['terror',3,354],
  ['cards',1,343],['n21',2,354],['hand',3,365],['drop',1,376],['cup',3,387],['rabbit',2,398],['wall',2,409],['podium',2,420]];
 function cell(i,size){const p=molded(...MORE[i]),k=N/size,o=new Uint8ClampedArray(size*size*4);  // every pixel: the middle of all under it
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){const q=[0,0,0,0];let n=0;for(let v=Math.floor(y*k);v<Math.ceil((y+1)*k);v++)for(let u=Math.floor(x*k);u<Math.ceil((x+1)*k);u++){const w=(Math.min(u+1,(x+1)*k)-Math.max(u,x*k))*(Math.min(v+1,(y+1)*k)-Math.max(v,y*k));for(let c=0;c<4;c++)q[c]+=w*p[(v*N+u)*4+c];n+=w}

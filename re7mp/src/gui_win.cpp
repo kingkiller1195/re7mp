@@ -32,6 +32,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <random>
 #include <string>
 #include <tuple>
 #include <thread>
@@ -70,6 +71,7 @@
 #include "local_link.hpp"  // (13.95) three and four of them
 #include "local_games_win.hpp"
 #include "local_pads_win.hpp"
+#include "title_tape.hpp"  // (13.185)
 #include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
 #include "json_mini.hpp"
 #include "steam_dyn.hpp"

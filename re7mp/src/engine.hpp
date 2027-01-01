@@ -171,6 +171,7 @@ public:
         std::lock_guard<std::mutex> g(mu_);
         wit_ask_ = ask, wit_can_ = can;
     }
+    void set_title_tapes(const std::string& id) { std::lock_guard<std::mutex> g(mu_); title_tapes_ = id; }  // (13.185) which re7mp_tapes.json the game should show
     std::vector<std::string> drain_witnessed() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(wit_got_); return o; }
     // (13.66) The host's seed for the others (seed_share.hpp). Null: nothing to give (any more).
     void set_seed_offer(std::shared_ptr<const SeedOffer> o) {
@@ -258,6 +259,7 @@ private:
     ShownProfile my_profile_;  // (13.143, guarded by mu_)
     ShownCard my_card_;    // (13.129, guarded by mu_)
     std::string my_pass_;  // (13.133, guarded by mu_)
+    std::string title_tapes_;  // (13.185, guarded by mu_)
     std::vector<std::string> wit_ask_, wit_can_, wit_got_;  // (13.130, guarded by mu_)
     Recorder rec_;  // (13.9998) has its own lock
     SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent

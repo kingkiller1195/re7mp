@@ -520,6 +520,8 @@ bool card_command(int id, int code) {  // true: it was one of these pages'
     return true;
 }
 
+#include "gui_titletape.inl"  // (13.185)
+
 // ---- the facts, looked at while the window is open
 void card_tick(const Status& st) {
     static ULONGLONG last = 0, looked = 0, saved = 0;
@@ -530,7 +532,9 @@ void card_tick(const Status& st) {
     if (const int was = g_card.creator; creator_look(), was != g_card.creator) tell_card(), redraw_card();
     if (looked && now - looked < 1000) return;
     looked = now;
+    if (static bool once = false; g_demo && !once) once = true, demo_title_tapes();  // (13.185)
     tell_card();  // (13.143) also the character that is chosen now; the engine sends only what is new
+    title_tapes_tick(st);  // (13.185)
     CardFacts f;
     // (13.130) the game that is being played: splitscreen is player 1's copy, else RE7's own folder. It counts only what goes on while RE7 runs and this window is open.
     static bool re7 = false;

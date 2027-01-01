@@ -432,7 +432,7 @@ void Engine::run() {
         std::filesystem::path file;
         std::string list;
         Clock::time_point at{};
-        ~TitleCards() { std::error_code ec; std::filesystem::remove(file, ec); }
+        ~TitleCards() { std::error_code ec; std::filesystem::remove(file, ec); std::filesystem::remove(file.parent_path() / "re7mp_tapes.json", ec); }
     } title_cards{cfg_.data_dir / "re7mp_cards.json", {}, {}};
     const bool loop_mode = cfg_.mode == Mode::Loopback;
     auto role_now = [&]() -> const char* { return (loop_mode || lobby.i_host()) ? "host" : "join"; };
@@ -1731,7 +1731,9 @@ void Engine::run() {
                 }
             }
             {   // (13.182) the rank cards on RE7's title screen: written when something changed, and once a minute (the script takes a file older than two minutes for that of a closed launcher)
-                const std::string list = title_cards_list(st.lobby_rows, st.lobby_cards);
+                std::string list = title_cards_list(st.lobby_rows, st.lobby_cards), tapes;
+                { std::lock_guard<std::mutex> tg(mu_); tapes = title_tapes_; }
+                if (!tapes.empty()) list += ",\"tapes\":\"" + tapes + "\"";  // (13.185)
                 if (list != title_cards.list || now - title_cards.at >= seconds(60)) {
                     title_cards.list = list, title_cards.at = now;
                     write_title_cards(title_cards.file, list, static_cast<int64_t>(std::time(nullptr)));

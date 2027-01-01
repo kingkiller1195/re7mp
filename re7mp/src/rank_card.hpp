@@ -65,12 +65,14 @@ inline const std::vector<Badge>& badges() {
         {"dnah", "Heroes after all", 2, "Finish Not a Hero together", 'E'},
         {"deoz", "Bare hands", 2, "Finish End of Zoe together", 'F'},
         {"dall", "The whole collection", 3, "Finish all six DLCs together", 'G'},
+        {"dnma", "One more wave", 2, "Beat Nightmare together", 'P'},  // (13.185, the owner: "beating the original nightmare and night terror with a friend")
+        {"dnte", "Night shift", 3, "Beat Night Terror together", 'Q'},
         // ... and the tab Versus (kVersusBadges): 21, and those that wait for the versus mode (later = nobody has them yet, a creator neither)
         {"t21w", "Hit me", 1, "21 versus: win a game", 'H'},
         {"t21x", "Twenty-one", 2, "21 versus: win a round with exactly 21", 'I'},
         {"t21c", "Not a scratch", 3, "21 versus: win without losing a life", 'J'},
-        {"vs1", "First blood", 1, "Win a versus match", 'K', true},
-        {"vs10", "Champion", 3, "Win 10 versus matches", 'L', true},
+        {"vs1", "First blood", 1, "Versus mode, not out yet: win a match", 'K', true},
+        {"vs10", "Champion", 3, "Versus mode, not out yet: win 10 matches", 'L', true},
         {"vsrun", "Run, rabbit", 2, "Escape as the hunted player", 'M', true},
         {"vsmold", "It's in the walls", 2, "Win as a Molded", 'N', true},
         {"vsrace", "High score", 2, "Win a Nightmare score race", 'O', true},
@@ -78,7 +80,7 @@ inline const std::vector<Badge>& badges() {
     return all;
 }
 constexpr int kRe7Badges = 16;  // (13.142) the first of RE8: its own tab, its own sheet of pictures
-constexpr int kTeamBadges = 21, kVersusBadges = 33;  // (13.149) the first of each new tab; one sheet for both (data/badges/more.png)
+constexpr int kTeamBadges = 21, kVersusBadges = 35;  // (13.149) the first of each new tab; one sheet for both (data/badges/more.png)
 inline int badges_there_are() { int n = 0; for (const auto& b : badges()) n += !b.later; return n; }
 inline int badge_at(const std::string& key) {
     for (size_t i = 0; i < badges().size(); ++i) if (key == badges()[i].key) return static_cast<int>(i);

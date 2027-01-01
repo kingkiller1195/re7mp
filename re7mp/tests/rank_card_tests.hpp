@@ -1,3 +1,4 @@
+#include "../src/title_tape.hpp"  // (13.185)
 // (13.129) The rank card (src/rank_card.hpp): each badge's condition, the file, the line for the others, and three launchers in a lobby, one of them without a card (as an older one is).
 // (13.130) A game played in front of the launcher, one look a second (`go`), as the window's timer does it.
 struct CardPlay {
@@ -135,9 +136,9 @@ static void test_creators() {  // (13.148) both have everything; what was earned
     for (const int kind : {1, 2, 3}) {
         RankCard c;
         c.earned["fin"] = "2026-12-30", c.creator = kind;
-        CHECK(c.points() == 1 && c.shown_points() == 82 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));
+        CHECK(c.points() == 1 && c.shown_points() == 88 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));
         const ShownProfile p = c.profile("mia");
-        CHECK(static_cast<int>(p.got.size()) == badges_there_are() && p.points() == 82 && p.find("fin")->day == 2555 && p.find("mad")->day == 0 && !p.find("mad")->seen);
+        CHECK(static_cast<int>(p.got.size()) == badges_there_are() && p.points() == 88 && p.find("fin")->day == 2555 && p.find("mad")->day == 0 && !p.find("mad")->seen);
         for (int i = 1; i < static_cast<int>(stickers().size()); ++i) CHECK(c.may_wear(i));
         RankCard r;
         CHECK(parse_card_file(card_file_text(c), r) && r.worn == c.worn && r.earned.size() == 1 && r.shown().worn == std::vector<std::string>{"fin"} && r.profile("mia").got.size() == 1 && r.shown_points() == 1);
@@ -145,10 +146,23 @@ static void test_creators() {  // (13.148) both have everything; what was earned
         CHECK(r.shown().worn == c.worn);
     }
 }
+static void test_title_tape() {  // (13.185) a picture as rectangles: whole, in its colours, never more than allowed
+    std::vector<uint32_t> px(40 * 20, 0xFF102030u);
+    for (int y = 5; y < 10; ++y) for (int x = 10; x < 20; ++x) px[static_cast<size_t>(y) * 40 + x] = 0xFFF0E0D0u;
+    px[0] = 0;  // seen through: left out
+    const PackedPicture p = pack_picture_at(px, 40, 20, 4);
+    CHECK(p.w == 40 && p.h == 20 && p.data.size() == static_cast<size_t>(p.rects) * 13 && p.rects <= 7);
+    const auto num = [&](size_t at, int n) { int v = 0; for (int i = 0; i < n; ++i) v = v << 6 | static_cast<int>(std::string(pack_letters()).find(p.data[at + static_cast<size_t>(i)])); return v; };
+    std::vector<int> back(px.size(), -1);
+    for (size_t at = 0; at < p.data.size(); at += 13) for (int y = num(at + 2, 2), y1 = y + num(at + 6, 2); y < y1; ++y) for (int x = num(at, 2), x1 = x + num(at + 4, 2); x < x1; ++x) { int& b = back[static_cast<size_t>(y) * 40 + x]; CHECK(b == -1); b = num(at + 8, 4); }
+    for (size_t i = 0; i < px.size(); ++i) CHECK(back[i] == (px[i] >> 24 ? static_cast<int>(px[i] & 0xFFFFFFu) : -1));
+    for (size_t i = 0; i < px.size(); ++i) px[i] = 0xFF000000u | static_cast<uint32_t>((i * 2654435761u) & 0xFFFFFFu);
+    CHECK(pack_picture(px, 40, 20, 300).rects <= 800 && pack_picture(px, 40, 20, 300).data.size() % 13 == 0);
+}
 static void test_more_badges() {  // (13.149) together, the DLCs, 21
     std::set<char> codes;
     for (const auto& b : badges()) codes.insert(b.code);
-    CHECK(codes.size() == badges().size() && badges().size() == 41 && badges_there_are() == 36 && badge_at("rev") == kTeamBadges && badge_at("t21w") == kVersusBadges);
+    CHECK(codes.size() == badges().size() && badges().size() == 43 && badges_there_are() == 38 && badge_at("rev") == kTeamBadges && badge_at("t21w") == kVersusBadges);
     struct Play {
         RankCard c;
         CardFacts f;
@@ -165,6 +179,8 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
     { Play p; p.go(1), p.in("bed", true, 100), p.in("", false, 20), p.in("bed", true, 250), p.end("bed"); CHECK(p.got == "dbed "); }                                     // a load in between
     { Play p; p.go(1), p.in("bed", true, 100), p.end("bed"); CHECK(p.got.empty() && p.why.size() == 1); }                                                                  // too short
     { Play p; p.go(1), p.in("bed", false, 400), p.end("bed", false); CHECK(p.got.empty() && p.why.size() == 1); }                                                          // alone
+    { Play p; p.go(1), p.in("nma", true, 400), p.end("nma"); CHECK(p.got == "dnma "); p.in("nte", true, 400), p.end("nte"); CHECK(p.got == "dnma dnte "); }  // (13.185)
+    { Play p; p.go(1), p.in("nma", true, 400), p.end("nte"); CHECK(p.got.empty()); }
     { Play p; p.go(1), p.in("bed", true, 400), p.end("dau"); CHECK(p.got.empty()); }                                                                                      // another one ended
     { Play p; p.n.together = false; p.go(1), p.in("bed", true, 400), p.end("bed"); CHECK(p.got.empty()); }                                                                 // the launcher saw no second player
     { Play p; p.go(1), p.in("bir", true, 90), p.end("bir"); for (const char* e : {"bed", "dau", "emd", "nah"}) p.in(e, true, 400), p.end(e); CHECK(p.got == "dbir dbed ddau demd dnah "); p.in("eoz", true, 400), p.end("eoz"); CHECK(p.got.find("deoz dall ") != std::string::npos); }
@@ -185,7 +201,7 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
         uint64_t id = 0;
         ShownProfile q, late;
         std::vector<ShownProfile::Got> more;
-        CHECK(parse_profile(profile_text(me, p), id, q) && id == me && q.got.size() == 21 && parse_profile_more(profile_more_text(me, p), id, more) && id == me && more.size() == 15);
+        CHECK(parse_profile(profile_text(me, p), id, q) && id == me && q.got.size() == 21 && parse_profile_more(profile_more_text(me, p), id, more) && id == me && more.size() == 17);
         take_half(late.got, more, true), take_half(late.got, q.got, false), take_half(q.got, more, true);
         CHECK(q.got == p.got && late.got == p.got && q.points() == p.points());
         CHECK(parse_profile_more("pro2|1|7|", id, more) && more.empty() && parse_profile_more("pro2|1|7|K001a001v001*", id, more) && more.size() == 1 && more[0].key == "rev" && more[0].seen);
@@ -197,6 +213,7 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
 }
 static void test_sticks() {
     test_creators();
+    test_title_tape();
     test_more_badges();
     CHECK(stickers().size() == 33 && stickers()[9].badge == nullptr);
     for (size_t i = 1; i < stickers().size(); ++i) CHECK((i >= 21) == (stickers()[i].badge != nullptr) && (i < 21 || badge_at(stickers()[i].badge) >= kRe7Badges) && std::string(stickers()[i].name).size() <= 14);
@@ -304,7 +321,7 @@ static void test_rank_card(const fs::path& tmp) {
         p.go();
         CHECK(p.got == "h1 h10 h50 h100 ");
         for (const auto& b : badges()) if (!b.later) p.c.earned[b.key] = "x";
-        CHECK(p.c.points() == 82 && rank_of(p.c.points()) == 4);
+        CHECK(p.c.points() == 88 && rank_of(p.c.points()) == 4);
     }
     {   // the witness: only what ended in front of this launcher, and only for half an hour
         CardPlay p;
