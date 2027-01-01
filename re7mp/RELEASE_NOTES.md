@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 117
+
+**More for VR.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 117.
+
+**The VR parts of alpha 116 and 117 have not been tried with a headset or in a real game yet.** Please send a report from **both** players.
+
+- **Hand over a magazine or an item:** take it (left hip for a magazine, chest for an item), keep the grip held and reach out to your friend. On a normal screen they hold F, or A on a controller, to take it. In VR they close their hand on yours. It gives ammunition from your inventory; the last of a kind stays with you.
+- **Hand poses, seen by both players:** grip = pointing finger, grip and trigger = thumbs up, and with your thumb on a button or the stick too = fist. Hold a gun for a moment first, the mod learns from it how the fingers close. If they bend backwards, tick "My fingers bend the wrong way" (Insert, Script Generated UI, "RE7 Multiplayer: VR").
+- Point to ping now needs the trigger let go, so a thumbs up is not a ping.
+- Finger tracking of the Valve Index is not used yet; its buttons work like those of other controllers.
+
 ## v0.13 alpha 116
 
 **A test version for VR.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 116.

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 1 Jan 2027, Claude K: 13.190, holding a magazine or item out to be taken; finger poses in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+## 1 Jan 2027, Claude K: 13.190, holding a magazine or item out to be taken; finger poses in VR = v0.13 alpha 117 (the owner said yes). NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "when you reach out with it to gesture a pass then it should offer the mag to the other player on flat screen and in vr the other player can take it from your hand"; "fingers and hand poses ... thumbs up and index supports".
 - **Held out** (`X.offer`, `X.reaching`; `CFG.vrplay.hold_out / take / take_step`; kind 106, `o|` and `g|`): left hand 0.35 m nearer to them than my head, them within 1.8 m, 0.25 s. They answer with F / A held 0.4 s (bar from `padkeys.step`) or a grip within 0.24 m of that hand. The gift itself is `give.item`, unchanged (3 m, last one stays). A magazine stands for up to 10 of that gun's ammunition in the INVENTORY, not for what is loaded.
 - **Fingers** (`X.fingers`, `X.shape`; `CFG.vrplay.pose`, `f|`): from grip, trigger and thumb buttons. A hand with a weapon keeps the game's grip. Written just before PrepareRendering, on my body and the stand-in.
