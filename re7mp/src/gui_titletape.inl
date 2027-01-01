@@ -107,7 +107,9 @@ void title_tapes_tick(const Status& st) {  // about once a second
     const std::wstring game = get_text(g.gamedir);
     if (game.empty()) return;
     const fs::path file = data_dir_for(fs::path(game)) / L"re7mp_tapes.json";
-    if (key == shown && file == where) return;
+    std::error_code ec;
+    if (key == shown && file == where && fs::exists(file, ec)) return;  // (gone: Stop takes it away, and a Start within the same second was not noticed here: simple tapes for good)
+    g.engine.set_title_tapes("soon");
     const std::string id = sha256_hex(reinterpret_cast<const uint8_t*>(key.data()), key.size()).substr(0, 16);
     if (!write_beside(file, title_tapes_text(looks, id))) return;  // (tried again in a second)
     shown = key, where = file;

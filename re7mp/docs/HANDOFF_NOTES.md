@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude J: 13.185, the owner's list of 1 Jan: joining without a save, couch, pads, Steam achievements, badges, bodies, hair, Molded hands, title tapes. NOT released, no play session
+Two linked copies on one PC, side by side. "SEEN" = there. Read first: `late_join`, `couch`, `controller_keys`, `body_bones`, `hair` in the report.
+- **Join a running game without a save** (`CFG.latejoin`, kind 105): New Game on the title while the host is in the story: the host's difficulty, counters and flags, then the jump to the chapter and to the host. SEEN: about 30 s, same step (600), 71 flags, beside the host; a save chapters behind goes the same way. An end mark says the flags are whole (without it 4 of 71 were taken). Scenes are not told while it runs: the newcomer's loading scene had pulled the host 44 m.
+- **Couch** (`CFG.couch`): player 1's Continue or Load takes the other copies along; one without that save joins as above after 45 s. SEEN.
+- **Keys** (`CFG.padkeys`): hold F, or A on a controller, to help up; LB + LT for 1 s = go to them. The words follow what was used last. SEEN with a simulated pad.
+- **RE7's Steam achievements** on the profile (names and pictures) and their number on the card: `steam_trophies.hpp` reads Steam's own files, launcher message 65015. SEEN in the preview.
+- **Badges:** Nightmare and Night Terror with a friend (`nma`, `nte`), never earned in a real win. NEVER call `SaveDataManager.isHardModeSubTape`: it takes an item. **21:** the win is told when the opponent loses the last life, not after the scene.
+- **Mia and Zoe** (`CFG.fit`), MEASURED: their playable bodies have Ethan's skeleton (shoulder 16.3 cm, a real woman's 12.9). The woman's bones are written before each picture. SEEN before and after.
+- **Mia's hair** (`CFG.hair`): `em2070` with the game's own `via.motion.Chain`. It sets itself up only on an object without a Motion, in the order Motion, Chain, asset, enabled. SEEN hanging and running. **Joe's necklace:** hung by `S.strings`. SEEN at rest.
+- **Molded in first person** (`few`, `mine`, `S.JAW`): 31 joints are enough, the limit of 60 stands for everybody else. A joint's size is not handed down, so the jaw and teeth are shrunk one by one and the mouth's material is off. The fat one has the plain one's arms in its own view (its neck is one piece with the belly). SEEN: empty hands, block, handgun.
+- **Title tapes:** the launcher's cassette in coloured rectangles (`title_tape.hpp`), up to 4. They stayed plain when the file was gone or not painted yet: painted again now, and RE7 waits for them (60 s at most). SEEN from the first picture on. **Not tried with the real launcher**, only with its preview.
+- **BioRand lists:** `driverslicense` and `clothes` (shared since 31 Dec) are in `STAY`; not looked up in BioRand itself.
+- **Tests:** LABEL fails when it runs beside SAVES (one temp folder): run the launcher's tests one after another.
+- **NOT tried:** a real player 3 or 4 joining late, real Steam friends, a real controller, the new bodies in VR, the blade arm and long guns in Molded hands, Mia's hair while running.
+- **Waits for the owner:** which of 15 more characters to add and which are to be unlocked; `VR_BIORAND_IDEAS.md`.
+
 ## 1 Jan 2027, Claude J: 13.184, the launcher's save windows looked at (delete, 15 saves). NOT released
 - Looked at in the design preview (`demo=1`), at 100 and 150 %. "Co-op saves..." there now opens the real windows with made-up saves (`demo_coop_saves`): first time, list, question, full, more ticked than fit. It reads and writes no file and does not ask Steam.
 - **SEEN right:** Delete without a selection, the question (No is preselected), 15 of 15 = nothing more copied, 4 ticked with room for 2 = told, and the ticks are still there.

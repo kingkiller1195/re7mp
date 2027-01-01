@@ -30771,7 +30771,7 @@ dbg.extra = function()
         run_record = CFG.runs.report(), -- (13.114)
         badges = CFG.badges.report(), -- (13.129)
         late_join = CFG.latejoin.report(), -- (13.185)
-        body_bones = CFG.fit.report(), couch = CFG.localcoop.on and CFG.couch.report() or nil, -- (13.185)
+        body_bones = CFG.fit.report(), hair = CFG.hair.report(), couch = CFG.localcoop.on and CFG.couch.report() or nil, -- (13.185)
         autosave_of_both = CFG.saveboth.report(), title_cards = CFG.titlecards.report(), -- (13.182)
         jack_stages = CFG.stage and CFG.stage.report() or nil, -- 12.139
         jack_does = CFG.jackdo and CFG.jackdo.report() or nil, -- 12.152
@@ -31976,7 +31976,8 @@ CFG.biorand = { on = true, MSG = 66, SEND_S = 60, RETRY_S = 5, EVERY = 1, LOOK_S
     -- full ids: the 16 BioRand leaves in place, and story items it does not know (the broken shotgun, Lucas's birthday room, the repair kit, the toys)
     STAY = { chaincutter = true, entrancehallkey = true, handaxe = true, fuse = true, fusech4 = true, floordoorkey = true, ["3crestkeyc"] = true, lantern = true, lucascardkey = true, lucascardkey2 = true,
         serumcomplete = true, candlelighted = true, masterkey = true, serummateriala = true, serummaterialb = true, serumtypee = true, brokenshotgun = true, brokenshotgundb = true, candle = true,
-        balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, cabinkey = true, repairkit = true, toyshotgun = true, dummyaxe = true },
+        balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, cabinkey = true, repairkit = true, toyshotgun = true, dummyaxe = true,
+        driverslicense = true, clothes = true }, -- (13.185: story finds shared since 31 Dec, nothing is locked by them; NOT looked up in BioRand itself)
     -- no keys: nothing is locked by them, so it does not matter where a seed puts them (the first one takes it, as in normal play)
     STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "stimulant", "depressant", "treasuremap", "handcutoff" }, -- (13.93: the game's own names for the steroids and the stabiliser)
     CLASH = { only_me = true, only_them = true, other_seed = true, other_files = true },
@@ -33232,7 +33233,7 @@ CFG.pack = {
         -- materials, as pl2010 has 69): the left arm that goes with the right one. The pack's hair has the same file stem (pl2020), so this part is named pl2020_hand
         -- (CFG.pack.NAMES). It is optional (not from the pack): if it does not load only it is left out.
         pl2000 = { body = "coop/Character/Player/pl2000/pl2001/pl2001.mesh",
-            parts = { "coop/Character/Player/pl2000/pl2002/pl2002.mesh", "coop/Character/Player/pl2000/pl2000/pl2020.mesh",
+            parts = { "coop/Character/Player/pl2000/pl2002/pl2002.mesh", "Character/Enemy/em2000/em2070/em2070.mesh", -- (13.185: the game's own hair, which has physics: CFG.hair; was the pack's stiff pl2020)
                 "coop/Character/Player/pl2000/pl2023/pl2023.mesh", "Character/Player/pl2000/pl2000/pl2010.mesh", "Character/Player/pl2000/pl2000/pl2020.mesh" } },
         pl2100 = { body = "coop/Character/Player/pl2100/pl2101/pl2101.mesh",
             parts = { "coop/Character/Player/pl2100/pl2102/pl2102.mesh", "coop/Character/Player/pl2100/pl2100/pl2110.mesh", "coop/Character/Player/pl2100/pl2100/pl2120.mesh" } },
@@ -33883,7 +33884,8 @@ CFG.who = {
         -- (10.4) the DLC characters of the full model pack (their bodies are made from its files; none is in the story scenes, so without the pack Ethan stays)
         { key = "chris", label = "Chris Redfield (Not a Hero)", player = { "Pl1000" }, models = { "Pl1000" } },
         { key = "zoe", label = "Zoe Baker (Daughters)", player = { "Pl3400" }, models = { "Pl3400" } },
-        { key = "joe", label = "Joe Baker (End of Zoe)", player = { "Pl9000" }, models = { "Pl9000" } },
+        { key = "joe", label = "Joe Baker (End of Zoe)", player = { "Pl9000" }, models = { "Pl9000" },
+            strings = { "Necklace_00", "Necklace_01", "Necklace_02", "Necklace_03", "Necklace_04", "Necklace_05" } }, -- (13.185: it stood out 20 cm in front of him, measured)
         -- (9.37) two enemy models the loader makes well (9.36 test): not characters the game ever lets a player be, so no player object belongs to them
         { key = "pete", label = "Pete Walken", player = {}, models = { "Em9200" } },
         { key = "andre", label = "Andre Stickland", player = {}, models = { "Em6200" } },
@@ -33907,9 +33909,9 @@ CFG.who = {
         -- (13.116, 28 Dec, docs/UNLOCKS.md, the owner's idea: Molded to be earned) SEEN in a running copy: they walk with Ethan's clips and hold a gun, at their full size (the owner: "Keep 100%"). 31 and 29 of his 158
         -- joints, no fingers and no weapon joint: `others`: only the other players see it, my own hands stay Ethan's. `left`: the blade is on the right arm, so the gun is in the left hand (the owner: "Keep it left").
         -- `locked`: nobody can choose them yet (CFG.who.open, for a test); what another player says they are is always shown. Em4001 is no enemy of the game: the name of the file entry without the blade's part.
-        { key = "molded", label = "Molded", player = {}, models = { "Em4001" }, files = true, others = true, locked = true },
-        { key = "molded_blade", label = "Molded (blade arm)", player = {}, models = { "Em4000" }, files = true, others = true, locked = true, left = true },
-        { key = "molded_fat", label = "Fat Molded", player = {}, models = { "Em4200" }, files = true, others = true, locked = true },
+        { key = "molded", label = "Molded", player = {}, models = { "Em4001" }, files = true, few = true, mine = "Em4001", hood = "em4000_Mouth", locked = true },
+        { key = "molded_blade", label = "Molded (blade arm)", player = {}, models = { "Em4000" }, files = true, few = true, mine = "Em4001", hood = "em4000_Mouth", locked = true, left = true },
+        { key = "molded_fat", label = "Fat Molded", player = {}, models = { "Em4200" }, files = true, few = true, mine = "Em4001", hood = "em4000_Mouth", locked = true },
     },
     choice = "auto",          -- "auto" = whoever I am playing; or a key
     follow = true,            -- show the other player as the character they are / chose
@@ -62745,7 +62747,7 @@ end
 -- (13.185, 1 Jan, the owner: "can you add the full tape customisations", with a picture from the launcher: "this is the kind of tape that should show on the main menu") THE REAL CASSETTES. The launcher paints each
 -- player's own (finish, label, reels, stickers, medals, star, picture) and packs it into coloured rectangles, which is all that can be drawn here: re7mp_tapes.json, 13 letters a rectangle (src/title_tape.hpp).
 -- re7mp_cards.json says which one is current ("tapes"); the big file is read only when that changes. Without one (an older launcher) the plain cards stay.
-T.TAPES, T.LETTERS, T.PLAIN_S = "re7mp_tapes.json", {}, 6
+T.TAPES, T.LETTERS, T.PLAIN_S, T.SOON_S = "re7mp_tapes.json", {}, 12, 60
 for i = 1, 64 do T.LETTERS[("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"):byte(i)] = i - 1 end
 function T.unpack(p)
     local d, L, out = tostring(p.d or ""), T.LETTERS, {}
@@ -62768,7 +62770,8 @@ function T.tapes_read(id, now)
     for i, c in ipairs(T.list) do who[i] = tostring(c.name) end
     who = table.concat(who, "|")
     if who ~= T.who then T.who, T.who_at, T.pics, T.pics_id, T.pics_again = who, now, nil, nil, nil end
-    if type(id) ~= "string" or id == "" then return end
+    T.coming = type(id) == "string" and id ~= "" -- (the owner: "the tape at the start menu still doesnt load sometimes, it loads simplified") this launcher paints them ("soon" until the first is ready): then they are waited for
+    if not T.coming or id == "soon" then return end
     if id == T.pics_id or now < (T.pics_again or 0) then return end
     T.pics_again = now + 3
     local d = json.load_file(T.TAPES)
@@ -62796,7 +62799,7 @@ function T.draw(now)
         local whole = T.pics ~= nil and #T.pics > 0 and #T.pics == #T.list
         if whole then for _, p in ipairs(T.pics) do whole = whole and p ~= false end end
         if whole then T.draw_pics() T.n.drawn, T.n.tapes = T.n.drawn + 1, (T.n.tapes or 0) + 1 return end
-        if now - (T.who_at or -100) < T.PLAIN_S then return end -- (being painted)
+        if now - (T.who_at or -100) < (T.coming and T.SOON_S or T.PLAIN_S) then return end -- (being painted)
         local h = imgui.get_display_size().y
         local x, y = T.LEFT, h - T.BOTTOM - #T.list * (T.H + T.GAP) + T.GAP
         for _, c in ipairs(T.list) do
@@ -71507,8 +71510,9 @@ end
 -- heads and hair are never put on my own body (SEEN: Pete's face hung in front of the camera; both games crashed in the renderer at the same place, re7.exe+2ed98a3, with Andre's). Mia's hair has the same file name as her left hand:
 -- the hand is the game's own file. (All ...02 are heads: read from their material names. pl2023 is Mia's Codex with a second left hand.)
 -- (13.102, SEEN: her hair hung before the owner's eyes) pl2120 is the hair of Mia's second body (Pl2100: ship and house, 179 joints, em2070_Hair2 / Hair3); of the first only pl2020 was left out
-S.HEADS = { pl2120 = true, pl1002 = true, pl3402 = true, pl9002 = true, pl2023 = true, pl0002 = true, pl2002 = true, pl2102 = true, pl3002 = true, pl3102 = true, em2050 = true, em9250 = true, em6250 = true }
+S.HEADS = { pl2120 = true, pl1002 = true, pl3402 = true, pl9002 = true, pl2023 = true, pl0002 = true, pl2002 = true, pl2102 = true, pl3002 = true, pl3102 = true, em2050 = true, em2070 = true, em9250 = true, em6250 = true }
 S.MIA_HAND = "Character/Player/pl2000/pl2000/pl2020.mesh"
+S.JAW = { "Neck_s", "Head_01", "Head_02", "teeth_01", "teeth_02", "teeth_03", "teeth_04", "Chest_move" }
 -- the body file of the character, or nil and why; the third: my objects may be gone (never touch them)
 function S.want(now, player)
     if S.dead then return nil, "stopped after errors: " .. tostring(S.last_error) end
@@ -71516,7 +71520,8 @@ function S.want(now, player)
     if not S.on then return nil, "switched off" end
     local c = CFG.who.entry(CFG.who.choice)
     if not c or c.key == "ethan" then return nil, "nobody chosen" end
-    if c.others then return nil, "only the others see " .. c.label end -- (13.116) no fingers: my hands stay Ethan's
+    -- (mine: the fat Molded's neck is one piece with its belly and stood in front of the camera, so in my own view it has the plain one's arms; the others see the fat one)
+    S.few = c.few == true -- (13.185, 1 Jan, the owner: "find a way to make the first person models for the molded work too") 31 joints, but both whole arms and the legs are among them: they follow mine, the claws stay as they are made
     if not player then return nil, "no player" end
     -- (13.166, 31 Dec, the owner: "the custom character models for vr dont load in first person on any of mias models or parts off the story") IN MIA'S PARTS AND THE TAPES TOO. This line said "Ethan only" since 13.997,
     -- as a caution: READ here, nothing after it asks for him (the body hangs on my player's joints by their names, and Mia's body is moved by Ethan's own motion files). Who I am playing already is not put on again. The
@@ -71534,8 +71539,8 @@ function S.want(now, player)
     -- (13.999) seen in a running game: with the hand cut off the character's whole hand grew back (13.99998: see S.joints; the right hand is only ever cut in the tape of somebody else)
     if mc and mc:get_field("IsRArmCut") == true then return nil, "my hand is cut off" end
     S.cut = CFG.armcut.read_mine() == true
-    local e = c.files and CFG.load.KNOWN[CFG.ids.family(c.models[1]) or ""] or not c.files and CFG.load.entry(c.models[1]) or nil
-    S.headless, S.more, S.hood = not c.files, {}, c.hood
+    local e = c.files and CFG.load.KNOWN[CFG.ids.family(c.mine or c.models[1]) or ""] or not c.files and CFG.load.entry(c.models[1]) or nil
+    S.headless, S.more, S.hood = not c.files or c.few == true, {}, c.hood
     for _, q in ipairs(not c.files and e and e.parts or {}) do if not S.HEADS[tostring(q):match("([^/]+)%.mesh$") or ""] and not q:find("/pl2000/pl2000/pl2020", 1, true) or q == S.MIA_HAND then S.more[#S.more + 1] = q end end
     if S.chosen ~= CFG.who.choice then S.chosen, S.bad = CFG.who.choice, {} end -- (chosen anew: tried anew)
     if e and (S.bad[e.body] or 0) >= S.BAD_MAX then return nil, "the files are not in this game" end
@@ -71697,6 +71702,9 @@ end
 function S.joints() -- every frame, before it is drawn
     local b = S.b
     if not (b and b.on) or CFG.busy and CFG.busy.busy then return end
+    if S.few then -- (13.185, SEEN: I looked out through its teeth) the jaw and the teeth hang on joints of their own, and a joint's size is not handed down
+        for _, n in ipairs(S.JAW) do pcall(CFG.armcut.shrink, b.all[1].xf, n, 0.001) end
+    end
     if S.headless then for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "Head", 0.001) pcall(CFG.armcut.shrink, k.xf, "Neck", 0.001) end end -- (the neck: Chris's collar and mask hang on it)
     if S.cut or b.cut then
         for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "L_Hand", S.cut and 0.001 or 1) end
@@ -71709,7 +71717,7 @@ function S.hang(xf, list)
     local ax = xf:call("get_AxisZ")
     for _, n in ipairs(list) do
         local a = xf:call("getJointByName", n)
-        local b = a and xf:call("getJointByName", (n:gsub("%d+$", function(d) return tostring(tonumber(d) + 1) end)))
+        local b = a and xf:call("getJointByName", (n:gsub("%d+$", function(d) return string.format("%0" .. #d .. "d", tonumber(d) + 1) end)))
         if b then
             local p, q = a:call("get_Position"), b:call("get_Position")
             local dx, dy, dz = q.x - p.x, q.y - p.y, q.z - p.z
@@ -71874,7 +71882,7 @@ function S.step(now)
             return
         end
         local shared = CFG.body.shared_joints(b.xf, player:call("get_Transform"))
-        if (tonumber(shared) or 0) < 60 then error("only " .. tostring(shared) .. " joints fit") end
+        if (tonumber(shared) or 0) < (S.few and 25 or 60) then error("only " .. tostring(shared) .. " joints fit") end
         for i = #b.all, 2, -1 do -- (a part not ready by now: given WAIT_S more from the body's own start, then left out)
             if not CFG.body.part_ready(b.all[i].mc) then
                 if now - b.at < S.WAIT_S then return end
@@ -74296,6 +74304,70 @@ end -- do (CFG.duel)
 -- THE BONES OF A WOMAN FOR MIA AND ZOE. PROVEN in two copies: the bodies one plays them with (Pl2000, Pl2100, Pl3400) have Ethan's skeleton to the millimetre (shoulder 16.3 cm from the middle, hip at 99.8 cm); the Mia one
 -- fights (Em2000) and the infected Zoe (Em6800) share another one (12.9 and 93.1). So the joints of the first are put where the second have them. The clip writes them again in every frame, so this is done in every frame, just
 -- before drawing, like AC.joints. And a body whose hip is lower than Ethan's floated (SEEN: 5 cm): its clips put the hip at his height. It gets its own share of it.
+-- (13.185, 1 Jan, the owner: "mias hair just doesnt work, we have to figure out those physics") REAL HAIR PHYSICS ON A BODY THAT IS MADE HERE. SEEN in two copies: em2070.mesh stands out to both sides until something moves
+-- its 19 strands. The engine's via.motion.Chain does, with the game's own em2070.chain, but only when it is put together in this order on an object that had no animation yet: via.motion.Motion, then the chain, then the
+-- file (the other way round, or on a body whose animation runs already, it never sets itself up: get_Setuped stays false). That is what failed until 10.23. Made inside the game's turn, once for each object.
+CFG.hair = { on = true, EVERY = 0.5, at = -100, done = {}, FILES = { em2070 = "Character/Enemy/em2000/em2070/em2070.chain" }, held = {}, n = { made = 0, running = 0, errors = 0 } }
+do
+local H = CFG.hair
+function H.file(path)
+    if H.held[path] ~= nil then return H.held[path] or nil end
+    H.held[path] = false
+    local r = sdk.create_resource("via.motion.ChainResource", path)
+    if r == nil then return nil end
+    r:add_ref()
+    local h = r:create_holder("via.motion.ChainResourceHolder")
+    if h == nil then return nil end
+    h:add_ref()
+    H.held[path] = h
+    return h
+end
+function H.make(k, path) -- inside the game's own turn
+    local go = k.go
+    local M, C = sdk.typeof("via.motion.Motion"), sdk.typeof("via.motion.Chain")
+    if go:call("getComponent(System.Type)", C) ~= nil then return end
+    local file = H.file(path)
+    if not file or go:call("getComponent(System.Type)", M) ~= nil then return end
+    pcall(tracer.crumb, "hair", "chain on " .. tostring(k.name))
+    local m = go:call("createComponent(System.Type)", M)
+    m:call("set_Enabled", true)
+    local c = go:call("createComponent(System.Type)", C)
+    c:call("set_ChainAsset", file)
+    c:call("set_Enabled", true)
+    pcall(tracer.crumb, "clean", "hair chain made")
+    H.n.made, H.last = H.n.made + 1, c
+end
+function H.look(kids)
+    for _, k in ipairs(kids or {}) do
+        local path = H.FILES[tostring(k.name)]
+        if path and k.go and k.mc and not H.done[k.go] and CFG.body.part_ready(k.mc) then
+            k.hair_at = k.hair_at or os.clock()
+            if os.clock() - k.hair_at > 1 then -- (its mesh is there and it hangs on the body)
+                H.done[k.go] = true
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                    local ok, e = pcall(H.make, k, path)
+                    if not ok then H.n.errors, H.last_error = H.n.errors + 1, tostring(e):sub(1, 160) end
+                end
+            end
+        end
+    end
+end
+function H.update(now)
+    if not H.on or now - H.at < H.EVERY then return end
+    H.at = now
+    if CFG.busy and CFG.busy.busy then H.done, H.last = {}, nil return end
+    local ok, e = pcall(function()
+        if CFG.body.go then H.look(CFG.body.kids) end
+        for _, b in pairs(CFG.crew and CFG.crew.b or {}) do if b.stage ~= "parts" then H.look(b.kids) end end
+    end)
+    if not ok then H.n.errors, H.last_error = H.n.errors + 1, tostring(e):sub(1, 160) if H.n.errors > 20 then H.on = false end end
+end
+function H.report()
+    local ok, up = pcall(function() return H.last and H.last:call("get_Setuped") end)
+    return { about = "13.185: the game's own hair physics on a body made here", on = H.on, counts = H.n, last_error = H.last_error, last_one_runs = ok and up or nil }
+end
+end -- do
+
 CFG.fit = { on = true, ETHAN_HIP = 0.998, EVERY = 0.5, MODELS = { pl2000 = true, pl2100 = true, pl3400 = true }, kept = {}, n = { bodies = 0, writes = 0, errors = 0 },
     WOMAN = { Stomach = { 0, 0.158, 0 }, Chest = { 0, 0.127, 0 }, Neck = { 0, 0.166, -0.016 }, Head = { 0, 0.125, 0.028 }, Shoulder = { 0.030, 0.085, -0.015 }, UpperArm = { 0.099, 0.053, -0.003 },
         Forearm = { 0.274, 0, 0 }, Hand = { 0.245, 0, 0 }, Thigh = { 0.113, -0.061, 0 }, Shin = { 0, -0.415, 0 }, Foot = { 0, -0.385, 0 } }, WOMAN_HIP = 0.931 }
@@ -79020,6 +79092,7 @@ re.on_frame(function()
     pcall(CFG.latejoin.update, now) -- (13.185)
     CFG.padkeys.update(now)
     CFG.couch.update(now)
+    CFG.hair.update(now)
     pcall(CFG.chap.update, now) -- (12.6: the joiner follows the host to a later chapter, when ticked)
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
     pcall(CFG.match.update, now) -- (10.18: story-point matching: off unless the box is ticked)

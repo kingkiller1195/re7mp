@@ -64,8 +64,8 @@ ok("79, 80, 83, 91, 101, 104 }" in src and src.count("MSG = 104") == 1, "kind 10
 # --- cards
 L = LuaRuntime(); L.execute("T_ = {} OUT = {} TITLE = true CFG = { body = { on_title = function() return TITLE end } } imgui = { get_display_size = function() return { x = 1920, y = 1080 } end } draw = { filled_rect = function(x, y, w, h, c) OUT[#OUT + 1] = y + h end, text = function(t) OUT[#OUT + 1] = t end }")
 L.execute(cut("CFG.titlecards = { on = true", "-- At the start: a cutscene that was being played"))
-L.execute("FILE = { time = os.time(), cards = { { name = 'Anna', rank = 'Survivor', host = true, body = 0x0A0A0C, label = 0xEFE7D0, stripe = 0xF0982E }, { name = 'Bo', rank = 'Guest', body = 1, label = 2, stripe = 3 } } } json = { load_file = function() return FILE end } CFG.titlecards.draw(5) EARLY = #OUT CFG.titlecards.draw(12)"); ok(L.eval("EARLY") == 0, "the plain cards wait for the painted ones (13.185)")
+L.execute("FILE = { time = os.time(), cards = { { name = 'Anna', rank = 'Survivor', host = true, body = 0x0A0A0C, label = 0xEFE7D0, stripe = 0xF0982E }, { name = 'Bo', rank = 'Guest', body = 1, label = 2, stripe = 3 } } } json = { load_file = function() return FILE end } CFG.titlecards.draw(5) EARLY = #OUT CFG.titlecards.draw(18)"); ok(L.eval("EARLY") == 0, "the plain cards wait for the painted ones (13.185)")
 t = [x for x in L.globals().OUT.values()]; ok("Anna" in t and "Host" in t and "Bo" in t and max(x for x in t if not isinstance(x, str)) <= 1080 - 24, "two cards, inside the screen")
-L.execute("OUT = {} TITLE = false CFG.titlecards.draw(9)"); ok(L.eval("#OUT") == 0, "not in the game"); L.execute("TITLE = true FILE.time = 1 CFG.titlecards.draw(14)"); ok(L.eval("#OUT") == 0, "nor from a launcher that is closed")
+L.execute("OUT = {} TITLE = false CFG.titlecards.draw(9)"); ok(L.eval("#OUT") == 0, "not in the game"); L.execute("TITLE = true FILE.time = 1 CFG.titlecards.draw(20)"); ok(L.eval("#OUT") == 0, "nor from a launcher that is closed")
 ok(L.eval("CFG.titlecards.colour(0xF0982E)") == 0xFF2E98F0, "red and blue the right way round")
 print("all good" if not bad else "%d FAILED" % bad); raise SystemExit(bad > 0)
