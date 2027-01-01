@@ -2126,6 +2126,23 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     write_text(game / "reframework" / "data" / "re7mp_death.json", "22");
     refresh_local_options(game, 2);
     CHECK(read_text(two / "reframework" / "data" / "re7mp_death.json") == "22");
+    {   // (13.200) one picture for a scene everybody is in
+        using S = LocalScene;
+        CHECK(local_scene_to_show({S{"c03e00_00", 1000}, S{"c03e00_00", 1900}}, 0) == 1 && local_scene_to_show({S{"c03e00_00", 1900}, S{"c03e00_00", 1000}}, 0) == 2);  // whoever began it
+        CHECK(local_scene_to_show({S{"film", 1100}, S{"film", 1000}}, 0) == 1);  // at the same time: player 1
+        CHECK(local_scene_to_show({S{"c03e00_00", 1}, S{"", 0}}, 1) == 0 && local_scene_to_show({S{"", 0}, S{"", 0}}, 0) == 0 && local_scene_to_show({S{"c03e00_00", 1}, S{"c03e01_00", 1}}, 1) == 0);
+        CHECK(local_scene_to_show({S{"film", 1000}, S{"film", 9000}}, 2) == 2);  // stays with the one who is shown
+        CHECK(local_scene_to_show({S{"film", 9}, S{"film", 9}, S{"", 9}}, 0) == 0 && local_scene_to_show({S{"film", 2000}, S{"film", 2000}, S{"film", 9}}, 0) == 3 && local_scene_to_show({S{"film", 1}}, 0) == 0);
+        const fs::path dd = two / "reframework" / "data";
+        int64_t ms = 0;
+        write_text(dd / "re7mp_local_scene.json", "{\n    \"for_s\": 1.5,\n    \"player\": 2,\n    \"scene\": \"c03e00_00\",\n    \"time\": 5000\n}");
+        CHECK(read_local_scene(dd, 2, 5001, ms) == "c03e00_00" && ms == 1500 && read_local_scene(dd, 1, 5001, ms).empty() && read_local_scene(dd, 2, 5009, ms).empty());
+        write_text(dd / "re7mp_local_scene.json", "{\"for_s\":0,\"player\":2,\"scene\":\"none\",\"time\":5000}");
+        CHECK(read_local_scene(dd, 2, 5000, ms).empty());
+        CHECK(write_local_show(dd, 2, 5000) && read_text(dd / "re7mp_local_show.json") == "{\"show\":2,\"time\":5000}\n");
+        CHECK(shared_picture({0, 0, 1920, 1080}) == (LocalRect{0, 0, 1920, 1080}) && shared_picture({0, 0, 3440, 1440}) == (LocalRect{440, 0, 2560, 1440}) && shared_picture({100, 0, 1920, 1200}) == (LocalRect{100, 60, 1920, 1080}));
+        for (const LocalLayout l : {LocalLayout::SideBySide, LocalLayout::TopBottom}) for (int n = 2; n <= 4; ++n) CHECK(around(local_rects(l, {{0, 0, 2560, 1440}}, n)) == (LocalRect{0, 0, 2560, 1440}));
+    }
     {   // (13.199) each local player's own character
         const fs::path theirs = two / "reframework" / "data" / "re7mp_char.json", normal = game / "reframework" / "data" / "re7mp_char.json";
         bool wrote = false;

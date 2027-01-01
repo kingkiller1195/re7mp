@@ -672,6 +672,7 @@ void place_controls() {
     put(IDC_LOC_LAYOUT, 1, kX + 640, 146, W - 640, 200, A_W);
     put(IDC_LOC_FPS, 1, kX + 544, 180, 90, 200);
     put(IDC_LOC_LIGHT, 1, kX + 640, 182, W - 640, 22, A_W);
+    put(IDC_LOC_SHARE, 1, kX + 584, 460, W - 584, 22, A_W);  // (13.200)
     put(IDC_CONN_NOTE, 1, kX + 84, 180, W - 84, 20, A_W);
     put(IDC_ST_REMOTE, 1, kX, 218, W + 10, ui_layout::kSlotsH, A_W);  // (each slot ends with a gap: the last one's is outside the edge)
     put(IDC_LOBBY4, 1, kX, 364, 190, 22);

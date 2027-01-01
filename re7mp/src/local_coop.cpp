@@ -338,6 +338,46 @@ std::string local_word(const fs::path& file, const std::string& word, int player
     return after(word);
 }
 
+std::string read_local_scene(const fs::path& data_dir, int player, int64_t unix_now, int64_t& for_ms) {
+    const fs::path f = data_dir / "re7mp_local_scene.json";
+    for_ms = 0;
+    std::string id = local_word(f, "scene", player, unix_now - 3);
+    if (id.empty() || id == "none" || id.size() > 24) return {};
+    for (const char c : id) if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_') return {};
+    for_ms = static_cast<int64_t>(std::clamp(std::atof(local_word(f, "for_s", player, unix_now - 3).c_str()), 0.0, 3600.0) * 1000);
+    return id;
+}
+
+int local_scene_to_show(const std::vector<LocalScene>& players, int showing) {
+    if (players.size() < 2 || players[0].id.empty()) return 0;
+    for (const auto& p : players) if (p.id != players[0].id) return 0;
+    if (showing >= 1 && showing <= static_cast<int>(players.size())) return showing;
+    int64_t first = players[0].began;
+    for (const auto& p : players) first = std::min(first, p.began);
+    for (size_t i = 0; i < players.size(); ++i) if (players[i].began - first <= kSameStartMs) return static_cast<int>(i) + 1;
+    return 0;
+}
+
+bool write_local_show(const fs::path& data_dir, int player, int64_t unix_seconds) {
+    const fs::path tmp = data_dir / "re7mp_local_show.tmp";
+    if (!write_text(tmp, "{\"show\":" + std::to_string(player) + ",\"time\":" + std::to_string(unix_seconds) + "}\n")) return false;
+    std::error_code ec;
+    fs::rename(tmp, data_dir / "re7mp_local_show.json", ec);  // fails while the script reads it; the next one comes within a second
+    return !ec;
+}
+
+LocalRect around(const std::vector<LocalRect>& rects) {
+    if (rects.empty()) return {};
+    int l = rects[0].x, t = rects[0].y, r = l + rects[0].w, b = t + rects[0].h;
+    for (const auto& q : rects) l = std::min(l, q.x), t = std::min(t, q.y), r = std::max(r, q.x + q.w), b = std::max(b, q.y + q.h);
+    return {l, t, r - l, b - t};
+}
+
+LocalRect shared_picture(const LocalRect& a) {
+    const int w = std::min(a.w, static_cast<int>(static_cast<int64_t>(a.h) * 16 / 9)), h = std::min(a.h, static_cast<int>((static_cast<int64_t>(a.w) * 9 + 15) / 16));
+    return {a.x + (a.w - w) / 2, a.y + (a.h - h) / 2, w, h};
+}
+
 std::string local_ready(const fs::path& data_dir, int player, int64_t since) { return local_word(data_dir / "re7mp_local_ready.json", "save", player, since); }
 
 bool write_local_flag(const fs::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds, int fps, bool light) {

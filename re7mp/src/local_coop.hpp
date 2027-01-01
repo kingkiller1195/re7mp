@@ -62,6 +62,22 @@ std::string local_ready(const std::filesystem::path& data_dir, int player, int64
 // One word of a small json file a copy's script wrote; "" when the file is another player's, older than `since` or not there.
 std::string local_word(const std::filesystem::path& file, const std::string& key, int player, int64_t since);
 
+// (13.200, the owner: "build the shared cutscene screen for splitscreen") ONE PICTURE FOR A SCENE THAT ALL PLAYERS ARE IN. Each copy's script says which scene its player is in (re7mp_local_scene.json); this decides whose picture
+// everybody sees, and it is told back (re7mp_local_show.json) so that only that game is heard. No window of a game is touched: the picture is a live view (local_games_win).
+struct LocalScene {
+    std::string id;     // "" = in none, or needs a screen of their own (a menu, a question)
+    int64_t began = 0;  // when this player's scene began, in the caller's milliseconds
+};
+// Reads one copy's word. `unix_now`: an old file says nothing. `for_ms`: how long its player is in it.
+std::string read_local_scene(const std::filesystem::path& data_dir, int player, int64_t unix_now, int64_t& for_ms);
+// The player whose picture is shown, 0 = none. All in the same scene: who was in it first (players who began within kSameStartMs: the first of them); who is shown stays shown until the scene is over for somebody.
+constexpr int64_t kSameStartMs = 250;
+int local_scene_to_show(const std::vector<LocalScene>& players, int showing);
+bool write_local_show(const std::filesystem::path& data_dir, int player, int64_t unix_seconds);  // 0 = each their own again
+// Where the picture goes on the screen that all windows lie on: as large as it gets in 16:9, in the middle.
+LocalRect shared_picture(const LocalRect& area);
+LocalRect around(const std::vector<LocalRect>& rects);
+
 // re7mp_local.json for the script: who this copy is, what its player holds (keyboard, or RE7's device number, -1 = not known yet, and its name), which save folder. An old time means the launcher is gone.
 bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds, int fps = 0, bool light = false);
 // (13.994) fps: the frame limit of every copy, light: Light mode (the script does both, also while the game runs). fps 0 = neither is said.

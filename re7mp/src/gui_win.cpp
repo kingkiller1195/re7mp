@@ -291,6 +291,7 @@ enum : int {
     // 1103 was the frame limit's label. (13.994) splitscreen: the frame limit of every copy, and Light mode
     IDC_LOC_FPS = 1104,
     IDC_LOC_LIGHT = 1105,
+    IDC_LOC_SHARE = 1332,    // (13.200) one picture for a cutscene everybody is in
     IDC_RE8_NEWS_LBL = 1290, // (13.9991) the newest release's notes in the empty space of the Resident Evil 8 page: the line above, and the box
     IDC_RE8_NEWS = 1291,
     IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note, re2_framework_log.txt, coopnet_status.txt and the crash dump
@@ -355,7 +356,7 @@ struct App {
     bool local_on = false;       // ... the running session is a local one
     fs::path local_game;         // ... made from this folder
     int64_t local_since = 0;
-    struct { bool started = false, ready = false, gone = false, waits = false; int placed = 0; int64_t at = 0; } local_p[kLocalMax + 1];  // (13.95) waits: its game starts when the one before it is ready
+    struct { bool started = false, ready = false, gone = false, waits = false; int placed = 0; int64_t at = 0; DWORD pid = 0; } local_p[kLocalMax + 1];  // (13.95) waits: its game starts when the one before it is ready
     int local_last_keys = 0;     // (13.120) the keyboard player whose game was in front last
     bool local_fronted = false;  // ... a game was put in front once
     int local_away = 0;          // ... seconds without a game in front
@@ -478,6 +479,7 @@ int local_fps_index() {
     const LRESULT i = SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_FPS), CB_GETCURSEL, 0, 0);
     return i >= 0 && i < static_cast<LRESULT>(std::size(kLocalFps)) ? static_cast<int>(i) : kLocalFpsFirst;
 }
+bool local_share() { return IsDlgButtonChecked(g.hwnd, IDC_LOC_SHARE) == BST_CHECKED; }  // (13.200)
 bool local_light() { return IsDlgButtonChecked(g.hwnd, IDC_LOC_LIGHT) == BST_CHECKED; }
 
 // The TCP choice. (Steam is told apart by steam_selected(): which of the two Steam roles it is follows from the two Steam IDs, see do_start.)
@@ -611,6 +613,7 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"local_layout", std::to_wstring(local_layout_index()).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"local_fps", std::to_wstring(kLocalFps[local_fps_index()]).c_str(), p.c_str());  // (13.994)
         WritePrivateProfileStringW(L"re7mp", L"local_light", local_light() ? L"1" : L"0", p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_share", local_share() ? L"1" : L"0", p.c_str());  // (13.200)
     }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
     WritePrivateProfileStringW(L"re7mp", L"bot", nullptr, p.c_str());  // (10.26) the old "bot=" line (follow / stationary / beside) is not used any more: take it out
@@ -706,6 +709,7 @@ void load_ini() {
         const auto fps = std::find(std::begin(kLocalFps), std::end(kLocalFps), num(L"local_fps", kLocalFps[kLocalFpsFirst], 1, 999));  // (13.994)
         SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_FPS), CB_SETCURSEL, static_cast<WPARAM>(fps == std::end(kLocalFps) ? kLocalFpsFirst : fps - std::begin(kLocalFps)), 0);
         CheckDlgButton(g.hwnd, IDC_LOC_LIGHT, num(L"local_light", 0, 0, 1) == 1 ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(g.hwnd, IDC_LOC_SHARE, num(L"local_share", 1, 0, 1) == 1 ? BST_CHECKED : BST_UNCHECKED);  // (13.200)
     }
     GetPrivateProfileStringW(L"re7mp", L"steam_peer", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.steam_id, buf);
@@ -3648,12 +3652,12 @@ void update_enabled() {
         show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
         update_char_who();  // (13.199)
         const int seats = local && on_re7 && net ? local_count() : 0;  // (13.95)
-        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
+        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT, IDC_LOC_SHARE}) show_if(id, seats > 0);
         for (const int id : {IDC_NAME_NOTE, IDC_NAME}) show_if(id, on_re7 && net && !steam && !local);  // (13.9994) over Steam it is your Steam name (my_name)
         // (13.108: the co-op saves have a page of their own)
         for (const int id : {IDC_LOC_P3_LBL, IDC_LOC_P3}) show_if(id, seats > 2);
         for (const int id : {IDC_LOC_P4_LBL, IDC_LOC_P4}) show_if(id, seats > 3);
-        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
+        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT, IDC_LOC_SHARE}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
         EnableWindow(GetDlgItem(g.hwnd, IDC_LOC_COUNT), net && idle);
         const int tcp_show = (steam || local || !on_re7 || !net) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7 && net) ? SW_SHOW : SW_HIDE;
         ShowWindow(g.lbl_peer, tcp_show);
@@ -4568,7 +4572,7 @@ void on_local_choice(int id) {
         for (int i = 0; i < local_count(); ++i) for (int k = 0; k < i; ++k) if (g_local_want[i] == g_local_want[k] && g_local_want[i] != kKeyboardId) g_local_want[i].clear();
         fill_local_lists(true);
         update_enabled();
-    } else if (id != IDC_LOC_LAYOUT && id != IDC_LOC_FPS && id != IDC_LOC_LIGHT) {  // two players never hold the same controller: the other one gets what this one had. (13.120) The keyboard and mouse may be shared
+    } else if (id != IDC_LOC_LAYOUT && id != IDC_LOC_FPS && id != IDC_LOC_LIGHT && id != IDC_LOC_SHARE) {  // two players never hold the same controller: the other one gets what this one had. (13.120) The keyboard and mouse may be shared
         const int me = static_cast<int>(std::find(kLocLists, kLocLists + kLocalMax, id) - kLocLists);
         const int at = static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, id), CB_GETCURSEL, 0, 0));
         if (at >= 0 && at < static_cast<int>(g_local_items.size())) {
@@ -4781,6 +4785,52 @@ void drain_local_logs() {
 }
 
 // five times a second, from refresh_status
+// (13.200, the owner: "build the shared cutscene screen for splitscreen") All players in the same scene or film: one live picture over all their windows, that of the player whose game began it. Five times a second; the slow look
+// (local_tick) has found the games. Not with a screen for each player, and only while one of the games is in front: over anybody's desktop it would be in the way.
+void shared_scene_tick(ULONGLONG now) {
+    static std::vector<LocalScene> was;
+    static int showing = 0;
+    static ULONGLONG told_at = 0;
+    static int64_t session = 0;
+    static bool said = false, sorry = false;
+    if (session != g.local_since) session = g.local_since, was.clear(), showing = 0, told_at = 0, said = false;
+    int want = 0;
+    LocalRect area;
+    HWND game = nullptr;
+    const size_t n = static_cast<size_t>(g.local_n);
+    bool possible = g.local_on && local_share() && (static_cast<LocalLayout>(local_layout_index()) != LocalLayout::Screens || GetSystemMetrics(SM_CMONITORS) < 2);
+    const DWORD front = possible ? front_pid() : 0;
+    bool in_front = false;
+    for (size_t i = 0; possible && i < n; ++i) {
+        const auto& p = g.local_p[i + 1];
+        possible = p.ready && !p.gone && p.pid != 0;
+        in_front = in_front || p.pid == front;
+    }
+    if (possible && in_front) {
+        was.resize(n);
+        for (size_t i = 0; i < n; ++i) {
+            int64_t for_ms = 0;
+            const std::string id = read_local_scene(data_dir_for(local_copy_dir(g.local_game, static_cast<int>(i) + 1)), static_cast<int>(i) + 1, static_cast<int64_t>(std::time(nullptr)), for_ms);
+            if (id != was[i].id) was[i] = {id, static_cast<int64_t>(now) - for_ms};
+        }
+        want = local_scene_to_show(was, showing);
+        if (want) {
+            area = around(local_rects(static_cast<LocalLayout>(local_layout_index()), screen_rects(true), g.local_n));
+            game = local_game_window(g.local_p[want].pid);
+            if (!show_shared_picture(game, area, shared_picture(area))) {
+                if (!sorry) log_line("Local co-op: Windows could not show one picture for the cutscene here. Each player keeps their own.");
+                sorry = true, want = 0;
+            }
+        }
+    }
+    if (!want && showing) hide_shared_picture();
+    if (want && !said) said = true, log_line("Local co-op: a cutscene everybody is in is shown as one picture (this one: player " + std::to_string(want) + "'s).");
+    if (want != showing || (want && now - told_at >= 1000)) {
+        told_at = now;
+        for (size_t i = 1; i <= n && !g.local_game.empty(); ++i) write_local_show(data_dir_for(local_copy_dir(g.local_game, static_cast<int>(i))), want, static_cast<int64_t>(std::time(nullptr)));
+    }
+    showing = want;
+}
 void local_tick() {
     static ULONGLONG pads_at = 0, slow_at = 0, flag_at = 0;
     const ULONGLONG now = GetTickCount64();
@@ -4788,6 +4838,7 @@ void local_tick() {
         pads_at = now;
         show_local_pads(false);
     }
+    shared_scene_tick(now);  // (13.200)
     if (!g.local_on) return;
     drain_local_logs();
     write_local_flags(true);
@@ -4826,6 +4877,7 @@ void local_tick() {
         if (!me.started || me.gone) continue;
         const fs::path dir = local_copy_dir(g.local_game, p);
         const DWORD pid = local_game_pid(dir);
+        me.pid = pid;  // (13.200)
         if (pid == 0) {
             if (static_cast<int64_t>(std::time(nullptr)) - me.at > 5) {
                 me.gone = true;
@@ -6227,6 +6279,7 @@ void create_controls() {
     for (const int f : kLocalFps) SendMessageW(fps, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((L"Max " + std::to_wstring(f) + L" FPS").c_str()));
     SendMessageW(fps, CB_SETCURSEL, kLocalFpsFirst, 0);
     make(L"BUTTON", L"Light mode", BS_AUTOCHECKBOX | tab, 0, 634, 150, 34 + kExtraW, 22, IDC_LOC_LIGHT);
+    make(L"BUTTON", L"One picture for cutscenes", BS_AUTOCHECKBOX | tab, 0, 634, 150, 34 + kExtraW, 22, IDC_LOC_SHARE);  // (13.200)
 
     // (12.158) RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. (13.9994, the owner: "co op saves seperate tick box can be kept
     // permanently on since we know it works but keep the co op saves button") always on: the box is gone.
@@ -6901,6 +6954,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_LOC_FPS:
                     if (HIWORD(wp) == CBN_SELCHANGE) on_local_choice(LOWORD(wp));
                     break;
+                case IDC_LOC_SHARE:
                 case IDC_LOC_LIGHT: on_local_choice(LOWORD(wp)); break;  // (13.994)
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
                 case IDC_ST_REMOTE:  // (13.24) Kick
