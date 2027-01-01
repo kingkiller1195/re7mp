@@ -260,5 +260,46 @@ CFG.vr.x.crouching = function() return FLAG end TOP = HEAD.y
 function go(s) for _ = 1, math.floor(s / 0.02 + 0.5) do local was = PRS step(0.02) PRS = (pad(0) & 1024) ~= 0 if PRS and not was then FLAG = not FLAG end ROK = ROK or (PAD & 512) ~= 0 end end go(1)""")
 ok(d.eval("not FLAG and not ROK"), "standing: no crouch"); d.execute("HEAD.y = TOP - 0.5 go(3)"); ok(d.eval("FLAG and ROK and CFG.vr.x.DUCK_KEYS[CFG.vr.x.ducked.key] == 'RRight' and math.abs(TOP - 0.4 - OR.y) < 0.01"), "ducked: the first button did nothing, the second is the one; the view lifted")
 d.execute("go(3)"); ok(d.eval("FLAG"), "stays down"); d.execute("HEAD.y = TOP go(2)"); ok(d.eval("not FLAG and math.abs(OR.y - TOP) < 0.01"), "up again, the view's height as before"); d.execute("FLAG = true go(3)"); ok(d.eval("FLAG"), "crouched with the button: left alone")
-for w in (a, b, d): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
+# (13.195) hands at walls: a plane, hands with knuckles, REFramework's arm call
+WALL = """
+re8vr.weapon = nil WN, WD = { x = 0, y = 0, z = 1 }, -0.5 function side(p) return p.x * WN.x + p.y * WN.y + p.z * WN.z - WD end CFG.aim.eye.blocked = function(a, b) return side(b) < 0 end
+local P, VH = CFG.vrplay, CFG.vrhands
+HND = { l = { p = {}, q = { w = 1, x = 0, y = 0, z = 0 } }, r = { p = {}, q = { w = 1, x = 0, y = 0, z = 0 } } } SCENE = 0
+KN = { l = { IndexF1 = { x = .09, y = 0, z = .03 }, MiddleF1 = { x = .09, y = 0, z = .01 }, PinkyF1 = { x = .08, y = 0, z = -.04 } }, r = { IndexF1 = { x = -.09, y = 0, z = -.03 }, MiddleF1 = { x = -.09, y = 0, z = -.01 }, PinkyF1 = { x = -.08, y = 0, z = .04 } } }
+function knuckle(m, n) local h, k = HND[m], n == "Hand" and { x = 0, y = 0, z = 0 } or KN[m][n] local t = P.turned(h.q, k) return { x = h.p.x + t.x, y = h.p.y + t.y, z = h.p.z + t.z } end
+JJ = {} XF = obj({ getJointByName = function(n) if n == "Head" then return nil end local m, k = n:sub(1, 1):lower(), n:sub(3) if k ~= "Hand" and not KN[m][k] then return nil end
+  JJ[n] = JJ[n] or obj({ get_Position = function() return knuckle(m, k) end, get_Rotation = function() return HND[m].q end }) return JJ[n] end })
+CFG.vr.rig = function() return { l = XF:call("getJointByName", "L_Hand"), r = XF:call("getJointByName", "R_Hand") }, XF end
+GOAL = { l = { p = {} , q = {} }, r = { p = {}, q = {} } } OFFQ = P.about_z(0.6) -- (the goal's axes are not the joint's)
+for m, n in pairs({ l = "left", r = "right" }) do local g = GOAL[m]
+  re8vr[n .. "_hand_ik_transform"] = obj({ get_Position = function() return g.p end, get_Rotation = function() return g.q end, set_Position = function(v) g.p = { x = v.x, y = v.y, z = v.z } end, set_Rotation = function(q) g.q = { w = q.w, x = q.x, y = q.y, z = q.z } end })
+  re8vr[n .. "_hand_ik"] = obj({ calc = function() HND[m].p, HND[m].q = g.p, VH.mul(g.q, OFFQ) end }) end
+re8vr.set_hand_joints_to_tpose = function() end
+CTRL = { l = P.about_z(0.3), r = P.about_z(-0.3) }
+RE8VR.update_hand_ik = function(self) for m, h in pairs({ l = LH, r = RH }) do GOAL[m].p, GOAL[m].q = { x = h.x, y = h.y, z = h.z }, CTRL[m] end
+  self.last_left_hand_position, self.last_right_hand_position = { x = LH.x, y = LH.y, z = LH.z }, { x = RH.x, y = RH.y, z = RH.z } self.left_hand_ik:call("calc") self.right_hand_ik:call("calc") end
+CFG.vr.x.own_arms()
+function run(s) for _ = 1, math.floor(s / 0.02 + 0.5) do RE8VR.update_hand_ik(re8vr) RE8VR.update_hand_ik(re8vr) step(0.02) end RE8VR.update_hand_ik(re8vr) end
+function palm(m) local a, i, l = knuckle(m, "Hand"), knuckle(m, "IndexF1"), knuckle(m, "PinkyF1") local M = knuckle(m, "MiddleF1")
+  local f, o = { x = M.x - a.x, y = M.y - a.y, z = M.z - a.z }, { x = i.x - l.x, y = i.y - l.y, z = i.z - l.z }
+  local c = P.unit({ x = f.y * o.z - f.z * o.y, y = f.z * o.x - f.x * o.z, z = f.x * o.y - f.y * o.x }) local s = m == "l" and -1 or 1
+  return s * (c.x * WN.x + c.y * WN.y + c.z * WN.z), P.unit(f).y end -- (1 = the palm looks into the wall)
+"""
+e = hands(); e.execute(WALL + "at(LH, -0.2, 1.3, -0.25) at(RH, 0.2, 1.3, -0.25) run(0.5)")
+ok(e.eval("CFG.vr.x.arms_why == 'wrapped' and not CFG.vr.x.wall.l and math.abs(HND.l.p.z + 0.25) < 0.001"), "away from the wall: the arm is REFramework's")
+e.execute("at(LH, -0.2, 1.3, -0.7) run(0.02) at(LH, -0.2, 1.3, -0.42) run(0.5) at(LH, -0.2, 1.3, -0.7) at(RH, 0.2, 1.3, -0.45) run(0.5)")
+ok(e.eval("math.abs(side(HND.l.p) - 0.045) < 0.004 and math.abs(side(HND.r.p) - 0.045) < 0.004"), "pushed 20 cm through: both hands stay at the wall")
+ok(e.eval("palm('l') > 0.99 and palm('r') > 0.99 and select(2, palm('l')) > 0.3 and select(2, palm('r')) > 0.3"), "both palms flat on it, fingers up %s" % str(e.eval("string.format('%.2f %.2f', palm('l'), palm('r'))")))
+ok(e.eval("CFG.vrplay.f_text == nil or CFG.vrplay.f_mine ~= nil"), "fingers straight")
+e.execute("GL = true run(0.5)"); ok(e.eval("side(HND.l.p) > 0.055 and palm('l') < 0.9"), "grip: a closed hand is only stopped"); e.execute("GL = false run(0.4)")
+e.execute("LASTZ, JUMP = nil, 0 for k = 0, 40 do at(LH, -0.2, 1.3, -0.5 + k * 0.006) run(0.02) local z = HND.l.p.z if LASTZ then JUMP = math.max(JUMP, math.abs(z - LASTZ)) end LASTZ = z end"); ok(e.eval("JUMP < 0.03 and not CFG.vr.x.wall.l and math.abs(HND.l.p.z - LH.z) < 0.001"), "taken away: no jump (%s m)" % str(e.eval("JUMP")))
+e.execute("WN = CFG.vrplay.unit({ x = 1, y = 0, z = 1 }) WD = -0.45 at(LH, -0.3, 1.3, -0.30) run(0.4) at(LH, -0.35, 1.3, -0.5) at(RH, 0.3, 1.2, 0) run(0.5)"); ok(e.eval("math.abs(side(HND.l.p) - 0.045) < 0.01 and palm('l') > 0.99"), "a slanted wall: the palm turns with it %s" % str(e.eval("string.format('%.3f %.2f', side(HND.l.p), palm('l'))")))
+e.execute("re8vr.was_gripping_weapon = true run(0.1)"); ok(e.eval("not CFG.vr.x.wall.l"), "both hands on the gun: left alone")
+e.execute("""re8vr.was_gripping_weapon = false WN, WD = { x = 0, y = 0, z = 1 }, -0.5 at(LH, -0.2, 1.3, -0.2) BP = { x = -0.2, y = 1.3, z = -0.49 } local BJ = obj({ get_Name = function() return "push_button_01" end, get_Position = function() return BP end, set_Position = function(v) BP = { x = v.x, y = v.y, z = v.z } end })
+CFG.mold = CFG.mold or {} CFG.mold.items = function(x) return x end BXF = obj({ get_Joints = function() return { BJ } end, get_Parent = function() return nil end, get_Position = function() return { x = -0.2, y = 1.3, z = -0.49 } end })
+B2 = obj({ get_GameObject = function() return obj({ get_Name = function() return "sm_Button" end, get_Transform = function() return BXF end }) end }) B2.get_type_definition = function() return { get_full_name = function() return "app.InteractSendFsm" end } end
+function push(z, s) at(LH, -0.2, 1.3, z) for _ = 1, math.floor(s / 0.02 + 0.5) do shown(B2) run(0.02) end end U0 = CFG.vr.x.n.used or 0 push(-0.2, 1) for k = 1, 25 do push(-0.2 - k * 0.0025, 0.02) end for k = 1, 60 do push(-0.2625 - k * 0.0035, 0.02) end push(-0.49, 0.5)""")
+ok(e.eval("math.abs(BP.z + 0.502) < 0.001"), "slowly pressed: the button sank 12 mm (%s)" % str(e.eval("BP.z"))); ok(e.eval("CFG.vr.x.n.used == U0 + 1"), "and was used once"); ok(e.eval("math.abs(side(HND.l.p) - 0.033) < 0.003"), "the hand goes in with it")
+e.execute("push(-0.2, 0.6)"); ok(e.eval("math.abs(BP.z + 0.49) < 0.0005 and CFG.vr.x.sink == nil"), "let go: up again, exactly where it was")
+for w in (a, b, d, e): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 raise SystemExit(bad)

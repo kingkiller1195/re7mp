@@ -1,6 +1,6 @@
-# VR test sheet: co-op with the hands (build 13.194)
+# VR test sheet: co-op with the hands (build 13.195)
 
-Never run with a headset. Both players need build 13.194. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
+Never run with a headset. Both players need build 13.195. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
 
 | | VR player does | Good is |
 |---|---|---|
@@ -18,6 +18,8 @@ Never run with a headset. Both players need build 13.194. VR player: **VR suppor
 | L | (13.193) (13.194) Left hand behind your head, over either shoulder: a tick, grip: a bottle (also the last one). Hold it over your right arm for half a second | Ethan heals. The RIGHT hand behind the head: REFramework's old heal no longer comes, words say to use the left |
 | M | (13.193) Shoot a pistol, then a shotgun; get hit; have little health | A kick in the gun hand, stronger for the shotgun; a thump in both; a soft heartbeat |
 | N | (13.193) Duck about 40 cm for 2 seconds, then stand up | Ethan crouches and stands up with you. Say if the view is too low or too high while you are down |
+| O | (13.195) Lay an open, empty hand on a wall, push on through it, slide along, take it away. Then a table, a corner, a door | The hand stays on the surface, palm flat, fingers up; no shaking. With the grip held it is only stopped. The other player sees it too |
+| P | (13.195) Press a button on a wall slowly with the hand, then let go | It goes in a little, works once, and comes out again with your hand. (Goes off but does not move: say which button) |
 | E | Slap the other player's hand; then with the grips held, touch fists | One "High five!" / "Fist bump!" in both games, both VR players' hands buzz |
 | F | Left arm stretched out, hold left grip a moment (trigger NOT held), point at something | The other player gets a ping there; in a headset "HERE" stands there |
 

@@ -201,6 +201,7 @@ end
 -- Once a frame: opens and closes the measuring windows
 function V.moments(now)
     local W = V.m
+    if V.x and V.x.wall and (V.x.wall.l or V.x.wall.r) then W.win, W.next_at = nil, math.max(W.next_at or 0, now + 1) return end -- (13.195: a hand held back by a wall is not where its controller is)
     if W.win then
         if V.hands_why_not() then W.win, W.next_at = nil, now + 1 return end
         W.win.frames = W.win.frames + 1
@@ -1140,12 +1141,13 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, hands_on = true, heal = true, feel = true, duck = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, hands_on = true, heal = true, feel = true, duck = true, wall = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
         { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
         { "hands_on", "Use things by hand: grip on items and drawers, push doors and buttons" }, { "heal", "Heal: left hand over the shoulder takes a bottle, tip it over the right arm (off: REFramework's own way)" },
         { "feel", "Feel shots, hits and a low heartbeat" }, { "duck", "Duck for real: Ethan crouches" },
+        { "wall", "Hands stop at walls (open hand: palm flat on it), buttons give way" },
         { "wrist", "Look at your left wrist: health, ammunition, the other player" }, { "torch", "The torch is in the left hand (hanging down: on the head)" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
@@ -1534,7 +1536,7 @@ function X.seen_target(obj, now)
     if T and T.addr == addr and now - T.read < 0.3 then T.at = now return end
     local go = obj:call("get_GameObject")
     local p = go:call("get_Transform"):call("get_Position")
-    X.target = { addr = addr, at = now, read = now, x = p.x, y = p.y, z = p.z, type = tostring(obj:get_type_definition():get_full_name()), name = tostring(go:call("get_Name")) }
+    X.target = { addr = addr, at = now, read = now, x = p.x, y = p.y, z = p.z, type = tostring(obj:get_type_definition():get_full_name()), name = tostring(go:call("get_Name")), go = go }
 end
 function X.watch_target()
     local td = sdk.find_type_definition("app.InteractObjectBase")
@@ -1586,7 +1588,7 @@ function X.hands_on(now, h, edges, free) -- returns the hand that used something
     if T and now - T.at > 0.25 then X.target, T = nil, nil end
     local used = nil
     for _, m in ipairs({ "l", "r" }) do
-        local p, S = h[m], X.hand or {}
+        local p, S = X.set.wall and X.goal(m) or h[m], X.hand or {} -- (13.195: where the controller is, the drawn hand stops at the wall)
         X.hand = S
         local s = S[m] or { }
         S[m] = s
@@ -1608,7 +1610,7 @@ function X.hands_on(now, h, edges, free) -- returns the hand that used something
             if not at then s.done = nil end
             s.near = at
             if at and s.done == t.addr and t.type:find("LongPress") and now - s.since < X.LONG_S then X.push("Use", now) -- (kept pressed while the hand stays)
-            elseif at and s.done ~= t.addr and now - (X.used_at or -100) > X.USE_REST_S and (edges[m] or push and s.ms > (armed and X.ARMED_MS or X.PUSH_MS)) and X.push("Use", now) then
+            elseif at and s.done ~= t.addr and now - (X.used_at or -100) > X.USE_REST_S and (edges[m] or push and s.ms > (armed and X.ARMED_MS or X.PUSH_MS) or not door and X.sink and X.sink.full and X.sink.addr == t.addr and X.sink.hand == m) and X.push("Use", now) then
                 s.done, s.since, X.used_at = t.addr, now, now
                 X.n.used = (X.n.used or 0) + 1
                 V.buzz(0.1, 0.8, m == "l")
@@ -1618,6 +1620,212 @@ function X.hands_on(now, h, edges, free) -- returns the hand that used something
         else s.near, s.done = nil, nil end
     end
     return used
+end
+
+-- ---- (13.195, the owner: "when you are touching a wall hold Ethan's palm out and keep it like that as you have your hand up to the wall and the arm shouldnt extend any further than the wall, same when pushing a button, it
+-- should depress and go back up as you press it") HANDS STOP AT WALLS. Once a turn (X.walls) the game's own ray, from my eyes through the place the controller asks for (the arm's goal as REFramework set it, NOT the joint: that
+-- one is held back), finds the surface; two more beside it tell how it is turned. REFramework sets the arms in re8vr:update_hand_ik, several times a picture (READ: RE8VR.cpp): that call is wrapped, and for a hand at a wall the
+-- arm is solved once more, its own way, with the goal in front of the surface. Empty open hand: palm flat on it, fingers as they point but rather up. Closed, pointing or full hand: only stopped. Where the palm is, is READ from the
+-- knuckles (from little finger to index, and the way to the middle finger), not guessed. The joints are what the other game is sent, so it sees the same. Not with both hands on the gun: the aim stays what it is.
+-- His files are untouched. NOT SEEN with a headset.
+X.PALM_M, X.FIST_M, X.POINT_M, X.WALL_ON, X.WALL_OFF, X.WALL_DEEP, X.PROBE_S, X.SINK_M = 0.045, 0.06, 0.17, 0.12, 0.17, 0.25, 0.1, 0.012
+X.wall = {}
+local function dot(a, b) return a.x * b.x + a.y * b.y + a.z * b.z end
+local function plus(a, b, k) return { x = a.x + b.x * k, y = a.y + b.y * k, z = a.z + b.z * k } end
+local function cross(a, b) return { x = a.y * b.z - a.z * b.y, y = a.z * b.x - a.x * b.z, z = a.x * b.y - a.y * b.x } end
+function X.goal(m) -- where the controller wants the hand
+    local p = nil
+    pcall(function() local q = m == "l" and re8vr.last_left_hand_position or m == "r" and re8vr.last_right_hand_position p = { x = q.x, y = q.y, z = q.z } end)
+    return p and (p.x ~= 0 or p.y ~= 0 or p.z ~= 0) and state.local_pos and dist(p, state.local_pos) < V.HEAD_SANE_M and p or nil
+end
+function X.surface(p, known) -- a point of it and the way it faces, or nil
+    local P, eye, blocked = CFG.vrplay, state.local_pos, CFG.aim.eye.blocked
+    local l = dist(eye, p)
+    if l < 0.15 then return nil end
+    local d, far = P.unit(plus(p, eye, -1)), l + 0.36 -- (seen from the side the surface is further along the ray than it is from the hand; X.walls asks the true distance)
+    local function hit(way)
+        if blocked(eye, plus(eye, way, far + 0.1)) ~= true then return nil end
+        local lo, hi = 0, far + 0.1
+        for _ = 1, 11 do local mid = (lo + hi) / 2 if blocked(eye, plus(eye, way, mid)) == true then hi = mid else lo = mid end end
+        return hi
+    end
+    if blocked(eye, plus(eye, d, far)) ~= true then return nil end
+    local t = hit(d)
+    if not t or not known and l - t > X.WALL_DEEP then return nil end -- (first touched near the surface: a hand under a table is not on it)
+    local a = plus(eye, d, t)
+    local u = P.unit(cross(d, math.abs(d.y) < 0.9 and { x = 0, y = 1, z = 0 } or { x = 1, y = 0, z = 0 }))
+    local v, side = cross(d, u), {}
+    for i, w in ipairs({ u, v }) do
+        for _, k in ipairs({ 0.05 / l, -0.05 / l }) do
+            local way = P.unit(plus(d, w, k))
+            local s = hit(way)
+            if s and math.abs(s - t) < 0.12 then side[i] = P.unit(plus(plus(eye, way, s), a, -1)) break end -- (not over an edge)
+        end
+    end
+    local n = side[1] and side[2] and P.unit(cross(side[1], side[2])) or { x = -d.x, y = -d.y, z = -d.z }
+    if dot(n, d) > 0 then n = { x = -n.x, y = -n.y, z = -n.z } end
+    return a, n
+end
+function X.walls(now, grip, steady) -- once a turn: which hand is at what
+    for _, m in ipairs({ "l", "r" }) do
+        local W, p = X.wall[m], X.goal(m)
+        if not p or steady then W = nil
+        else
+            if not W or now - W.at > X.PROBE_S then
+                local a, n = X.surface(p, W ~= nil)
+                if a and W then n = CFG.vrplay.unit(plus(W.n, n, 1)) or n end
+                W = a and { a = a, n = n, at = now, since = W and W.since or now, w = W and W.w or 0, turn = W and W.turn or now } or nil
+            end
+            if W then
+                W.d = dot(plus(p, W.a, -1), W.n)
+                if W.d > (X.wall[m] and X.WALL_OFF or X.WALL_ON) then W = nil end
+            end
+        end
+        if W then
+            local T = X.target
+            local thing = T and not T.type:find("Door") and not T.type:find("SendF") and dist(p, T) < 0.35 -- (reaching for something: no flat hand in front of it)
+            W.point = grip[m] and not (m == "l" and X.hold) and not (m == "r" and X.weapon())
+            W.palm = not grip[m] and not thing and not (m == "l" and X.hold) and not (m == "r" and X.weapon())
+            W.sink = X.sink and X.sink.hand == m and X.sink.cur or 0
+            W.w = math.max(0, math.min(1, W.w + (now - W.turn) / 0.12 * (W.palm and 1 or -1)))
+            W.turn = now
+            if not X.wall[m] then X.n.walls = (X.n.walls or 0) + 1 V.buzz(0.03, 0.3, m == "l") end
+        end
+        X.wall[m] = W
+    end
+    X.walls_at = now
+end
+function X.palm_of(m, xf) -- in the hand joint's own axes: the way the fingers go and the way the palm looks
+    local K = X.palms or {}
+    X.palms = K
+    if K.xf ~= xf then K.xf, K.l, K.r = xf, nil, nil end
+    if K[m] then return K[m] end
+    local P, VH, s = CFG.vrplay, CFG.vrhands, m == "l" and "L_" or "R_"
+    local function at(nm) local j = xf:call("getJointByName", s .. nm) local q = j and j:call("get_Position") return q and { x = q.x, y = q.y, z = q.z } or nil end
+    local h, i, mid, little = at("Hand"), at("IndexF1"), at("MiddleF1"), at("PinkyF1")
+    local q = h and VH.read(xf:call("getJointByName", s .. "Hand"), "get_Rotation")
+    if not (q and i and mid and little) then return nil end
+    local f, over = P.unit(plus(mid, h, -1)), P.unit(plus(i, little, -1))
+    local p = f and over and P.unit(m == "l" and cross(f, over) or cross(over, f))
+    if not p then return nil end
+    K[m] = { f = P.turned(VH.inv(q), f), p = P.turned(VH.inv(q), p) }
+    return K[m]
+end
+function X.arms() -- right after REFramework set them
+    local now = os.clock()
+    if not X.set.wall or not V.was_active or not X.walls_at or now - X.walls_at > 0.25 or not (X.wall.l or X.wall.r) or V.hands_why_not() then return end
+    local _, xf = V.rig(now)
+    if not xf then return end
+    local P, VH = CFG.vrplay, CFG.vrhands
+    local head = xf:call("getJointByName", "Head")
+    local look = head and VH.read(head, "get_Rotation")
+    for _, m in ipairs({ "l", "r" }) do
+        local W = X.wall[m]
+        local ik, goal = m == "l" and re8vr.left_hand_ik or m == "r" and re8vr.right_hand_ik, m == "l" and re8vr.left_hand_ik_transform or m == "r" and re8vr.right_hand_ik_transform
+        if W and ik and goal then
+            local q = goal:call("get_Position")
+            local p, now_turn = { x = q.x, y = q.y, z = q.z }, VH.read(goal, "get_Rotation")
+            local joint, B = VH.read(xf:call("getJointByName", m == "l" and "L_Hand" or "R_Hand"), "get_Rotation"), X.palm_of(m, xf)
+            local d, want = dot(plus(p, W.a, -1), W.n), nil
+            local room, w = X.FIST_M, W.w * math.max(0, math.min(1, (X.WALL_OFF - d) / (X.WALL_OFF - 0.09))) -- (let go of softly on the way back)
+            if B and joint and now_turn then
+                local f, into = P.turned(joint, B.f), { x = -W.n.x, y = -W.n.y, z = -W.n.z }
+                if W.point then room = math.max(room, X.POINT_M * dot(f, into)) end
+                if w > 0 then
+                    local a = VH.mul(P.arc(P.turned(joint, B.p), into), joint)
+                    local way = plus(f, { x = 0, y = 1, z = 0 }, 0.8)
+                    way = P.unit(plus(way, W.n, -dot(way, W.n)))
+                    local have = P.turned(a, B.f)
+                    have = P.unit(plus(have, W.n, -dot(have, W.n)))
+                    if way and have then a = VH.mul(P.arc(have, way), a) end
+                    want = VH.mul(VH.mix(joint, a, w), VH.mul(VH.inv(joint), now_turn)) -- (the goal's turn that gives the joint this one)
+                    room = room + (X.PALM_M - room) * w
+                end
+            end
+            room = room - W.sink
+            local to = d < room and room or want and d + (room - d) * w or d
+            if want or to ~= d then
+                p = plus(p, W.n, to - d)
+                re8vr:set_hand_joints_to_tpose(ik)
+                goal:call("set_Position", Vector3f.new(p.x, p.y, p.z))
+                if want then goal:call("set_Rotation", Quaternion.new(want.w, want.x, want.y, want.z)) end
+                ik:call("calc")
+                X.n.held_back = (X.n.held_back or 0) + 1
+            end
+        end
+    end
+    if look then head:call("set_Rotation", Quaternion.new(look.w, look.x, look.y, look.z)) end -- (as his own code does)
+end
+function X.own_arms()
+    local T = rawget(_G, "RE8VR")
+    local his = T and T.update_hand_ik
+    if not his then X.arms_why = "REFramework's arm call was not found: the hands go through walls" return end
+    T.update_hand_ik = function(self, ...)
+        his(self, ...)
+        X.n.arm_calls = (X.n.arm_calls or 0) + 1 -- (0 in a report = the wrap is not what REFramework calls)
+        X.run("walls", X.arms)
+    end
+    X.arms_why = "wrapped"
+end
+-- A BUTTON GIVES WAY. Its moving piece: a joint of the thing (or of what it hangs under) with button / btn / push in its name, else the one joint besides the root. None: the hand stops, nothing moves, and the report names the
+-- joints. It follows the hand in, SINK_M at most, and comes back with it. Written just before the picture; what the game's own animation does to it meanwhile is kept as the place it starts from.
+function X.part(T)
+    local K = X.parts or {}
+    X.parts = K
+    if K[T.addr] ~= nil then return K[T.addr] end
+    local found, names, xf = false, {}, T.go:call("get_Transform")
+    for _ = 1, 3 do
+        if xf == nil or found then break end
+        local js, own = CFG.mold.items(xf:call("get_Joints")) or {}, {}
+        for _, j in ipairs(js) do
+            local n = tostring(j:call("get_Name"))
+            local low = n:lower()
+            if #names < 20 then names[#names + 1] = n end
+            if low ~= "root" then own[#own + 1] = j end
+            if low:find("button") or low:find("btn") or low:find("push") then found = j break end
+        end
+        if not found and #own == 1 then found = own[1] end
+        xf = xf:call("get_Parent")
+    end
+    K[T.addr] = found
+    X.note("button " .. T.name .. ": " .. (found and "its moving piece is " .. tostring(found:call("get_Name")) or "no moving piece found") .. " (" .. table.concat(names, ", "):sub(1, 160) .. ")")
+    return found
+end
+function X.press_in(now) -- once a turn, after X.walls
+    local T, S, hand, want = X.target, X.sink, nil, 0
+    if T and T.go and T.type:find("SendF") and not T.type:find("Auto") and not T.type:find("Door") then
+        for _, m in ipairs({ "l", "r" }) do
+            local W, p = X.wall[m], X.goal(m)
+            if W and p and dist(p, T) < 0.3 then
+                local room = W.palm and X.PALM_M or W.point and X.POINT_M * 0.8 or X.FIST_M
+                local k = math.max(0, math.min(X.SINK_M, room - W.d))
+                if k > want then want, hand = k, m end
+            end
+        end
+    end
+    if want > 0 and (not S or S.addr ~= T.addr) then
+        if S then return end -- (the last one comes up first)
+        S = { addr = T.addr, j = X.part(T), cur = 0, at = now, n = X.wall[hand].n }
+        X.sink = S
+    end
+    if not S then return end
+    S.cur = S.cur + (want - S.cur) * (1 - math.exp(-25 * math.min(0.1, now - S.at)))
+    S.at, S.hand = now, hand or S.hand
+    S.full = want >= X.SINK_M and S.cur > X.SINK_M * 0.8
+    if want == 0 and S.cur < 0.0004 then S.cur, S.done = 0, true end
+end
+function X.sink_draw() -- just before the picture
+    local S = X.sink
+    if not S then return end
+    if S.j then
+        local q = S.j:call("get_Position")
+        local p = { x = q.x, y = q.y, z = q.z }
+        if not (S.wrote and dist(p, S.wrote) < 0.0005) then S.base = p end
+        local to = plus(S.base, S.n, -S.cur)
+        S.j:call("set_Position", Vector3f.new(to.x, to.y, to.z))
+        S.wrote = to
+    end
+    if S.done then X.sink = nil X.n.buttons_sunk = (X.n.buttons_sunk or 0) + 1 end
 end
 
 -- ---- (13.193) FEELING IT. REFramework passes the game's own rumble on, the same to both hands. Added: the kick by the gun, in the hand that holds it (both when both do), a blow, and a heart under 30 % health.
@@ -1836,6 +2044,8 @@ function X.fingers(h, gl, gr)
     pcall(function() steady = re8vr.was_gripping_weapon == true end)
     if X.hold then l = "66666" elseif not steady then local tr, th = X.keys(true) l = X.shape(gl, tr, th, near(h.l)) end
     if not X.weapon() then local tr, th = X.keys(false) r = X.shape(gr, tr, th, near(h.r)) end -- (a weapon in it: the game's own grip)
+    if X.wall.l and X.wall.l.palm then l = "00000" end -- (13.195: flat on the wall)
+    if X.wall.r and X.wall.r.palm then r = "00000" end
     P.fingers(l, r)
 end
 function X.pose_mine() -- just before PrepareRendering, as REFramework's own arms: after the animation, before the picture
@@ -2090,10 +2300,18 @@ function X.tick(now)
         X.over, X.out_since, X.last, X.took = nil, nil, nil, nil
         if CFG.vrplay.fingers then CFG.vrplay.fingers(nil, nil) end
         X.wrist_on, X.wrist_since, X.torch_way = nil, nil, nil
+        X.wall = {} -- (13.195)
+        if CFG.busy and CFG.busy.busy then X.sink, X.parts, X.palms = nil, nil, nil elseif X.sink then X.run("buttons", X.press_in, now) end
         T.want("wrist") T.want("wrist2")
         if CFG.vrplay.beam then CFG.vrplay.beam(nil) end
         return
     end
+    if X.set.wall and CFG.vrplay.arc then -- (13.195)
+        local both = false
+        pcall(function() both = re8vr.was_gripping_weapon == true end)
+        X.run("walls", X.walls, now, { l = gl, r = gr }, both)
+        X.run("buttons", X.press_in, now)
+    else X.wall = {} end
     X.run("fingers", X.fingers, h, gl, gr) -- (13.190)
     if X.set.duck and not re8vr.is_in_cutscene then X.run("duck", X.duck, now) elseif X.ducked and X.ducked.lifted then X.run("duck", X.lift, -X.DUCK_M) end -- (13.193)
     local steady = false
@@ -2121,7 +2339,7 @@ function X.report()
     local tags = {}
     for k, t in pairs(T.list) do tags[k] = t.bad or t.text_el and (t.shown and "shown: " .. tostring(t.said) or "made, hidden") or "its file is loading" end
     return { about = "13.189: co-op with the hands (name tag, high five, pointing, passing, holsters, reloading by hand)", settings = X.set, vr_reloaded = X.other == true, counts = X.n, tags = tags, tag_why_not = T.why, tag_way = T.way,
-        switched_off = X.off, errors = X.err, last_error = X.last_error, gun_name = X.gun_name, heal_over_shoulder = X.heal_wrap, duck = X.duck_why, duck_button = X.ducked and X.ducked.known and X.DUCK_KEYS[X.ducked.key], names = X.names(), use_by_hand = X.target_why, last_target = X.target and (X.target.name .. " (" .. X.target.type .. ")"), left_hand_from_head = V.was_active and select(2, pcall(X.from_head, 1)) or nil, right_hand_from_head = V.was_active and select(2, pcall(X.from_head, 2)) or nil, lines = X.log }
+        switched_off = X.off, errors = X.err, last_error = X.last_error, gun_name = X.gun_name, heal_over_shoulder = X.heal_wrap, hands_at_walls = X.arms_why, duck = X.duck_why, duck_button = X.ducked and X.ducked.known and X.DUCK_KEYS[X.ducked.key], names = X.names(), use_by_hand = X.target_why, last_target = X.target and (X.target.name .. " (" .. X.target.type .. ")"), left_hand_from_head = V.was_active and select(2, pcall(X.from_head, 1)) or nil, right_hand_from_head = V.was_active and select(2, pcall(X.from_head, 2)) or nil, lines = X.log }
 end
 -- the switches: REFramework's window (Insert) > Script Generated UI > RE7 Multiplayer: VR
 if re.on_draw_ui then re.on_draw_ui(function()
@@ -2175,9 +2393,10 @@ function V.frame()
     if not V.moments_on then
         V.moments_on = true
         pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
-        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("torch", V.x.torch_place) end)) end
+        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("buttons", V.x.sink_draw) V.x.run("torch", V.x.torch_place) end)) end
         V.x.run("heal", V.x.own_heal) -- (13.193)
         V.x.run("hands_on", V.x.watch_target)
+        V.x.run("walls", V.x.own_arms) -- (13.195)
         pcall(V.keep_buttons) -- (13.190)
         for _, nm in ipairs(V.m.ORDER) do
             if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end

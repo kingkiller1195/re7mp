@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.195, VR: hands stop at walls with the palm flat, buttons give way. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "when you are touching a wall hold Ethan's palm out and keep it like that ... the arm shouldnt extend any further than the wall, same when pushing a button, it should depress and go back up as you press it".
+- **Walls** (`X.walls`, `X.surface`, `X.arms`): the game's sight ray (`CFG.aim.eye.blocked`) from the eyes finds the surface and how it is turned, ten times a second. `RE8VR.update_hand_ik` is wrapped: after REFramework's own arms the hand at a wall is solved once more with its goal in front of it. The palm's way is read from the knuckles. Empty open hand: flat; closed, pointing or full hand, gun hand: only stopped. Both hands on the gun: untouched (the aim). His files are untouched.
+- **Buttons** (`X.press_in`, `X.part`, `X.sink_draw`): the joint with button / btn / push in its name (or the only one besides the root) follows the hand in, 12 mm at most, and back. All the way in = "use", also when pressed slowly.
+- **The other game** sees it: it is sent the hand joints. The hand-place measuring (`V.moments`) pauses while a hand is held back.
+- **Guesses:** that the wrap is what REFramework calls (`arm_calls` above 0 = yes) and its calc can run twice; that the sight ray stops at all a hand should (glass, gratings: perhaps not); the 4.5 cm of the palm; that buttons have a joint of their own. A gun's barrel still goes through walls.
+- **Tests:** `lua_13189_vr_hands.py` (113), the older VR tests, the three checks. **Read next time:** `vr_addon.play`: `hands_at_walls`, `counts.arm_calls / held_back / walls / buttons_sunk`, the "button ...: no moving piece found (joint names)" lines.
+
 ## 1 Jan 2027, Claude K: 13.194, VR: the hand with the gun uses things too. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "instead of an empty hand it can be an offhand or with a gun in it". The off hand could already. `X.hands_on`, `ARMED_*`: with a weapon in it a hand pushes doors and buttons (quicker, the muzzle counts) and takes with the grip from 16 cm (that grip is the aim too); nothing for 0.6 s after a shot.
 - The owner: "the health bottle should come from where praydogs had it": `X.behind`, his own measure, with the LEFT hand over either shoulder (his was the right one); then tipped over the right arm as in 13.193. The chest only gives.
