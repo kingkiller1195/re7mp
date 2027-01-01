@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.191, throwing a magazine or an item in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "vr players could throw mags to the other player, the mag could drop to the ground for the other player as ammo on the ground wherever it lands".
+- **Changed:** `X.swing / speed / landing / throw` (add-on): the grip opens while the hand moves at 1.8 m/s or more, away from me and not at the other player (there it is a gift). `give.throw` (re7mp.lua): out of the bag in the game's own turn, counted before and after, then `give.pending_drop` with a place (`spot`), which is the discard's own way to both games. `CFG.vrplay` `a|`: the same arc drawn in both.
+- **Stays in the bag:** the last of a kind, no floor within 2 m below or 1.3 m above my feet, no answer from the ray. If it cannot be put down after all it goes back onto the stack.
+- **Guess:** the speed limit and the gain 1.2; that the ray (`EffectCheckVision`, sight) stops at all that stops a magazine: through a window or a grating it may land on the other side.
+- **Not handled:** a load while it flies.
+- **Tests:** `lua_13189_vr_hands.py` (60), the older VR tests, the three checks. **Read next time:** `vr_addon.play.counts.thrown / not_thrown` and its lines ("thrown: ... m/s"), the `throw:` lines of the trail.
+
 ## 1 Jan 2027, Claude K: 13.190, holding a magazine or item out to be taken; finger poses in VR = v0.13 alpha 117 (the owner said yes). NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "when you reach out with it to gesture a pass then it should offer the mag to the other player on flat screen and in vr the other player can take it from your hand"; "fingers and hand poses ... thumbs up and index supports".
 - **Held out** (`X.offer`, `X.reaching`; `CFG.vrplay.hold_out / take / take_step`; kind 106, `o|` and `g|`): left hand 0.35 m nearer to them than my head, them within 1.8 m, 0.25 s. They answer with F / A held 0.4 s (bar from `padkeys.step`) or a grip within 0.24 m of that hand. The gift itself is `give.item`, unchanged (3 m, last one stays). A magazine stands for up to 10 of that gun's ammunition in the INVENTORY, not for what is loaded.

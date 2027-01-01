@@ -1138,9 +1138,10 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
+        { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
     HOLSTERS = { { "right shoulder", "LUp", { 0.08, 0.35, -0.30, 0.02, -0.06, 0.14 } }, { "left shoulder", "LLeft", { -0.36, -0.06, -0.42, -0.10, 0.0, 0.28 } },
@@ -1416,6 +1417,69 @@ function X.take(h, l, r) -- a grip closing on the hand that holds something out 
 end
 X.OFFER_FAR_M, X.OFFER_OUT_M, X.OFFER_S, X.TAKE_M = 1.8, 0.35, 0.25, 0.24
 
+-- ---- (13.191) THROWING, the left hand lets go while it swings. Where it lands is worked out before anything leaves the bag, with the ray the mod uses for its drops (give.drop_spot): along the arc to the first
+-- thing in the way, then down to the floor. No floor, or one out of reach (a pit, a roof), or an answer the game does not give: nothing is thrown.
+X.THROW_MS, X.THROW_MAX, X.THROW_GAIN, X.THROW_S, X.UP_M, X.DOWN_M = 1.8, 9, 1.2, 3, 1.3, 2.0
+function X.swing(h) -- every frame while something is held: the last 0.15 s of the hand
+    local S, t = X.trace or {}, V.hands_at
+    X.trace = S
+    if S[#S] and S[#S].t == t then return end
+    S[#S + 1] = { t = t, x = h.l.x, y = h.l.y, z = h.l.z }
+    while #S > 1 and t - S[1].t > 0.15 do table.remove(S, 1) end
+end
+function X.speed() -- the fastest 0.03 s and more of it
+    local S, best, v = X.trace or {}, 0, nil
+    for i = 1, #S do for k = i + 1, #S do
+        local dt = S[k].t - S[i].t
+        if dt >= 0.03 then
+            local s = dist(S[i], S[k]) / dt
+            if s > best then best, v = s, { x = (S[k].x - S[i].x) / dt, y = (S[k].y - S[i].y) / dt, z = (S[k].z - S[i].z) / dt } end
+            break
+        end
+    end end
+    return best, v
+end
+function X.landing(f, feet) -- the place and the seconds, or nil and why
+    local P, blocked = CFG.vrplay, CFG.aim.eye.blocked
+    local a, t, STEP = P.along(f, 0), 0, 0.05
+    while t < X.THROW_S do
+        local b = P.along(f, t + STEP)
+        local hit = blocked(a, b)
+        if hit == nil then return nil, "the game gave no answer" end
+        if hit then break end
+        a, t = b, t + STEP
+        if a.y < feet - X.DOWN_M - 1 then return nil, "no floor there" end
+    end
+    -- straight down from the last free place
+    if blocked(a, { x = a.x, y = a.y - 5, z = a.z }) ~= true then return nil, "no floor there" end
+    local lo, hi = a.y - 5, a.y
+    for _ = 1, 9 do local mid = (lo + hi) / 2 if blocked(a, { x = a.x, y = mid, z = a.z }) == true then lo = mid else hi = mid end end
+    if hi > feet + X.UP_M or hi < feet - X.DOWN_M then return nil, "it would lie out of reach" end
+    return { x = a.x, y = hi + 0.03, z = a.z }, math.max(0.1, t + math.sqrt(2 * math.max(0, a.y - hi) / P.G) * 0.5)
+end
+function X.throw(h, H) -- true = it was a throw (also one that was refused)
+    local eye, speed, v = state.local_pos, X.speed()
+    if not X.set.throw or not eye or not v or speed < X.THROW_MS or not CFG.vrplay.throw or not api.give.throw then return false end
+    if (h.l.x - eye.x) * v.x + (h.l.z - eye.z) * v.z <= 0 then return false end -- (towards me: the hand going back)
+    local it = H.what == "item" and H.list[H.i] or H.what == "mag" and X.give_up_mag(H) or nil
+    if not it then V.tell("Not thrown: no ammunition to spare for this gun", 4, true) return true end
+    local k = math.min(speed * X.THROW_GAIN, X.THROW_MAX) / speed
+    local f = { kind = it.kind, x = h.l.x, y = h.l.y, z = h.l.z, vx = v.x * k, vy = v.y * k, vz = v.z * k }
+    local p, s = X.landing(f, eye.y - CFG.EYE_HEIGHT)
+    local ok, why = false, s
+    if p then f.time = s ok, why = api.give.throw(it.id, it.n, p.x, p.y, p.z, s) end
+    if ok then
+        X.n.thrown = (X.n.thrown or 0) + 1
+        CFG.vrplay.throw(f)
+        V.buzz(0.1, 0.8, true)
+        X.note(string.format("thrown: %s x%d at %.1f m/s, lands %.1f m away after %.1f s", it.label, it.n, speed * k, dist(p, eye), s))
+    else
+        X.n.not_thrown = (X.n.not_thrown or 0) + 1
+        V.tell("Not thrown, it stays with you: " .. tostring(why), 4, true)
+    end
+    return true
+end
+
 -- ---- (13.190) fingers, from the buttons: all that REFramework tells a script, the same for every controller. A Valve Index's own finger tracking is not among it.
 -- Grip alone = pointing. Grip + trigger = thumbs up. Grip + trigger + the thumb on A, B or the stick = a fist; grip near their hands = a fist too (fist bump). Nothing pressed = the game's own hand.
 function X.keys(left) -- trigger, thumb
@@ -1462,11 +1526,13 @@ end
 -- ---- the left hand: one grip, one thing. Where it is when the grip closes decides what
 function X.left(now, h, grip, edge)
     local H, S = X.hold, X.set
+    if H then X.swing(h) else X.trace = nil end -- (13.191)
     if H and X.offer(now, h, H) then return end -- (13.190)
     if H and not grip then
         if H.what == "mag" and H.offered and X.near_them(h) then X.hand_over(H, H.offered) return end -- (13.190: put into their hand)
         X.hold = nil
         CFG.vrplay.hold(nil)
+        if not X.near_them(h) and X.throw(h, H) then return end -- (13.191)
         if H.what == "mag" then X.n.mags_dropped = X.n.mags_dropped + 1 return end
         if not X.near_them(h) then X.n.put_back = X.n.put_back + 1 V.buzz(0.05, 0.3, true) return end
         X.hand_over(H, H.list[H.i])

@@ -73,7 +73,7 @@ function peer_present() return true end function say(t) end function chat_add(w,
 function net_send(k, p) if k == 106 and p:sub(1, 2) == "f|" then FINGERS[#FINGERS + 1] = p elseif k == 106 then OUT[#OUT + 1] = p elseif k == 2 then KIND2[#KIND2 + 1] = p end end function net_on(k, f) NET[k] = f end
 function player_object() return obj({ get_Transform = function() return ME end }) end
 BAGLIST = { { id = "Herb", count = 3 }, { id = "HandgunBullet", count = 25 }, { id = "MagnumBullet", count = 1 }, { id = "DoorKey", count = 1 } }
-give = { last_ok = false, item = function(id, n) GIVEN[#GIVEN + 1] = id .. " " .. n return true end, would_empty_entry = function(id, n) for _, e in ipairs(BAGLIST) do if e.id == id then return n >= e.count, e.count end end end }
+THROWN = {} give = { last_ok = false, throw = function(id, n, x, y, z, t) THROWN[#THROWN + 1] = { id = id, n = n, x = x, y = y, z = z, t = t } return true end, item = function(id, n) GIVEN[#GIVEN + 1] = id .. " " .. n return true end, would_empty_entry = function(id, n) for _, e in ipairs(BAGLIST) do if e.id == id then return n >= e.count, e.count end end end }
 items = { cat_cache = { Herb = 3, HandgunBullet = 2, MagnumBullet = 2, DoorKey = 4 } }
 '''
 def world():
@@ -167,4 +167,25 @@ a.execute("at(LH, -0.1, 1.5, -0.6) LT = true step(1)"); ok(a.eval("#KIND2 == 0")
 a.execute("GL, LT = false, false step(0.5)"); ok(a.eval("bend(MYF, 'L_MiddleF2') == 0 and FINGERS[#FINGERS] == 'f|0'"), "let go: the animation has the hand again")
 c = world(); c.execute("grip_gun(1) THEM.z = -6 step(1.5) at(LH, -0.45, 1.25, -0.2) GL = true step(0.6)"); ok(c.eval("bend(MYF, 'L_MiddleF2') < -80"), "a skeleton that closes the other way is followed")
 for w in (a, b, c): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.finger_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
+# (13.191) thrown
+ROOM = "CFG.aim.eye.blocked = function(a, b) return b.y < FLOOR or b.z < -5 end FLOOR = 0 "
+SWING = "at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1) at(LH, -0.2, 1.3, -0.1) step(0.3) for k = 1, 6 do at(LH, -0.2, 1.3 + 0.02 * k, -0.1 - %s * k) step(0.02) end GL = false step(0.02) "
+a, b = pair(); a.execute(ROOM + "THEM.z = -4 " + SWING % "0.08")
+ok(a.eval("#THROWN == 1 and THROWN[1].id == 'HandgunBullet' and THROWN[1].n == 10 and math.abs(THROWN[1].y - 0.03) < 0.02 and THROWN[1].z < -2 and THROWN[1].z > -5"), "swung and let go: 10 rounds, on the floor in front")
+ok(a.eval("#GIVEN == 0 and CFG.vr.x.hold == nil and OUT[#OUT]:sub(1, 10) == 'a|handgun|'"), "not a gift as well, and the other game is told")
+send(a, b); b.execute("step(0.2)"); ok(b.eval("CFG.vrplay.air.theirs ~= nil and MADE.re7mp_vr_handgun.shown == true and MADE.re7mp_vr_handgun.p.z < -0.7"), "it is seen flying there"); b.execute("step(3)"); ok(b.eval("MADE.re7mp_vr_handgun.shown == false"), "and gone when it has landed")
+a, b = pair(); a.execute(ROOM + "THEM.z = -4 " + SWING % "0.005"); ok(a.eval("#THROWN == 0 and CFG.vr.x.n.mags_dropped == 1"), "let go slowly: no throw")
+a, b = pair(); a.execute(ROOM + "FLOOR = -9 THEM.z = -4 " + SWING % "0.08"); ok(a.eval("#THROWN == 0 and CFG.vr.x.n.not_thrown == 1"), "a pit: it stays with me")
+for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vrplay.last_error")))
+# the bag: the real give.throw
+k = src.index("function give.throw("); body = src[k:src.index("\ngive.item = give_item", k)]
+L = LuaRuntime(); L.execute("""NOW = 1 os = { clock = function() return NOW end } BAG, NOTES, TAKE = 25, {}, true CFG = { friend = { present = function() return false end }, marg = { jobs = {} } }
+ function peer_present() return true end function inventory_object() return {} end function give_note(t) NOTES[#NOTES + 1] = t end
+ function call_str(_, m, id, n, last) assert(m == "reduceItem" and last == true) if TAKE then BAG = BAG - n end return true, "true" end
+ give = { ground = true, droppable = function() return true end, would_empty_entry = function(_, n) return n >= BAG end, total_of = function() return BAG, true end, trail = function() end, crumb = function() end, clean = function() end }
+ function job() local j = table.remove(CFG.marg.jobs) if j then j() end end """ + body)
+ok(L.eval("give.throw('B', 10, 1, 2, 3, 1.5) == true and BAG == 25"), "the bag is not touched from the frame"); L.execute("job()")
+ok(L.eval("BAG == 15 and give.pending_drop.spot.y == 2 and math.abs(give.pending_drop.at - 2.3) < 1e-6"), "out of the bag in the game's turn, on the ground when it lands")
+ok(L.eval("(give.throw('B', 1, 1, 2, 3, 1)) == false"), "one at a time"); ok(L.eval("(function() give.pending_drop = nil return (give.throw('B', 15, 1, 2, 3, 1)) == false end)()"), "never the last ones")
+L.execute("TAKE = false give.throw('B', 5, 1, 2, 3, 1) job()"); ok(L.eval("give.pending_drop == nil and #NOTES == 1"), "did not leave the bag: nothing is put on the ground (no doubling)")
 raise SystemExit(bad)
