@@ -1,6 +1,6 @@
 # VR test sheet: co-op with the hands (build 13.195)
 
-Never run with a headset. Both players need build 13.195. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
+Never run with a headset. Both players need build 13.201 (walls and the heal over the shoulder did nothing before). VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
 
 | | VR player does | Good is |
 |---|---|---|

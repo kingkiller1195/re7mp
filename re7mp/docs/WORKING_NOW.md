@@ -4,15 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 1 Jan 2027, night | The whole bug list, tried in two linked games and fixed where it fails: `lua/re7mp.lua`, `tools/` | 13.201 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 1 Jan 2027, Claude J: 13.201 pushed, NOT released (with 13.198 to 13.200): props, shadow puzzle doors, yes / no keys, VR hands at walls. START HERE
+- HANDOFF_NOTES, 13.201. **Next:** the owner's yes for alpha 120. Most of the bug list is still untried: chapters 1 to 6 beyond what is named there, Nightmare, Bedroom, 21, Daughters.
+- Next free: 13.202, alpha 120 (ask). Script message kind 107 is free (grep first).
+
 ### 1 Jan 2027, Claude J: 13.200 pushed, NOT released (with 13.198 and 13.199): one picture for cutscenes in splitscreen; shutter, VHS picture, Eveline, fridge SEEN working. START HERE
 - The owner's PC may be used for RE7 again. HANDOFF_NOTES, 13.200. **Next:** the owner's yes for alpha 120; then what was not tried: top/bottom split and 3 to 4 players for the shared picture, characters per splitscreen player, props from afar, 13.198.
-- Next free: 13.201, alpha 120 (ask). Script message kind 107 is free (grep first).
 
 ### 1 Jan 2027, Claude J: 13.199 pushed, NOT released (with 13.198): shutter, splitscreen characters, props, guest house, Eveline in the ship tape
 - HANDOFF_NOTES, 13.199. Partly tried with 13.200, see above.
