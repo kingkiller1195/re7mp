@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude I | 1 Jan, 01:30 | 13.182: the owner's report of 1 Jan (autosave for both, hatch Jack, Mia's health, wall, spare nests, car seat) in re7mp.lua; deleting co-op saves and rank cards on the title screen in the launcher (kind 104) | 13.182 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
