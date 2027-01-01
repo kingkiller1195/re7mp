@@ -88,3 +88,31 @@ character models. The mod's own model, material and texture files (unchanged) ar
 
 Nothing of it is in this program. The Resident Evil 8 tab downloads the newest release of `github.com/xXCroissantXx/RE8-coop` from GitHub when you ask, shows what it is about to download first, and runs
 that release's own installer. It is croissant's mod (built on Molded Together and REFramework); its licence and credits are in the package. The tab only starts that installer and Resident Evil Village.
+
+## REFramework's VR (MIT)
+
+The VR add-on (`addons/vr.lua`) works on top of REFramework's VR by **praydog** (https://github.com/praydog/REFramework) and follows how `re8_vr.lua`, `RE8VR.cpp` and `VR.cpp` read the controllers, write the pad and place menus. Its licence:
+
+```
+MIT License
+
+Copyright (c) 2019 praydog
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

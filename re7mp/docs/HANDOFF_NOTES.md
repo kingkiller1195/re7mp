@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.189, VR co-op with the hands (praydog's VR, our own add-on). NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: no permission from VR Reloaded's author, so our own on top of praydog's VR; any headset, and two VR players. Test sheet: top of `VR_TEST.md`. On branch `claude/funny-darwin-mgrf8q`, not on `alpha`.
+- **Changed:** `addons/vr.lua` (`V.x`): name and health in the world, high five / fist bump, pointing, passing an item, holsters, reloading by hand; a switch for each. `re7mp.lua`: `CFG.vrplay` (kind 106, both sides: what is in the left hand, touches, points), because a flat partner has no `vr.lua`; `give.item`; crumbs `vrtag`, `vrprop`.
+- **READ in VR.cpp (REFramework master, maybe not the installed revision):** `on_pre_gui_draw_element` moves only GUIs whose ViewType is Screen. So a GUI of our own set to World should stand in the world in the headset. That is the guess the name tag rests on.
+- **Name tag:** the file of the game's subtitle panel; which line, and its parents' play states, are read from the real panel while a subtitle of ours is up (`X.tag.study`). Size is a guess (slider).
+- **Holsters and reloading press the game's buttons** (`app.Pad.update`, weapon cross, `RLeft`): no weapon or ammunition is touched. That RLeft is reload with the game's default layout is assumed.
+- **Models:** the game's ammunition (`wp1011` ...) and herb; names from a public file list. They may look like a box, not a magazine.
+- **Origin:** nothing from VR Reloaded's files. Said openly: one older line of these notes about it (that it blocks the game's reload call) came up in a search; not used, ours presses the button. With it installed (a global `__vr_...`) holsters and reloading stay off.
+- **Limits:** host and first joiner only. Somebody on a flat screen can be high-fived, their hands are the animation's. The last one of a kind is not offered unless the "last one" box is ticked.
+- **Tests:** `tools/lua_13189_vr_hands.py` (new, two VR players included), 1336, 1355_vr, 1360_vr, 13160, 13164, the three checks.
+- **NOT tried:** everything in a real game. **Read next time:** `vr_addon.play`, `vr_play`.
+
 ## 1 Jan 2027, Claude J: 13.188, the link fell behind and never caught up; 21 to game 4; the badge's points, nine ranks, RE8's achievements. = v0.13 alpha 115 (the owner said to release it if nothing is wrong)
 Two linked copies on one PC. "SEEN" = there. Everything from 13.181 on is in this alpha; none of it had a play session.
 - **THE LINK, PROVEN, the most important one:** `Engine` read ONE packet a pass, and a pass looks after all files: about 60 a second. A PC busy for a moment fell behind, its confirmations waited in the same queue, everything was sent again and filled it further. MEASURED at the table after a compile: 243 s late, and growing. Now all that waits is read in one pass (128 packets or 10 ms). Same bad connection, 60 messages a second, one stall of 3 s: half of them after 10.6 s before, 0.15 s now; 1413 delivered twice before, 0 now. It is the same loop over Steam, so any "late" report from an older build may be this. Compare the clocks of both files first.

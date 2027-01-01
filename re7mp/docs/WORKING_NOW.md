@@ -10,6 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 1 Jan 2027, Claude K: 13.189 on branch `claude/funny-darwin-mgrf8q`, NOT on alpha, NOT released: VR co-op with the hands. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.189. **Next:** the owner's headset test (VR_TEST.md, top) and the files of BOTH; then merge into alpha.
+- Next free: 13.190, alpha 116 (ask). Script message kinds: 106 is used, 107 is free (grep first).
+
 ### 1 Jan 2027, Claude J: 13.188 = v0.13 alpha 115 (13.181 to 13.188). Seen in two copies, no play session. START HERE
 - HANDOFF_NOTES, 13.188. **Next:** read the first reports of alpha 115 from BOTH players: is anything still late (the link), 21, joining without a save, autosaves of both.
 - Next free: 13.189, alpha 116 (ask), launcher message 65016. Script message kinds: 106 is free.

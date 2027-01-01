@@ -1,3 +1,20 @@
+# VR test sheet: co-op with the hands (build 13.189)
+
+Never run with a headset. Both players need build 13.189. VR player: **VR support** ticked. A flat-screen partner needs no add-on. Any headset through SteamVR or OpenXR.
+
+| | VR player does | Good is |
+|---|---|---|
+| A | Play about 20 seconds near the other player | After a subtitle, **their name and health float over their head**. Too big, small or high: Insert > Script Generated UI > RE7 Multiplayer: VR |
+| B | Gun in hand. Left hand to the left hip, hold left grip, bring it to the gun | Ammunition in your hand, a buzz in both hands, the gun reloads. The other player saw it in your hand. The normal reload button still works |
+| C | Right hand to right hip / left hip / right shoulder / left chest, press right grip | The weapon on the cross's Right / Down / Up / Left comes out (put weapons there in the inventory first) |
+| D | Left hand on the chest, hold left grip. Right A = next item, B = put back. Let go at the other player | They get it |
+| E | Slap the other player's hand; then with the grips held, touch fists | One "High five!" / "Fist bump!" in both games, both VR players' hands buzz |
+| F | Left arm stretched out, hold left grip a moment, point at something | The other player gets a ping there; in a headset "HERE" stands there |
+
+Stop if it crashes: start again, the part that was being made switches itself off; send the report. Each part has its own box in that menu. Watch for: a weapon changing when you only wanted to aim with your hand at your hip (C), and pings you did not want (F).
+
+*Reports:* `health.vr_addon.play` (`tag_why_not`, `tag_way`, `errors`, `switched_off`, `left_hand_from_head` = right, up, forward in metres, `gun_name`) and, on both sides, `health.vr_play`.
+
 # VR test sheet (15 minutes)
 
 Nobody has run co-op VR with a headset yet (the body with moving hands was seen in two copies with made-up hands, 13.86). One player wears a headset with its two controllers, the other plays on a normal screen and says what they see. Both need the same build. **If a step marked STOP fails, stop there and send the reports: everything after it depends on it.**

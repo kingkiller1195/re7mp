@@ -785,10 +785,16 @@ function V.keep_buttons()
     if not (m and b) then return end
     local mask = 0
     for _, n in ipairs({ "Decide", "RDown", "RLeft" }) do local f = b:get_field(n) mask = mask | (f and tonumber(f:get_data(nil)) or 0) end
+    V.pad_bits = {} -- (13.189) the weapon cross, reload (RLeft) and aim (LTrigBottom), for X.push
+    for _, n in ipairs({ "LUp", "LDown", "LLeft", "LRight", "RLeft", "LTrigBottom" }) do local f = b:get_field(n) V.pad_bits[n] = f and tonumber(f:get_data(nil)) or nil end
     sdk.hook(m, function(args)
-        if not V.call.open then return end
+        local X = V.x
+        local item = X and X.hold and X.hold.what == "item" -- (an item in the left hand: A and B belong to it)
+        if not V.call.open and not item and not (X and X.press) then return end
         pcall(function()
             local d = sdk.to_managed_object(args[2]):get_field("Device")
+            if X then X.pad(args, d) end
+            if not V.call.open and not item then return end
             for _, w in ipairs({ "Button", "ButtonDown" }) do d:call("set_" .. w, (tonumber(d:call("get_" .. w)) or 0) & ~mask) end
         end)
     end, function(r) return r end)
@@ -1122,6 +1128,490 @@ function V.before_move(player, x, y, z)
     if d > V.b.MIN_M then V.blink(string.format("my player was moved %.0f m", d)) end
 end
 
+-- ---------------------------------------------------------------- (13.189) CO-OP WITH THE HANDS: name and health in the world, high five, pointing, passing an item, holsters, hand reloading
+-- The owner, 1 Jan: "we should just expand on praydogs vr ourselves and add co op features to the vr"; "make sure they are cross platform and can work with another vr player".
+-- WHERE IT COMES FROM: REFramework's own VR (MIT licence, praydog: re8_vr.lua, RE8VR.cpp, VR.cpp, read for this) and the game. NOTHING is taken from VR Reloaded; where it is installed the holsters and the
+-- reloading here stay off (X.other_mod). REFramework's files are not changed: an update of it changes nothing here.
+-- ANY HEADSET: only REFramework's own actions (grip, A, B) and places, which it fills from OpenXR and from SteamVR alike; no button of one brand. ANY PAIR: each game compares MY hands with THEIR body as it
+-- stands here (their real hands are on it when they wear a headset too), so host or joiner, headset or flat screen makes no difference. What the other one must see is in re7mp.lua (CFG.vrplay, kind 106).
+-- THE GAME DOES THE WORK: a holster presses the game's own weapon cross, a magazine its own reload button. No ammunition is counted here, and both buttons go on working as always.
+-- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
+-- NOT RUN WITH A HEADSET. Report: vr_addon.play.
+V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, tag_size = 0.12, tag_up = 0.35 },
+    LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
+        { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" } },
+    -- { right from, to, up from, to, forward from, to }
+    HOLSTERS = { { "right shoulder", "LUp", { 0.08, 0.35, -0.30, 0.02, -0.06, 0.14 } }, { "left shoulder", "LLeft", { -0.36, -0.06, -0.42, -0.10, 0.0, 0.28 } },
+        { "right hip", "LRight", { 0.06, 0.38, -0.95, -0.55, -0.08, 0.16 } }, { "left hip", "LDown", { -0.40, -0.06, -0.95, -0.50, -0.05, 0.30 } } },
+    BELT = { -0.42, -0.04, -0.95, -0.50, -0.12, 0.32 }, CHEST = { -0.26, 0.14, -0.50, -0.20, 0.04, 0.32 },
+    GUN_M = 0.17, PRESS_S = 0.15, NEAR_M = 0.35, BODY_M = 0.65, TOUCH_M = 0.15, FIVE_MS = 1.0, BUMP_MS = 0.35, POINT_S = 0.6, POINT_OUT_M = 0.42, POINT_MAX_M = 25, LABEL_S = 12, AMMO = 10,
+    hold = nil, press = nil, was_l = false, was_r = false, err = {}, off = {}, at_hand = {}, log = {},
+    n = { tags = 0, tag_failed = 0, fives = 0, bumps = 0, points = 0, points_none = 0, took_item = 0, next_item = 0, gave = 0, not_given = 0, put_back = 0, draws = 0, mags = 0, mags_in = 0, mags_dropped = 0, pressed = 0 } }
+local X = V.x
+pcall(function()
+    local d = json.load_file(X.FILE)
+    if type(d) ~= "table" then return end
+    for k, v in pairs(X.set) do if type(d[k]) == type(v) then X.set[k] = d[k] end end
+end)
+function X.note(t)
+    X.log[#X.log + 1] = string.format("%.1f %s", os.clock(), t)
+    while #X.log > 30 do table.remove(X.log, 1) end
+    V.note(t)
+end
+function X.job(fn) -- inside the game's own turn
+    local J = CFG.marg and CFG.marg.jobs
+    if not J then return false end
+    J[#J + 1] = fn
+    return true
+end
+-- each feature for itself: one that throws goes off alone, the rest of the add-on stays
+function X.run(name, fn, ...)
+    if X.off[name] then return nil end
+    local ok, r = pcall(fn, ...)
+    if ok then return r end
+    X.err[name] = (X.err[name] or 0) + 1
+    X.last_error = name .. ": " .. tostring(r):sub(1, 220)
+    if X.err[name] >= X.ERRORS_MAX then X.off[name] = X.last_error X.note("switched off after errors, " .. X.last_error) end
+    return nil
+end
+-- VR Reloaded has holsters and reloading of its own: two at once would fight over the same grips. It is known by its globals' names (V.FULL_L); only looked for, never written.
+function X.other_mod(now)
+    if X.other or now - (X.other_at or -100) < 5 then return X.other == true end
+    X.other_at = now
+    for k in pairs(_G) do if type(k) == "string" and k:sub(1, 5) == "__vr_" then X.other = true X.note("VR Reloaded is running: its holsters and reloading are used, mine are off") break end end
+    return X.other == true
+end
+function X.free(now) -- may the hands do something of mine?
+    if CFG.busy and CFG.busy.busy then return false end
+    if pstat.downed or pstat.reviving or (CFG.dw and CFG.dw.dead) or (CFG.menu and CFG.menu.open) or V.call.open then return false end
+    if V.hands_why_not() then return false end
+    if now - (X.inv_at or -100) > 0.2 then
+        X.inv_at, X.inv = now, false
+        pcall(function() X.inv = sdk.get_managed_singleton("app.MenuManager"):call("isOpenInventoryMenu") == true end)
+    end
+    return not X.inv
+end
+-- a controller as seen from the headset: { right, up, forward }. The headset's own backward axis is its third column (RE8VR.cpp, update_heal_gesture)
+function X.from_head(i)
+    local m = vrmod:get_transform(0)
+    local b, h, c = m[2], vrmod:get_position(0), vrmod:get_position(vrmod:get_controllers()[i])
+    local fx, fz = -b.x, -b.z
+    local l = math.sqrt(fx * fx + fz * fz)
+    if l > 0.35 then X.fx, X.fz = fx / l, fz / l end -- (looking straight down at the hip: the direction of a moment ago)
+    if not X.fx then return nil end
+    local dx, dy, dz = c.x - h.x, c.y - h.y, c.z - h.z
+    return { -dx * X.fz + dz * X.fx, dy, dx * X.fx + dz * X.fz }
+end
+function X.inside(p, b) return p ~= nil and p[1] >= b[1] and p[1] <= b[2] and p[2] >= b[3] and p[2] <= b[4] and p[3] >= b[5] and p[3] <= b[6] end
+
+-- ---- the game's own buttons, pressed for the player (V.keep_buttons has the hook: after REFramework's own, which writes the whole pad)
+function X.push(button, now)
+    V.keep_buttons()
+    local bit = V.pad_bits and V.pad_bits[button]
+    if V.pad_hook ~= true or not bit then X.note("the game's button " .. button .. " cannot be pressed from here") return false end
+    X.press = { bit = bit, till = now + X.PRESS_S }
+    return true
+end
+function X.pad(args, d) -- in that hook
+    local p = X.press
+    if not p then return end
+    if os.clock() > p.till then X.press = nil return end
+    local man = sdk.get_managed_singleton("app.PadManager")
+    local pad = man and (man:call("get_activePad") or man:call("get_mergedPad"))
+    if pad == nil or pad:get_address() ~= sdk.to_int64(args[2]) then return end -- (the same pad REFramework writes)
+    for _, w in ipairs({ "Button", "ButtonDown" }) do d:call("set_" .. w, (tonumber(d:call("get_" .. w)) or 0) & ~(V.pad_bits.LTrigBottom or 0) | p.bit) end
+    X.n.pressed = X.n.pressed + 1
+end
+
+-- ---- holsters: the weapon cross (Up, Left, Right, Down) on the body. What is where is the player's own choice, in the game's inventory.
+function X.weapon() local a = nil pcall(function() a = re8vr.weapon and re8vr.weapon:get_address() or nil end) return a end
+function X.holsters(now, grip, edge)
+    local L = X.learn
+    if L and now - L.at > 1.5 then X.at_hand[L.button], X.learn = X.weapon() or false, nil end
+    local p, at = X.from_head(2), nil
+    for _, h in ipairs(X.HOLSTERS) do if X.inside(p, h[3]) then at = h break end end
+    if at ~= X.over then X.over = at if at and not grip then V.buzz(0.04, 0.25, false) end end
+    if not at or not edge then return end
+    local w = X.weapon()
+    if w and X.at_hand[at[2]] == w then return end -- (it is in the hand already: the grip only aims)
+    if X.push(at[2], now) then
+        X.n.draws, X.learn = X.n.draws + 1, { button = at[2], at = now }
+        V.buzz(0.12, 0.8, false)
+        X.note("holster: " .. at[1] .. " (" .. at[2] .. ")")
+    end
+end
+
+-- ---- reloading by hand
+function X.gun_kind()
+    local name = ""
+    pcall(function() name = tostring(re8vr.weapon:call("get_GameObject"):call("get_Name")):lower() end)
+    X.gun_name = name
+    for _, k in ipairs({ { "shotgun", "shotgun" }, { "magnum", "magnum" }, { "machinegun", "machinegun" }, { "wp1030", "shotgun" }, { "wp1230", "shotgun" }, { "wp1330", "shotgun" }, { "wp1140", "magnum" },
+        { "wp1160", "machinegun" }, { "cannon", "flame" }, { "grenade", "flame" }, { "wp1110", "flame" } }) do if name:find(k[1], 1, true) then return k[2] end end
+    return "handgun"
+end
+function X.to_gun(h) -- from my left hand to the gun: the line from the right hand towards the muzzle, its first 60 %
+    local a, b = h.r, nil
+    pcall(function() local m = re8vr.last_muzzle_pos b = { x = a.x + (m.x - a.x) * 0.6, y = a.y + (m.y - a.y) * 0.6, z = a.z + (m.z - a.z) * 0.6 } end)
+    if not b or dist(a, b) > 0.9 then b = a end
+    local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+    local l = dx * dx + dy * dy + dz * dz
+    local k = l > 1e-6 and math.max(0, math.min(1, ((h.l.x - a.x) * dx + (h.l.y - a.y) * dy + (h.l.z - a.z) * dz) / l)) or 0
+    return dist(h.l, { x = a.x + dx * k, y = a.y + dy * k, z = a.z + dz * k })
+end
+
+-- ---- passing an item (the offer, the answer and the 3 m are the mod's own: give.item, as F7)
+function X.items()
+    local out, seen, G, I = {}, {}, api.give, api.items
+    for _, e in ipairs(api.inventory_items() or {}) do
+        local id, low = tostring(e.id), tostring(e.id):lower()
+        local cat = I and I.cat_cache and I.cat_cache[e.id]
+        local heal = cat == 3 or low:find("herb") or low:find("remedy") or low:find("medicine")
+        local ammo = cat == 2 or low:find("bullet") or low:find("ammo")
+        if not seen[id] and (heal or ammo or cat == 7 or low:find("chem") or low:find("gunpowder")) then
+            seen[id] = true
+            local n = ammo and X.AMMO or 1
+            local _, least = G.would_empty_entry(e.id, 1)
+            if type(least) == "number" and n >= least and not G.last_ok then n = ammo and least - 1 or 0 end -- (the last of a kind stays, unless the player ticked that box: see give.would_empty_entry)
+            if type(least) == "number" then n = math.min(n, least) end
+            if n >= 1 then
+                local label = id
+                pcall(function() label = CFG.ids and CFG.ids.item_label and CFG.ids.item_label(id) or id:gsub("(%l)(%u)", "%1 %2") end)
+                local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and (low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or "handgun") or "medicine"
+                table.insert(out, heal and 1 or #out + 1, { id = e.id, n = n, label = label, kind = kind })
+            end
+        end
+    end
+    return out
+end
+function X.say_item()
+    local it = X.hold.list[X.hold.i]
+    CFG.vrplay.hold(it.kind)
+    V.tell(string.format("%s x%d. Let go at %s to give it. A: next, B: put it back", it.label, it.n, CFG.vrplay.who()), 6, true)
+end
+function X.near_them(h) -- my left hand at one of their hands, or at their body
+    local t = X.their_hands()
+    if t and math.min(dist(h.l, t.l), dist(h.l, t.r)) < X.NEAR_M then return true end
+    local p = state.render_pos or state.remote and state.remote.pos
+    if not p then return false end
+    local dx, dz, dy = p.x - h.l.x, p.z - h.l.z, h.l.y - p.y
+    return dx * dx + dz * dz < X.BODY_M * X.BODY_M and dy > -1.6 and dy < 0.3
+end
+
+-- ---- the other player's hands: the joints of the body that stands here (on their controllers while they wear a headset, CFG.vrhands; else the animation's)
+function X.their_hands()
+    local B = CFG.body
+    if not (B and B.go and B.xf) or not peer_present(os.clock()) then return nil end
+    local l, r = B.xf:call("getJointByName", "L_Hand"), B.xf:call("getJointByName", "R_Hand")
+    if not l or not r then return nil end
+    local a, b = l:call("get_Position"), r:call("get_Position")
+    return { l = { x = a.x, y = a.y, z = a.z }, r = { x = b.x, y = b.y, z = b.z } }
+end
+function X.touch(now, h, gl, gr)
+    local p, last = state.render_pos or state.remote and state.remote.pos, X.last
+    local head = state.local_pos
+    if not p or not head or dist(p, head) > 2.2 then X.last = nil return end
+    local t = X.their_hands()
+    if not t then X.last = nil return end
+    X.last = { at = now, h = h, t = t }
+    local dt = last and now - last.at or 0
+    if dt < 0.001 or dt > 0.15 or X.hold then return end
+    for _, m in ipairs({ "l", "r" }) do for _, o in ipairs({ "l", "r" }) do
+        local d = dist(h[m], t[o])
+        if d < X.TOUCH_M then
+            local fist = m == "l" and gl or m == "r" and gr
+            -- how fast the two came together (both hands count, so it is the same number in both games)
+            local a, b, c, e = h[m], last.h[m], t[o], last.t[o]
+            local v = math.sqrt(((a.x - b.x) - (c.x - e.x)) ^ 2 + ((a.y - b.y) - (c.y - e.y)) ^ 2 + ((a.z - b.z) - (c.z - e.z)) ^ 2) / dt
+            if v >= (fist and X.BUMP_MS or X.FIVE_MS) and v < 15 then
+                if CFG.vrplay.touch(fist and "b" or "f") then X.n[fist and "bumps" or "fives"] = X.n[fist and "bumps" or "fives"] + 1 V.buzz(0.15, 1.0, m == "l") end
+                return
+            end
+        end
+    end end
+end
+function V.touched() V.buzz(0.15, 1.0, true) V.buzz(0.15, 1.0, false) end -- (they saw it first)
+
+-- ---- pointing: from the eyes over the left hand, as one points. The marker and the chat line in the other game are F9's own (kind 2)
+function X.point(now, h)
+    local o, eye = state.local_pos, CFG.aim and CFG.aim.eye
+    if not o or not eye then return end
+    local l = dist(o, h.l)
+    local d = { x = (h.l.x - o.x) / l, y = (h.l.y - o.y) / l, z = (h.l.z - o.z) / l }
+    local function at(s) return { x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s } end
+    local from, lo, hi = at(l + 0.15), l + 0.15, X.POINT_MAX_M
+    if eye.blocked(from, at(hi)) ~= true then X.n.points_none = X.n.points_none + 1 V.buzz(0.05, 0.3, true) return end
+    for _ = 1, 9 do local mid = (lo + hi) / 2 if eye.blocked(from, at(mid)) == true then hi = mid else lo = mid end end
+    local p = at(lo)
+    if now - (api.pings.last_sent or -100) < 1.5 then return end
+    api.pings.last_sent = now
+    local text = string.format("%.2f;%.2f;%.2f", p.x, p.y, p.z)
+    if not CFG.mp.say("p", text) then net_send(2, text) end
+    CFG.vrplay.send(string.format("p|%.2f|%.2f|%.2f", p.x, p.y, p.z))
+    X.n.points = X.n.points + 1
+    V.buzz(0.15, 0.8, true)
+    V.pointed(p.x, p.y, p.z, false)
+end
+function V.pointed(x, y, z, theirs)
+    X.spot = { x = x, y = y, z = z, till = os.clock() + X.LABEL_S, text = (theirs and CFG.vrplay.who() .. ": " or "") .. "HERE" }
+    local head = state.local_pos
+    if theirs and V.headset() and head then V.tell(string.format("%s points at something, %.0f m away", CFG.vrplay.who(), dist(head, X.spot)), 5) end
+end
+
+-- ---- the left hand: one grip, one thing. Where it is when the grip closes decides what
+function X.left(now, h, grip, edge)
+    local H, S = X.hold, X.set
+    if H and not grip then
+        X.hold = nil
+        CFG.vrplay.hold(nil)
+        if H.what == "mag" then X.n.mags_dropped = X.n.mags_dropped + 1 return end
+        if not X.near_them(h) then X.n.put_back = X.n.put_back + 1 V.buzz(0.05, 0.3, true) return end
+        local it = H.list[H.i]
+        if api.give.item(it.id, it.n) then X.n.gave = X.n.gave + 1 V.buzz(0.25, 1.0, true)
+        else X.n.not_given = X.n.not_given + 1 V.buzz(0.05, 0.3, true) end -- (why not is said by give.item itself, in the chat and so in the headset)
+        return
+    end
+    if H and H.what == "mag" then
+        if not V.is_gun then X.hold = nil CFG.vrplay.hold(nil) return end
+        if X.to_gun(h) < X.GUN_M and X.push("RLeft", now) then -- the game's own reload button
+            X.hold, X.n.mags_in = nil, X.n.mags_in + 1
+            CFG.vrplay.hold(nil, true)
+            V.buzz(0.12, 1.0, true) V.buzz(0.12, 1.0, false)
+            X.note("magazine in, the reload button pressed (" .. tostring(X.gun_name) .. ")")
+        end
+        return
+    elseif H then
+        local _, a, b = V.ab()
+        if not a and not b then H.clear = true
+        elseif H.clear and a then H.clear, H.i = nil, H.i % #H.list + 1 X.n.next_item = X.n.next_item + 1 X.say_item()
+        elseif H.clear and b then X.hold, X.n.put_back = nil, X.n.put_back + 1 CFG.vrplay.hold(nil) V.buzz(0.05, 0.3, true) end
+        return
+    end
+    if not grip then X.out_since, X.out_done = nil, false return end
+    local p = X.from_head(1)
+    if not p then return end
+    local steady, r = false, pstat.remote
+    pcall(function() steady = re8vr.was_gripping_weapon == true end)
+    if edge and not steady then
+        X.out_done = false
+        if S.reload and V.is_gun and not X.other_mod(now) and X.inside(p, X.BELT) then
+            X.hold = { what = "mag" }
+            X.n.mags = X.n.mags + 1
+            CFG.vrplay.hold(X.gun_kind())
+            V.buzz(0.08, 0.7, true)
+            return
+        elseif S.pass and peer_present(now) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
+            local list = X.items()
+            if #list == 0 then V.tell("Nothing here that can be given (the last one of a kind stays with you)", 4, true) return end
+            X.hold = { what = "item", list = list, i = 1 }
+            X.n.took_item = X.n.took_item + 1
+            pcall(V.keep_buttons)
+            V.buzz(0.08, 0.7, true)
+            X.say_item()
+            return
+        end
+    end
+    -- held out in front, away from the gun and not reaching for a downed player: pointing
+    local out = S.point and not steady and not X.out_done and peer_present(now) and p[3] > X.POINT_OUT_M and p[2] > -0.40 and p[2] < 0.25 and dist(h.l, h.r) > 0.25 and not (r and r.downed) and not X.near_them(h)
+    if not out then X.out_since = nil return end
+    X.out_since = X.out_since or now
+    if now - X.out_since >= X.POINT_S then X.out_done, X.out_since = true, nil X.run("point", X.point, now, h) end
+end
+
+-- ---- WORDS THAT STAND IN THE WORLD. REFramework puts every picture of the game's menus that is drawn on the SCREEN in front of the face, and leaves alone what is drawn in the WORLD already (VR.cpp,
+-- on_pre_gui_draw_element: only ViewType Screen is touched). So: an object of my own with the file of the game's subtitle panel, set to World, and of all its lines one text. Which line, and the states its
+-- parents have while it is to be seen, is not guessed: it is read from the game's own panel while one of the mod's subtitles is up (T.study). Changes of words in the game's turn, the place in LockScene.
+X.tag = { MAX_M = 40, NEAR = 0.7, WAIT_S = 5, list = {}, path = nil, studied = 0, why = "no subtitle was up yet" }
+local T = X.tag
+function T.each(el) -- the children, as a list
+    local out = {}
+    pcall(function() local c = el:call("get_Child") while c and #out < 64 do out[#out + 1] = c c = c:call("get_Next") end end)
+    return out
+end
+function T.find(el, addr, way, depth) -- the way down to the element at addr: names and numbers
+    for i, c in ipairs(T.each(el)) do
+        way[#way + 1] = { i = i, name = tostring(c:call("get_Name")), el = c }
+        if c:get_address() == addr then return way end
+        if depth > 0 then local w = T.find(c, addr, way, depth - 1) if w then return w end end
+        way[#way] = nil
+    end
+    return nil
+end
+function T.study() -- (in the game's turn)
+    local label, cur = V.sub_panel(), V.s.cur
+    if not label or not cur then return end
+    local text = nil
+    for _, x in ipairs(V.sub_lines(label)) do if x.text == cur.text then text = x.t break end end
+    if not text then T.why = "the subtitle was not found in its panel" return end
+    T.studied = T.studied + 1
+    local gui = label:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.gui.GUI"))
+    local way = gui and T.find(gui:call("get_View"), text:get_address(), {}, 8)
+    if not way then T.why = "the way to the text was not found" return end
+    for _, w in ipairs(way) do
+        pcall(function() w.state = w.el:call("get_PlayState") w.frame = w.el:call("get_PlayFrame") end)
+        w.el = nil
+    end
+    T.asset, T.seg, T.out = gui:call("get_Asset"), nil, nil
+    pcall(function() T.seg = gui:call("get_Segment") end)
+    pcall(function() T.out = gui:call("get_RenderOutputID") end)
+    if T.asset == nil then T.why = "the panel has no file" return end
+    pcall(function() T.asset = T.asset:add_ref() end)
+    T.path, T.why = way, nil
+    local names = {}
+    for _, w in ipairs(way) do names[#names + 1] = w.name .. "(" .. tostring(w.state) .. ")" end
+    T.way = table.concat(names, "/")
+    X.note("name tag: the words' place in the game's panel is known: " .. T.way:sub(1, 150))
+end
+function T.make(key) -- (in the game's turn)
+    local t = { at = os.clock() }
+    T.list[key] = t
+    local tr = api.tracer
+    local wrote = tr and tr.crumb_idle and tr.crumb_idle("vrtag", "the floating words: " .. key)
+    local ok, err = pcall(function()
+        local go, why = CFG.body.create("re7mp_vr_tag_" .. key)
+        if not go then error(why) end
+        t.go, t.xf = go, go:call("get_Transform")
+        t.gui = go:call("createComponent", sdk.typeof("via.gui.GUI"))
+        if T.seg ~= nil then pcall(t.gui.call, t.gui, "set_Segment", T.seg) end
+        if T.out ~= nil then pcall(t.gui.call, t.gui, "set_RenderOutputID", T.out) end
+        t.gui:call("set_Asset", T.asset)
+    end)
+    if wrote then pcall(tr.crumb, "clean", "the floating words' call finished") end
+    if not ok then t.bad = tostring(err):sub(1, 160) X.n.tag_failed = X.n.tag_failed + 1 X.note("name tag: " .. t.bad) end
+end
+function T.drop(t, why)
+    t.bad, t.text_el = why, nil
+    X.n.tag_failed = X.n.tag_failed + 1
+    pcall(function() t.go:call("set_DrawSelf", false) end)
+    X.note("name tag: " .. why)
+end
+function T.ready(t) -- (in the game's turn) the file is loaded a moment later: then to the world, and everything but the one line off
+    local view = t.gui:call("get_View")
+    if view == nil then if os.clock() - t.at > T.WAIT_S then T.drop(t, "its file did not load") end return false end
+    view:call("set_ViewType", 1) -- (via.gui.ViewType: Screen 0, World 1)
+    if tonumber(view:call("get_ViewType")) ~= 1 then T.drop(t, "it would not be put into the world") return false end
+    pcall(view.call, view, "set_Overlay", true) -- (both as VR.cpp sets them: no double picture, no tint)
+    pcall(view.call, view, "set_Detonemap", true)
+    local el = view
+    for _, w in ipairs(T.path) do
+        local next_el = nil
+        for i, c in ipairs(T.each(el)) do if i == w.i and tostring(c:call("get_Name")) == w.name then next_el = c else pcall(c.call, c, "set_Visible", false) end end
+        if not next_el then if os.clock() - t.at > T.WAIT_S then T.drop(t, "its line " .. w.name .. " is not there") end return false end
+        el = next_el
+        pcall(el.call, el, "set_Visible", true)
+        if w.state ~= nil then pcall(el.call, el, "set_PlayState", w.state) end
+        if w.frame ~= nil then pcall(el.call, el, "set_PlayFrame", w.frame) end
+        pcall(el.call, el, "set_Position", Vector3f.new(0, 0, 0))
+    end
+    t.text_el = el
+    X.n.tags = X.n.tags + 1
+    return true
+end
+function T.want(key, x, y, z, text) -- what a label should say and where; text nil = nothing
+    local t = T.list[key]
+    if text == nil then if t then t.want = nil end return end
+    if not t then if not T.asked then T.asked = true if not X.job(function() T.asked = nil X.run("tag", T.make, key) end) then T.asked = nil end end return end
+    t.x, t.y, t.z, t.want = x, y, z, text
+end
+function T.work() -- (in the game's turn, 5 times a second)
+    for _, t in pairs(T.list) do
+        if not t.bad and t.go and (t.text_el or T.ready(t)) then
+            local show = t.want ~= nil
+            if show and t.said ~= t.want then t.text_el:call("set_Message", t.want) t.said = t.want end
+            if show ~= t.shown then t.go:call("set_DrawSelf", show) t.shown = show end
+        end
+    end
+end
+function T.place() -- LockScene: upright, turned to my eyes, as large from afar as at 3 m
+    local head = state.local_pos
+    if not head then return end
+    for _, t in pairs(T.list) do
+        if t.xf and t.x and t.shown and not t.bad then
+            local dx, dz, d = t.x - head.x, t.z - head.z, dist(head, t)
+            local half, s = math.atan(dx, dz) / 2, X.set.tag_size * math.max(1, d / 3)
+            t.xf:call("set_Position", Vector3f.new(t.x, t.y, t.z))
+            t.xf:call("set_Rotation", Quaternion.new(math.cos(half), 0, math.sin(half), 0))
+            t.xf:call("set_LocalScale", Vector3f.new(s, s, s))
+        end
+    end
+end
+function T.words() -- the other player's name and health
+    local r = pstat.remote
+    local name = tostring(state.remote_name or "Player")
+    if r and r.dead then return name .. "  (dead)" elseif r and r.downed then return name .. "  DOWN: hold grip on them" end
+    local hp, max = r and tonumber(r.hp), r and tonumber(r.max)
+    if not hp or not max or max <= 0 then return name end
+    local k = math.max(0, math.min(10, math.ceil(hp / max * 10)))
+    return name .. "  [" .. string.rep("|", k) .. string.rep(".", 10 - k) .. "]"
+end
+function T.tick(now)
+    if api.tracer and api.tracer.vrtag_suspect then T.why = "off this time: the last session ended while it was made" return end
+    if CFG.busy and CFG.busy.busy then T.list = {} X.spot = nil return end -- (the objects go down with the level: made anew after it)
+    if not X.set.tag and next(T.list) == nil then return end
+    if not (CFG.body and CFG.body.create and CFG.marg and CFG.marg.jobs) then T.why = "the main script cannot make objects" return end
+    if not T.path then
+        if not peer_present(now) then return end
+        T.since = T.since or now
+        if not T.asked_line and now - T.since > 10 and not V.s.cur and #V.s.q == 0 then T.asked_line = true V.tell("VR co-op is on. " .. tostring(state.remote_name or "The other player") .. " is here") end -- (a line of mine must be up once: see above)
+        if V.s.cur and V.s.cur.up and now - V.s.cur.at > 1 and now - (T.study_at or -100) > 1 and T.studied < 20 then T.study_at = now X.job(function() X.run("tag", T.study) end) end
+        return
+    end
+    local p, head = state.render_pos or state.remote and state.remote.pos, state.local_pos
+    local d = p and head and dist(p, head)
+    if X.set.tag and d and peer_present(now) and d > T.NEAR and d < T.MAX_M then T.want("them", p.x, p.y + X.set.tag_up, p.z, T.words()) else T.want("them") end
+    local s = X.spot
+    if s and (now > s.till or not X.set.tag) then X.spot, s = nil, nil end
+    if s then T.want("spot", s.x, s.y + 0.15, s.z, s.text) else T.want("spot") end
+    if now - (T.at or -100) > 0.2 then T.at = now X.job(function() X.run("tag", T.work) end) end
+end
+
+-- ---- once a turn, from V.frame, with a headset on and the controllers awake
+function X.tick(now)
+    X.run("tag", T.tick, now)
+    local gl, gr = V.grips()
+    local el, er = gl and not X.was_l, gr and not X.was_r
+    X.was_l, X.was_r = gl, gr
+    local h = V.my_hands(now)
+    if not h or not X.free(now) then
+        if X.hold then X.hold = nil X.n.put_back = X.n.put_back + 1 CFG.vrplay.hold(nil) end
+        X.over, X.out_since, X.last = nil, nil, nil
+        return
+    end
+    X.run("left hand", X.left, now, h, gl, el)
+    if X.set.holsters and not X.other_mod(now) then X.run("holsters", X.holsters, now, gr, er) end
+    if X.set.touch then X.run("touch", X.touch, now, h, gl, gr) end
+end
+function X.stop() -- the headset is off
+    X.hold, X.press, X.was_l, X.was_r, X.last = nil, nil, false, false, nil
+    if CFG.vrplay then pcall(CFG.vrplay.hold, nil) end
+    for _, t in pairs(T.list) do t.want = nil end
+    X.job(function() X.run("tag", T.work) end)
+end
+function X.report()
+    local tags = {}
+    for k, t in pairs(T.list) do tags[k] = t.bad or t.text_el and (t.shown and "shown: " .. tostring(t.said) or "made, hidden") or "its file is loading" end
+    return { about = "13.189: co-op with the hands (name tag, high five, pointing, passing, holsters, reloading by hand)", settings = X.set, vr_reloaded = X.other == true, counts = X.n, tags = tags, tag_why_not = T.why, tag_way = T.way,
+        switched_off = X.off, errors = X.err, last_error = X.last_error, gun_name = X.gun_name, left_hand_from_head = V.was_active and select(2, pcall(X.from_head, 1)) or nil, right_hand_from_head = V.was_active and select(2, pcall(X.from_head, 2)) or nil, lines = X.log }
+end
+-- the switches: REFramework's window (Insert) > Script Generated UI > RE7 Multiplayer: VR
+if re.on_draw_ui then re.on_draw_ui(function()
+    if not imgui.tree_node("RE7 Multiplayer: VR") then return end
+    local any = false
+    for _, l in ipairs(X.LABELS) do
+        local c, v = imgui.checkbox(l[2], X.set[l[1]])
+        if c then X.set[l[1]], any = v, true end
+        if X.off[l[1]] then imgui.text("   off after errors: " .. X.off[l[1]]) end
+    end
+    local c, v = imgui.slider_float("Size of the floating name", X.set.tag_size, 0.01, 1.0)
+    if c then X.set.tag_size, any = v, true end
+    c, v = imgui.slider_float("Height of the floating name over their eyes (m)", X.set.tag_up, 0.1, 1.0)
+    if c then X.set.tag_up, any = v, true end
+    if X.other then imgui.text("VR Reloaded is running: holsters and reloading are its own") end
+    if any then pcall(json.dump_file, X.FILE, X.set) end
+    imgui.tree_pop()
+end) end
+
 -- ---------------------------------------------------------------- every frame
 function V.frame()
     if not V.on then return end
@@ -1140,6 +1630,7 @@ function V.frame()
         if not act then
             V.hands, V.hc_addr, V.m.win = nil, nil, nil
             V.stop_hands("the headset is off or the controllers sleep")
+            pcall(V.x.stop)
         end
     end
     if not act then return end
@@ -1152,6 +1643,7 @@ function V.frame()
     -- (13.55) the other moments the hands may be read at (V.m): asked for the first time a headset is on, for the same reason as the hook
     if not V.moments_on then
         V.moments_on = true
+        pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
         for _, nm in ipairs(V.m.ORDER) do
             if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end
         end
@@ -1163,6 +1655,7 @@ function V.frame()
     V.swing_tick(now)
     V.revive_tick(now)
     V.call_tick(now)
+    V.x.tick(now) -- (13.189)
     V.find_tick(now)
     V.notice_tick(now)
     V.send_hands(now)
@@ -1218,6 +1711,7 @@ function V.report()
         their_hands_age_s = V.their and math.floor((now - V.their.at) * 10) / 10 or nil,
         words = { about = "13.60: the mod's messages as subtitles of the game (nothing the mod draws itself is seen in a headset)", on = V.s.on, showing = V.s.cur and V.s.cur.text or nil, waiting = #V.s.q, still_to_take_down = #V.s.left,
             counts = V.s.n, last_error = V.s.last_error },
+        play = select(2, pcall(V.x.report)), -- 13.189
         controllers_still = V.asleep == true, menu_inputs = V.call.inputs, buttons_kept_from_the_game = V.pad_hook,
         errors = V.errors, last_error = V.last_error, counts = V.n, lines = V.lines,
         settings = { grip_s = V.GRIP_S, hands_s = V.HANDS_S, over_m = V.OVER_M, hands_m = V.HANDS_M, swing_gap_s = V.SWING_GAP_S, go_s = V.call.GO_S },
