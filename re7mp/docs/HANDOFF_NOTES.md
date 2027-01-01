@@ -1,7 +1,7 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 1 Jan 2027, Claude K: 13.189, VR co-op with the hands (praydog's VR, our own add-on). NOT released, NOT RUN IN A GAME OR WITH A HEADSET
-The owner: no permission from VR Reloaded's author, so our own on top of praydog's VR; any headset, and two VR players. Test sheet: top of `VR_TEST.md`. On branch `claude/funny-darwin-mgrf8q`, not on `alpha`.
+## 1 Jan 2027, Claude K: 13.189, VR co-op with the hands (praydog's VR, our own add-on). = v0.13 alpha 116 (the owner said to release it, to test it). NOT RUN IN A GAME OR WITH A HEADSET
+The owner: no permission from VR Reloaded's author, so our own on top of praydog's VR; any headset, and two VR players. Test sheet: top of `VR_TEST.md`. The launcher puts it in with the VR support box, as before; its message names the gestures.
 - **Changed:** `addons/vr.lua` (`V.x`): name and health in the world, high five / fist bump, pointing, passing an item, holsters, reloading by hand; a switch for each. `re7mp.lua`: `CFG.vrplay` (kind 106, both sides: what is in the left hand, touches, points), because a flat partner has no `vr.lua`; `give.item`; crumbs `vrtag`, `vrprop`.
 - **READ in VR.cpp (REFramework master, maybe not the installed revision):** `on_pre_gui_draw_element` moves only GUIs whose ViewType is Screen. So a GUI of our own set to World should stand in the world in the headset. That is the guess the name tag rests on.
 - **Name tag:** the file of the game's subtitle panel; which line, and its parents' play states, are read from the real panel while a subtitle of ours is up (`X.tag.study`). Size is a guess (slider).
