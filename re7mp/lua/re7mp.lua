@@ -65279,6 +65279,7 @@ function CFG.ask.keys() -- yes, no on the keyboard and mouse
         if not CFG.leave.keys_ok() then return false, false end -- (splitscreen: only the player with the keyboard)
         if reframework:is_drawing_ui() then return false, false end
         local h = sdk.get_managed_singleton("app.HIDManager")
+        if not h then return false, false end -- (not there yet at the title)
         if not A.CONFIRM then
             local t = sdk.find_type_definition("app.Command.HIDCommandType")
             A.CANCEL = t:get_field("Cancel"):get_data(nil)
@@ -65309,7 +65310,8 @@ function CFG.ask.words(yes_only) -- "hold F = yes   hold right click = no", or A
     local A = CFG.ask
     local yes, no = "A", "B"
     pcall(function()
-        if CFG.padkeys.keyboard() and CFG.leave.keys_ok() then
+        local C = CFG.localcoop
+        if (CFG.padkeys.keyboard() or C and C.on and C.keyboard == true) and CFG.leave.keys_ok() then
             A.keys() -- (the two commands are looked up in there)
             yes, no = A.key_name(A.CONFIRM) or "Y", A.key_name(A.CANCEL) or "N"
         end
