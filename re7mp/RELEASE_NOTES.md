@@ -2,6 +2,25 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 119
+
+**End of Zoe fixes, and better bug reports.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 119.
+
+**None of this has been tried in a real game yet.** Please play End of Zoe from the start and send a report from **both** players.
+
+**End of Zoe**
+- **After curing Zoe** both players should get the results screen; one was left on a black screen.
+- **The swamp man** can no longer hurt or grab you once his death scene begins.
+- **Wooden boards** broken by one player should no longer block the other.
+- **Joe's hands** no longer disappear, and his gauntlets only show while they are in use.
+- **The opening and carrying Zoe to the boat:** each player's own game now starts these scenes. If your friend goes first at the boat, you may have to carry Zoe there too. This is our best guess at the black screen and the stuck scene.
+- **F4** warns you when there is no floor at your friend's place in your game. Press it again to go anyway.
+- Not fixed yet: your friend's arms can stay in the pose of carrying Zoe.
+
+**Bug reports**
+- The debug files of your last two sessions are kept and sent along, and much more of a long log is included.
+- Your friend's files are zipped before they are sent, so they arrive much faster, and the report itself is smaller.
+
 ## v0.13 alpha 118
 
 **VR by hand.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 118.
