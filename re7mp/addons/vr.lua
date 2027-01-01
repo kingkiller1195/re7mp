@@ -1506,11 +1506,37 @@ function X.heal(now, h, H)
     if X.push("RTrigTop", now) then X.n.healed = (X.n.healed or 0) + 1 X.note("heal: " .. it.label .. " over the arm, the heal button pressed") end
     return true
 end
+-- (13.201, 1 Jan) THE WRAP REFRAMEWORK REALLY CALLS. PROVEN in the simulator: re8vr is an object of its own (userdata); a function of the same name put into the table RE8VR is never looked at ("arm_calls" stayed 0), so since
+-- 13.193 and 13.195 neither the heal nor the hands at walls did anything, and both said "wrapped". What the object is asked for goes through its metatable's __index: asked there first for the two names, everything else as
+-- before. True only when the object then gives ours.
+function X.wrap(name, make)
+    local ok, yes = pcall(function()
+        local mt, his = getmetatable(re8vr), re8vr[name]
+        if type(mt) ~= "table" or not mt.__index or not his then return false end
+        if not X.wraps then
+            local W, before = {}, mt.__index
+            mt.__index = function(t, k)
+                local w = W[k]
+                if w ~= nil then return w end
+                if type(before) == "function" then return before(t, k) end
+                return before[k]
+            end
+            X.wraps = W
+        end
+        local ours = make(his)
+        X.wraps[name] = ours
+        if re8vr[name] == ours then return true end
+        X.wraps[name] = nil
+        return false
+    end)
+    return ok and yes == true
+end
 function X.own_heal()
-    local T = rawget(_G, "RE8VR")
-    local his = T and T.update_player_gestures
-    if not his then X.heal_wrap = "REFramework's gesture call was not found: its heal over the shoulder is still there" return end
-    T.update_player_gestures = function(self, ...)
+    local T = X.wrap("update_player_gestures", function(his) return function(self, ...) return X.gestures(his, self, ...) end end)
+    if not T then X.heal_wrap = "REFramework's gesture call was not found: its heal over the shoulder is still there" return end
+    X.heal_wrap = "wrapped"
+end
+function X.gestures(his, self, ...)
         local inv, hid = nil, false
         X.n.his_gestures = (X.n.his_gestures or 0) + 1 -- (0 in a report = the wrap is not what REFramework calls)
         if X.set.heal and V.on and V.was_active and not X.other then
@@ -1519,8 +1545,6 @@ function X.own_heal()
         local ok, err = pcall(his, self, ...)
         if hid then pcall(function() self.inventory = inv end) end
         if not ok then error(err, 0) end
-    end
-    X.heal_wrap = "wrapped"
 end
 
 -- ---- (13.193) USING THINGS BY HAND. The game says itself what can be used now: app.InteractObjectBase.isDispTargetKeyHelp answers yes for the one whose button help is shown. When my hand is AT that thing the
@@ -1757,15 +1781,14 @@ function X.arms() -- right after REFramework set them
     if look then head:call("set_Rotation", Quaternion.new(look.w, look.x, look.y, look.z)) end -- (as his own code does)
 end
 function X.own_arms()
-    local T = rawget(_G, "RE8VR")
-    local his = T and T.update_hand_ik
-    if not his then X.arms_why = "REFramework's arm call was not found: the hands go through walls" return end
-    T.update_hand_ik = function(self, ...)
-        his(self, ...)
-        X.n.arm_calls = (X.n.arm_calls or 0) + 1 -- (0 in a report = the wrap is not what REFramework calls)
-        X.run("walls", X.arms)
-    end
-    X.arms_why = "wrapped"
+    local ok = X.wrap("update_hand_ik", function(his)
+        return function(self, ...)
+            his(self, ...)
+            X.n.arm_calls = (X.n.arm_calls or 0) + 1 -- (0 in a report = the wrap is not what REFramework calls)
+            X.run("walls", X.arms)
+        end
+    end)
+    X.arms_why = ok and "wrapped" or "REFramework's arm call was not found: the hands go through walls"
 end
 -- A BUTTON GIVES WAY. Its moving piece: a joint of the thing (or of what it hangs under) with button / btn / push in its name, else the one joint besides the root. None: the hand stops, nothing moves, and the report names the
 -- joints. It follows the hand in, SINK_M at most, and comes back with it. Written just before the picture; what the game's own animation does to it meanwhile is kept as the place it starts from.

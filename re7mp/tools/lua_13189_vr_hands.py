@@ -228,7 +228,7 @@ a.execute("CFG.busy.busy = true step(0.2) CFG.busy.busy = false step(1)")
 for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.light_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 # (13.193) used by hand, healing, feeling
 HANDS = """
-RE8VR = { update_player_gestures = function(self) SAW = self.inventory end } re8vr.inventory = "bag"
+HIS = { update_player_gestures = function(self) SAW = self.inventory end } RE8VR = {} setmetatable(re8vr, { __index = function(_, k) return HIS[k] end }) --[[ as measured in the game on 1 Jan: what is put into the table RE8VR is never looked at ]] re8vr.inventory = "bag"
 function thing(tn, x, y, z) local o = obj({ get_GameObject = function() return obj({ get_Name = function() return "thing" end, get_Transform = function() return obj({ get_Position = function() return { x = x, y = y, z = z } end }) end }) end })
   o.get_type_definition = function() return { get_full_name = function() return tn end } end return o end
 function shown(o) HELP[1]({ 0, o }) HELP[2]({ get_address = function() return 1 end }) end
@@ -251,8 +251,8 @@ b = hands(); b.execute("re8vr.weapon = WEAP BAGLIST[#BAGLIST + 1] = { id = 'Reme
 ok(b.eval("not CHEST1 and FELT == 1"), "my last bottle is not at the chest; a tick behind the head")
 ok(b.eval("CFG.vrplay.mine == 'medicine' and CFG.vr.x.hold.list[1].mine == true"), "left hand behind the head + grip: my last bottle, for me only")
 b.execute("at(LH, 0.1, 1.22, -0.35) step(0.3)"); ok(b.eval("pad(0) == 0"), "just begun to pour: not yet"); b.execute("step(0.26)"); ok(b.eval("pad(0) == 256 and CFG.vr.x.hold == nil and CFG.vrplay.mine == nil"), "poured over the right arm: the game's heal button")
-b.execute("RE8VR.update_player_gestures(re8vr)"); ok(b.eval("SAW == nil and re8vr.inventory == 'bag'"), "REFramework's gesture over the shoulder finds no bottle, and its inventory is given back")
-b.execute("CFG.vr.x.set.heal = false RE8VR.update_player_gestures(re8vr)"); ok(b.eval("SAW == 'bag'"), "mine switched off: its own works as before")
+b.execute("re8vr:update_player_gestures()"); ok(b.eval("SAW == nil and re8vr.inventory == 'bag'"), "REFramework's gesture over the shoulder finds no bottle, and its inventory is given back")
+b.execute("CFG.vr.x.set.heal = false re8vr:update_player_gestures()"); ok(b.eval("SAW == 'bag'"), "mine switched off: its own works as before")
 b.execute("GL = false pstat.hp, pstat.max = 900, 1000 step(0.5) N = BUZZ pstat.hp = 700 step(0.1)"); ok(b.eval("BUZZ == N + 2"), "a blow is felt in both hands"); b.execute("N = BUZZ state.gun_shot_n = 1 step(0.1)"); ok(b.eval("BUZZ == N + 1"), "a shot in the hand with the gun")
 b.execute("pstat.hp = 200 step(0.1) N = BUZZ step(2.3)"); ok(b.eval("BUZZ - N >= 6 and BUZZ - N <= 12"), "low health: a heartbeat")
 d = hands(); d.execute("""FLAG, OR = false, { x = 0, y = HEAD.y, z = 0 } vrmod.get_standing_origin = function() return { x = OR.x, y = OR.y, z = OR.z } end vrmod.set_standing_origin = function(_, o) OR = o end
@@ -276,10 +276,10 @@ for m, n in pairs({ l = "left", r = "right" }) do local g = GOAL[m]
   re8vr[n .. "_hand_ik"] = obj({ calc = function() HND[m].p, HND[m].q = g.p, VH.mul(g.q, OFFQ) end }) end
 re8vr.set_hand_joints_to_tpose = function() end
 CTRL = { l = P.about_z(0.3), r = P.about_z(-0.3) }
-RE8VR.update_hand_ik = function(self) for m, h in pairs({ l = LH, r = RH }) do GOAL[m].p, GOAL[m].q = { x = h.x, y = h.y, z = h.z }, CTRL[m] end
+HIS.update_hand_ik = function(self) for m, h in pairs({ l = LH, r = RH }) do GOAL[m].p, GOAL[m].q = { x = h.x, y = h.y, z = h.z }, CTRL[m] end
   self.last_left_hand_position, self.last_right_hand_position = { x = LH.x, y = LH.y, z = LH.z }, { x = RH.x, y = RH.y, z = RH.z } self.left_hand_ik:call("calc") self.right_hand_ik:call("calc") end
 CFG.vr.x.own_arms()
-function run(s) for _ = 1, math.floor(s / 0.02 + 0.5) do RE8VR.update_hand_ik(re8vr) RE8VR.update_hand_ik(re8vr) step(0.02) end RE8VR.update_hand_ik(re8vr) end
+function run(s) for _ = 1, math.floor(s / 0.02 + 0.5) do re8vr:update_hand_ik() re8vr:update_hand_ik() step(0.02) end re8vr:update_hand_ik() end
 function palm(m) local a, i, l = knuckle(m, "Hand"), knuckle(m, "IndexF1"), knuckle(m, "PinkyF1") local M = knuckle(m, "MiddleF1")
   local f, o = { x = M.x - a.x, y = M.y - a.y, z = M.z - a.z }, { x = i.x - l.x, y = i.y - l.y, z = i.z - l.z }
   local c = P.unit({ x = f.y * o.z - f.z * o.y, y = f.z * o.x - f.x * o.z, z = f.x * o.y - f.y * o.x }) local s = m == "l" and -1 or 1
