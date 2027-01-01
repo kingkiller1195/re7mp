@@ -31,11 +31,44 @@ std::vector<uint32_t> cassette_pixels(const CassetteLook& f, int w, int h) {  //
     }
     return px;
 }
+// (the owner: "small bit sharper") Painted twice as big, made smaller, and its edges lifted a little: letters and screws stay clear at 200 pixels.
+std::vector<uint32_t> crisp_pixels(const CassetteLook& f, int w, int h) {
+    constexpr int kBig = 2;
+    constexpr double kLift = 0.55;
+    const auto big = cassette_pixels(f, w * kBig, h * kBig);
+    if (big.empty()) return cassette_pixels(f, w, h);
+    std::vector<double> c[4];  // blue, green, red times see-through, see-through
+    for (auto& v : c) v.assign(static_cast<size_t>(w) * h, 0);
+    for (int y = 0; y < h * kBig; ++y) for (int x = 0; x < w * kBig; ++x) {
+        const uint32_t q = big[static_cast<size_t>(y) * w * kBig + x];
+        const size_t to = static_cast<size_t>(y / kBig) * w + x / kBig;
+        const double a = (q >> 24) / 255.0;
+        for (int k = 0; k < 3; ++k) c[k][to] += ((q >> (8 * k)) & 255u) * a / (kBig * kBig);
+        c[3][to] += a / (kBig * kBig);
+    }
+    std::vector<uint32_t> out(static_cast<size_t>(w) * h, 0);
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+        const size_t at = static_cast<size_t>(y) * w + x;
+        const double a = c[3][at];
+        if (a < 0.03) continue;
+        uint32_t o = static_cast<uint32_t>(std::lround(a * 255)) << 24;
+        for (int k = 0; k < 3; ++k) {
+            double v = c[k][at] / a;
+            if (a > 0.99 && x > 0 && y > 0 && x + 1 < w && y + 1 < h) {
+                const size_t up = at - w, down = at + w;
+                if (c[3][up] > 0.99 && c[3][down] > 0.99 && c[3][at - 1] > 0.99 && c[3][at + 1] > 0.99) v += kLift * (v - (c[k][up] + c[k][down] + c[k][at - 1] + c[k][at + 1]) / 4);
+            }
+            o |= static_cast<uint32_t>(std::clamp(std::lround(v), 0L, 255L)) << (8 * k);
+        }
+        out[at] = o;
+    }
+    return out;
+}
 std::string title_tapes_text(const std::vector<CassetteLook>& looks, const std::string& id) {
     const int w = title_tape_width(GetSystemMetrics(SM_CYSCREEN)), h = tape_high(w - 4) + 4;
     std::string s = "{\"id\":\"" + id + "\",\"tapes\":[";
     for (size_t i = 0; i < looks.size(); ++i) {
-        const auto px = cassette_pixels(looks[i], w, h);
+        const auto px = crisp_pixels(looks[i], w, h);
         const PackedPicture p = px.empty() ? PackedPicture{} : pack_picture(px, w, h, kTitleRects / static_cast<int>(std::max<size_t>(2, looks.size())));
         s += std::string(i ? "," : "") + "{\"w\":" + std::to_string(p.w) + ",\"h\":" + std::to_string(p.h) + ",\"n\":" + std::to_string(p.rects) + ",\"d\":\"" + p.data + "\"}";
     }

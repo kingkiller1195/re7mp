@@ -1904,7 +1904,7 @@ function J.target(now) -- the chapter of the main story the host is playing, or 
 end
 function J.place(ch) return ({ [2] = "the beginning", [4] = "the guest house", [13] = "Mia's tape", [5] = "the main house", [14] = "the ship, on tape", [6] = "the ship and the mine" })[ch] or "the story" end
 function J.begin(now, mine)
-    J.st, J.since, J.jumps, J.stood = "start", now, 0, nil
+    J.st, J.since, J.jumps, J.stood, J.jumped = "start", now, 0, nil, nil
     J.diff = J.host_diff or mine or lobby.difficulty
     J.n.begun = J.n.begun + 1
     J.note(string.format("the host is in %s: a new game on %s starts here and goes there", tostring(CFG.chap.name(J.target(now))), DIFFICULTY[J.diff] or "?"))
@@ -1947,6 +1947,18 @@ function J.tell_numbers()
         end
     end
     if some ~= "" then J.send("f|" .. some) end
+    J.send("e|" .. J.flags_on())
+end
+function J.flags_on()
+    local FG, n = CFG.sflags, 0
+    for _, nm in ipairs(FG.order) do local e = FG.vars[nm] if e and e.val == true and not e.bad and FG.allowed_name(nm) and FG.allowed_set(e.set) then n = n + 1 end end
+    return n
+end
+function J.whole() -- is the host's list here to its end? (SEEN: 4 of 71 flags were taken, the rest was still on its way)
+    if not J.expect then return false end
+    local n = 0
+    for _ in pairs(J.flags or {}) do n = n + 1 end
+    return n >= J.expect
 end
 function J.write_flags()
     local FG, n, missing = CFG.sflags, 0, 0
@@ -1964,14 +1976,35 @@ function J.write_numbers()
     J.counters(function(name, v) local to = J.numbers and J.numbers[name] if to then v:call("set_S32", to) n = n + 1 end end)
     return n
 end
+-- A SAVE THAT IS CHAPTERS BEHIND. SEEN in two copies: a Continue into the opening waited for its film before the load check could jump, and the chapter then began with the dinner. The same way as without a save: the host's
+-- counters and flags first, then the chapter, at once. Only right after a load of mine, and only as often as the load check may (CFG.chap.looping).
+function J.behind(now)
+    local B, ch = CFG.busy, J.target(now)
+    if not ch or not CFG.loadcheck.on or not CFG.loadcheck.chapters or not B or B.busy or not B.ended_at or now - B.ended_at > 60 or B.ended_at == J.seen_load then return end
+    local rm = CFG.chap.rank(CFG.story.my_chapter())
+    if not rm or not J.latejoin_player_ready() or not J.numbers or not J.whole() or now - B.ended_at < 3 then return end
+    J.seen_load = B.ended_at
+    if rm >= CFG.chap.rank(ch) or CFG.chap.looping(ch, now) then return end
+    CFG.chap.auto_jumps[#CFG.chap.auto_jumps + 1] = { chapter = ch, at = now }
+    J.st, J.since, J.jumps, J.stood, J.jumped = "loading", now, 0, nil, nil
+    J.n.behind = (J.n.behind or 0) + 1
+    J.note(string.format("my save is in %s, the host in %s: going there", tostring(CFG.chap.name(CFG.story.my_chapter())), tostring(CFG.chap.name(ch))))
+    set_message("Your save is further back: going to " .. (state.remote_name or CFG.DEFAULT_NAME) .. ".", 15)
+end
+function J.latejoin_player_ready() return CFG.latejoin.player ~= nil and CFG.latejoin.player() ~= nil end
 function J.step(now)
-    if state.role == "host" and now - J.told_at >= J.TELL_S and CFG.peer_here(now) then
+    local B = CFG.busy
+    if state.role == "host" and now - J.told_at >= J.TELL_S and CFG.peer_here(now) and not (B and (B.busy or B.ended_at and now - B.ended_at < 8)) then
         J.told_at = now
         local d = not CFG.hostdiff.at_menu(now) and RE7.current_difficulty() or nil
         if d then J.send("d|" .. d) end
-        if d and (CFG.mp.lobby4() or CFG.chap.their_now(now) == 3) then J.tell_numbers() end -- (somebody may be at the title; for players 3 and 4 that is not known here)
+        local theirs = CFG.chap.their_now(now)
+        local rt, rm = theirs and CFG.chap.rank(theirs), CFG.chap.rank(CFG.story.my_chapter())
+        if d and (CFG.mp.lobby4() or theirs == 3 or rt and rm and rt < rm) then J.tell_numbers() end -- (somebody may be at the title; for players 3 and 4 that is not known here)
     end
+    if not CFG.peer_here(now) then J.flags, J.numbers, J.expect = nil, nil, nil end -- (another game may come after this one)
     if not J.st then
+        J.behind(now)
         if lobby.phase == "idle" and CFG.hostdiff.at_menu(now) then
             local ch = J.target(now)
             if ch then
@@ -2005,7 +2038,7 @@ function J.step(now)
         return
     end
     if J.jumped and now - J.jumped < J.JUMP_AGAIN_S then return end
-    if J.flags and #CFG.sflags.order == 0 and now - J.stood < 15 then return end -- (the flags of this game are not read yet)
+    if (#CFG.sflags.order == 0 or not J.whole()) and now - J.since < 40 then return end -- (the flags of this game are not read yet, or the host's list is still coming)
     if J.jumps >= J.JUMPS then J.stop("the jump to " .. tostring(CFG.chap.name(ch)) .. " did not come about") return end
     J.jumps, J.jumped, J.stood = J.jumps + 1, now, nil
     J.n.jumped = J.n.jumped + 1
@@ -2023,9 +2056,12 @@ function J.update(now)
     if not ok then J.n.errors, J.last_error = J.n.errors + 1, tostring(e):sub(1, 160) end
 end
 function J.hear(p)
+    if p == "c" then CFG.couch.hear(os.clock()) return end
     if state.role ~= "join" then return end
     local d = tonumber(tostring(p):match("^d|([0-2])$"))
     if d then J.host_diff = math.tointeger(d) return end
+    local all = tonumber(tostring(p):match("^e|(%d+)$"))
+    if all then J.expect = all return end
     for name in (tostring(p):match("^f|(.+)$") or ""):gmatch("[%w_]+") do J.flags = J.flags or {} J.flags[name] = true end
     for name, v in (tostring(p):match("^n|(.+)$") or ""):gmatch("([%w_]+)=(%d+)") do
         J.numbers = J.numbers or {}
@@ -3782,6 +3818,74 @@ function CFG.hostdiff.send(p) net_send(CFG.hostdiff.KIND, p) end
 net_on(CFG.hostdiff.KIND, function(p) CFG.hostdiff.their, CFG.hostdiff.their_at = p, os.clock() end)
 function CFG.latejoin.send(p) net_send(CFG.latejoin.MSG, p) end -- (13.185)
 net_on(CFG.latejoin.MSG, function(p) pcall(CFG.latejoin.hear, p) end)
+-- (13.185, the owner: "make local co op a bit more native") ONE CONTINUE FOR THE WHOLE COUCH. In splitscreen each copy sat at its own title and each player had to press Continue. Now player 1's Continue (or a save they
+-- load) is everybody's: the other copies press "start", choose their own Continue and say Yes in its box, as app.TitleSubMenu does it (steps ContinueBefore, Continue; the box: CutinHandle2Choice, 0 = Yes). Each has saves
+-- of its own, made at the same moments (CFG.saveboth); the load check brings them together. A copy that is still at the title GIVE_S later, with player 1 in the story, joins without a save (CFG.latejoin).
+CFG.couch = { on = true, AGAIN_S = 1.5, GIVE_S = 45, n = { told = 0, pressed = 0, continued = 0, joined = 0, errors = 0 } }
+do
+local K = CFG.couch
+function K.menu() -- the title's list: the component and the name of its step
+    if not K.steps then
+        K.steps = {}
+        for _, f in ipairs(sdk.find_type_definition("app.TitleSubMenu.Step"):get_fields()) do if f:is_static() then K.steps[f:get_data(nil)] = f:get_name() end end
+    end
+    for _, c in ipairs(CFG.mold.items(K.scene():call("findComponents(System.Type)", sdk.typeof("app.TitleSubMenu"))) or {}) do
+        local name = K.steps[tonumber(c:get_field("_Step"):call("getStep"))]
+        if name then return c, name end
+    end
+end
+function K.step(now)
+    local L = CFG.localcoop
+    if not L.on or not CFG.peer_here(now) then K.want = nil return end
+    if now - (K.at or -100) < 0.5 then return end
+    K.at = now
+    local title = CFG.hostdiff.at_menu(now) and not (CFG.busy and CFG.busy.busy)
+    if L.player == 1 then
+        if title then
+            local _, name = K.menu()
+            K.last = name or K.last
+            K.told = nil
+        elseif K.last and (K.last:find("Continue") or K.last:find("Load")) and not K.told and CFG.story.my_chapter() ~= 3 and CFG.chap.rank(CFG.story.my_chapter()) and lobby.phase == "idle" then
+            K.told, K.last, K.n.told = true, nil, K.n.told + 1
+            CFG.latejoin.send("c")
+        end
+        return
+    end
+    if not K.want then return end
+    if not title then if CFG.chap.rank(CFG.story.my_chapter()) then K.want = nil K.n.continued = K.n.continued + 1 end return end
+    if CFG.latejoin.st then K.want = nil return end
+    lobby.message, lobby.message_until = "Player 1 is going on: your game comes along.", now + 1
+    if now - K.want > K.GIVE_S then
+        K.want = nil
+        if CFG.latejoin.target(now) then K.n.joined = K.n.joined + 1 CFG.latejoin.begin(now) end
+        return
+    end
+    if now < (K.next or 0) then return end
+    K.next = now + K.AGAIN_S
+    local c, name = K.menu()
+    if not c or not name then -- "press any button"
+        if not K.hooked then
+            K.hooked = true
+            local m = sdk.find_type_definition("app.HIDManager"):get_method("checkPressAnyButton")
+            if m then sdk.hook(m, function() end, function(ret) if K.any then K.any = nil return sdk.to_ptr(1) end return ret end) end
+        end
+        K.any, K.n.pressed = true, K.n.pressed + 1
+    elseif name == "Main" then
+        if K.asked then K.want = now - K.GIVE_S - 1 return end -- (it came back: there is nothing to continue)
+        for k, v in pairs(K.steps) do if v == "ContinueBefore" then c:get_field("_Step"):call("changeStepNextUpdate", k) K.asked = true end end
+    elseif name == "Continue" then
+        local h = c:get_field("_cutinHandle")
+        if h ~= nil then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() h:call("set_Result", 0) h:call("get_MenuHandle"):call("requestClose") end) end end
+    end
+end
+function K.hear(now) if K.on and CFG.localcoop.on and CFG.localcoop.player ~= 1 and CFG.hostdiff.at_menu(now) then K.want, K.asked, K.next = now, nil, 0 end end
+function K.update(now)
+    if not K.on then return end
+    local ok, e = pcall(K.step, now)
+    if not ok then K.n.errors, K.last_error = K.n.errors + 1, tostring(e):sub(1, 160) if K.n.errors > 20 then K.on = false end end
+end
+function K.report() return { about = "13.185: splitscreen: player 1's Continue is everybody's", on = K.on, counts = K.n, last_error = K.last_error } end
+end -- do
 function CFG.peer_here(now) return now - state.remote_changed_at <= CFG.STALE_AFTER end
 
 -- (13.30) 4-PLAYER LOBBY STEP 4a: HOW EACH MESSAGE KIND TRAVELS WHEN PLAYERS 3 AND 4 ARE IN (re7mp.exe reads this list with the messages; in a two-player game
@@ -4340,6 +4444,7 @@ local function scene_object()
     return sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"),
         sdk.find_type_definition("via.SceneManager"), "get_CurrentScene")
 end
+CFG.couch.scene = scene_object -- (13.185)
 
 -- Walks every GameObject in the current scene. visit(go, path) may return true to stop early.
 local function each_gameobject(visit, max_nodes)
@@ -29897,7 +30002,7 @@ end
 function CFG.dw.panel()
     local D, C = CFG.dw, CFG.dw.cam
     imgui.text("A lethal hit leaves you at 1 health and spectating with a free camera: W A S D move, Space up, Ctrl down, Shift faster, G go to them.")
-    imgui.text("You are back, next to them, when THEY save at a tape recorder. A Herb, Chem Fluid or F8 does not bring a dead player back.")
+    imgui.text("You are back, next to them, when THEY save at a tape recorder. A Herb, Chem Fluid or a hand does not bring a dead player back.")
     imgui.text("If you both die, or one of you is executed, the game ends as usual. Both players should use this mode. With Ethan's friend it works like Downed and revive.")
     imgui.text("EXPERIMENTAL: none of this has been played in the real game yet.")
     imgui.text("re7mp.exe has these choices too (\"When a player dies\"): " .. tostring(D.exe_says or "it has not written them yet"))
@@ -30064,7 +30169,7 @@ net_on(H.PH_MSG, function(payload)
     if kind == "heal" or kind == "use" then state.remote_heal_until = now + 2.4 end
     if kind == "down" then
         r.downed = true
-        chat_add("Health", string.format("%s is down! Get within %.0f m and use a Herb or Chem Fluid on them, or hold F8 next to them for %.0f s (no item needed).",
+        chat_add("Health", string.format("%s is down! Get within %.0f m and use a Herb or Chem Fluid on them, or hold " .. CFG.padkeys.word("F", "A") .. " next to them for %.0f s (no item needed).",
             who, pstat.revive_radius, pstat.revive_hold))
         H.note(who .. " is down")
     elseif kind == "bleed" then
@@ -30225,7 +30330,7 @@ function CFG.mp.announce(prev, list)
             if e.dead and not (was and was.dead) then
                 chat_add("Death", string.format(CFG.dw.by_round() and "%s died and is spectating. They come back when this round is over." or "%s died and is spectating. Save at a tape recorder to bring them back, or Retry (everyone restarts).", tostring(e.name)))
             elseif e.down and not e.dead and not (was and was.down) then
-                chat_add("Health", string.format("%s is down! Get within %.0f m and use a Herb or Chem Fluid on them, or hold F8 next to them for %.0f s.", tostring(e.name), pstat.revive_radius, pstat.revive_hold))
+                chat_add("Health", string.format("%s is down! Get within %.0f m and use a Herb or Chem Fluid on them, or hold " .. CFG.padkeys.word("F", "A") .. " next to them for %.0f s.", tostring(e.name), pstat.revive_radius, pstat.revive_hold))
             elseif was and (was.down or was.dead) and not e.down and not e.dead then
                 chat_add("Health", tostring(e.name) .. " is back up.")
             end
@@ -30306,7 +30411,7 @@ function pstat.bleed_tick(now)
         local left = math.max(0, r.bleed_left - (now - r.bleed_at))
         if pstat.over(now) then -- (13.102) nothing over the death screen
         elseif pstat.downed then pcall(draw.text, string.format("%s is down too and bleeds out in %.0f s", who, left), 24, 238, 0xFF3030FF) -- (13.102, SEEN: it stood on my own countdown)
-        else pcall(draw.text, string.format("%s bleeds out in %.0f s: get to them and hold F8", who, left), 24, 190, 0xFF3030FF) end
+        else pcall(draw.text, string.format("%s bleeds out in %.0f s: get to them and hold " .. CFG.padkeys.word("F", "A"), who, left), 24, 190, 0xFF3030FF) end
     end
     if not (B.on and pstat.downed and death.now() == 4) or CFG.dw.dead then -- (13.16: or bled out already, and spectating)
         if B.left ~= nil then
@@ -30390,7 +30495,7 @@ function pstat.update(now)
 
     local okk, down = pcall(function() return reframework:is_key_down(pstat.hotkey) end)
     down = okk and down == true
-    if down and not pstat.key_was_down then pstat.revive_other() end
+    if down and not pstat.key_was_down and now - (CFG.padkeys.at or -100) > 0.5 then pstat.revive_other() end -- (13.185: normally it is held, like A on a controller: CFG.padkeys; this is for VR)
     pstat.key_was_down = down
     pstat.revive_tick(now)
     pcall(pstat.zero_tick, now) -- (14.01)
@@ -30490,7 +30595,7 @@ function pstat.draw(now)
             local sz = imgui.get_display_size()
             draw.filled_rect(0, 0, sz.x, sz.y, 0x300000FF)
         end)
-        pcall(draw.text, "YOU ARE DOWN: " .. who .. " has to hold F8 next to you, or use a Herb or Chem Fluid", 24, 214, 0xFF3030FF) -- (13.999: it stood 10 below the bleeding line, the two were printed over each other; F8 was not named)
+        pcall(draw.text, "YOU ARE DOWN: " .. who .. " has to hold F or A next to you, or use a Herb or Chem Fluid", 24, 214, 0xFF3030FF) -- (13.999: it stood 10 below the bleeding line, the two were printed over each other; F8 was not named)
     end
     local FA = CFG.friend.ai
     if FA and (FA.reviving or FA.using) then pcall(draw.text, "Ethan's friend: " .. FA.status, 24, 262, 0xFF00D7FF) end -- (10.6)
@@ -30501,7 +30606,7 @@ function pstat.draw(now)
             pcall(draw.text, string.format("Reviving %s... %.1f / %.0f s  (stay within %.0f m)", who,
                 math.min(now - pstat.reviving.since, pstat.revive_hold), pstat.revive_hold, pstat.revive_radius), 24, 220, 0xFF00D7FF)
         elseif d and d <= pstat.revive_radius then
-            pcall(draw.text, string.format("[F8] revive %s (stay put %.0f s, no item needed)", who, pstat.revive_hold), 24, 220, 0xFF00D7FF)
+            if now - (CFG.padkeys.at or -100) > 0.5 then pcall(draw.text, string.format("[F8] revive %s (stay put %.0f s, no item needed)", who, pstat.revive_hold), 24, 220, 0xFF00D7FF) end -- (13.185: CFG.padkeys shows a bar for it)
         else
             pcall(draw.text, string.format("%s is down%s: get within %.0f m", who, d and string.format(" (%.0f m away)", d) or "",
                 pstat.revive_radius), 24, 220, 0xFF3030FF)
@@ -30666,6 +30771,7 @@ dbg.extra = function()
         run_record = CFG.runs.report(), -- (13.114)
         badges = CFG.badges.report(), -- (13.129)
         late_join = CFG.latejoin.report(), -- (13.185)
+        body_bones = CFG.fit.report(), couch = CFG.localcoop.on and CFG.couch.report() or nil, -- (13.185)
         autosave_of_both = CFG.saveboth.report(), title_cards = CFG.titlecards.report(), -- (13.182)
         jack_stages = CFG.stage and CFG.stage.report() or nil, -- 12.139
         jack_does = CFG.jackdo and CFG.jackdo.report() or nil, -- 12.152
@@ -30889,7 +30995,7 @@ function pstat.panel()
             H.go_down("test button")
         end
     end
-    if r and r.downed and imgui.button("Revive " .. who .. " (stay put until the countdown ends; no item needed)  [F8]") then pstat.revive_other() end
+    if r and r.downed and imgui.button("Revive " .. who .. " (stay put until the countdown ends; no item needed)") then pstat.revive_other() end
     if pstat.reviving then
         imgui.text(string.format("Reviving %s: %.1f / %.0f s", who, math.min(os.clock() - pstat.reviving.since, pstat.revive_hold), pstat.revive_hold))
         if imgui.button("Cancel the revive") then pstat.revive_cancel("you cancelled it") end
@@ -30900,7 +31006,7 @@ function pstat.panel()
     end
     local ok2, ch2, val2 = pcall(imgui.slider_float, "Revive distance (m)", pstat.revive_radius, 1, 10)
     if ok2 and ch2 and type(val2) == "number" then pstat.revive_radius = math.max(1, math.min(10, val2)) end
-    local okh, chh, valh = pcall(imgui.slider_float, "F8 revive: seconds to stay within that distance", pstat.revive_hold, 1, 10)
+    local okh, chh, valh = pcall(imgui.slider_float, "Helping up: seconds to hold F (or A)", pstat.revive_hold, 1, 10)
     if okh and chh and type(valh) == "number" then pstat.revive_hold = math.max(1, math.min(10, math.floor(valh * 2 + 0.5) / 2)) end
     local ok3, ch3, val3 = pcall(imgui.slider_float, "Health after being revived (% of maximum)", pstat.revive_pct, 5, 100)
     if ok3 and ch3 and type(val3) == "number" then pstat.revive_pct = math.max(5, math.min(100, math.floor(val3 + 0.5))) end
@@ -30921,7 +31027,7 @@ function pstat.panel()
         if okv and cv and type(vv) == "boolean" then H.LOCK.move.on = vv end
         if H.LOCK.move.error then imgui.text("    move gate: " .. H.LOCK.move.error) end
     end
-    imgui.text("Revive: the other player uses a Herb / Chem Fluid / Remedy within that distance (at once, costs the item), or stays next to you with F8 (takes the time below, costs nothing).")
+    imgui.text("Revive: the other player uses a Herb / Chem Fluid / Remedy within that distance (at once, costs the item), or holds F (A on a controller) next to you (takes the time below, costs nothing).")
     imgui.text("You stay where you fell: the game never sees you die, so it does not reload a checkpoint.")
     imgui.text("If the game still ends when you are hit to 0, send me the debug file (button 8).")
 end
@@ -33837,7 +33943,7 @@ CFG.who = {
         { key = "gunrun", label = "Gun out, running" },
         { key = "aim", label = "Aim" },
         { key = "shoot", label = "Shoot (a shot every 1.5 s)" },
-        { key = "down", label = "Down (on the ground; a heal or F8 gets it up)" },
+        { key = "down", label = "Down (on the ground; a heal or holding F gets it up)" },
     },
     bot_act = "own", bot_act_told = nil, bot_act_at = -100, bot_down_sent = false,
 }
@@ -44132,6 +44238,8 @@ function CFG.story.follow(id, px, py, pz, test, who)
     end
     do
         local mine, theirs = S.my_chapter(), S.their_scene_ch or S.their_chapter(now) -- (13.37) the chapter the message came with, before the one heard last
+        local last = S.their_chapter(now)
+        if mine and theirs == mine and last and last ~= mine then theirs = last end -- (13.185) the two differ: they are loading, and their place is still the old chapter's
         if mine and theirs and mine ~= theirs then
             S.n_guard_chapter = (S.n_guard_chapter or 0) + 1
             return skip(string.format("you are in chapter %d and %s is in chapter %d: their coordinates are in another place", mine, who, theirs))
@@ -44299,6 +44407,7 @@ end
 CFG.story.OLD_LEVEL_S, CFG.story.OLD_BEFORE_S = 1.0, 3.0
 function CFG.story.old_level(now) -- true: a restart was asked for and the level that is here is the old one
     local S, t, B = CFG.story, CFG.retry and CFG.retry.shared_at, CFG.busy
+    if CFG.latejoin.st then return true end -- (13.185) on the way to the host's chapter: nothing here is theirs yet (SEEN: a scene of the level that was loading pulled the host 44 m)
     if not t or S.forgot_for == t then return false end
     if B and B.busy and B.shut_started and B.shut_started >= t then return now - B.shut_started < S.OLD_LEVEL_S end
     return now - t < S.OLD_BEFORE_S
@@ -62630,13 +62739,13 @@ function T.read(now)
     T.list = {}
     if not ok or type(d) ~= "table" or type(d.cards) ~= "table" or math.abs(os.time() - (tonumber(d.time) or 0)) > T.OLD_S then return end
     T.n.read = T.n.read + 1
-    pcall(T.tapes_read, d.tapes, now)
     for i = 1, math.min(#d.cards, 4) do if type(d.cards[i]) == "table" then T.list[#T.list + 1] = d.cards[i] end end
+    pcall(T.tapes_read, d.tapes, now)
 end
 -- (13.185, 1 Jan, the owner: "can you add the full tape customisations", with a picture from the launcher: "this is the kind of tape that should show on the main menu") THE REAL CASSETTES. The launcher paints each
 -- player's own (finish, label, reels, stickers, medals, star, picture) and packs it into coloured rectangles, which is all that can be drawn here: re7mp_tapes.json, 13 letters a rectangle (src/title_tape.hpp).
 -- re7mp_cards.json says which one is current ("tapes"); the big file is read only when that changes. Without one (an older launcher) the plain cards stay.
-T.TAPES, T.LETTERS = "re7mp_tapes.json", {}
+T.TAPES, T.LETTERS, T.PLAIN_S = "re7mp_tapes.json", {}, 6
 for i = 1, 64 do T.LETTERS[("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"):byte(i)] = i - 1 end
 function T.unpack(p)
     local d, L, out = tostring(p.d or ""), T.LETTERS, {}
@@ -62654,7 +62763,12 @@ function T.unpack(p)
     return { w = w, h = h, r = out }
 end
 function T.tapes_read(id, now)
-    if type(id) ~= "string" or id == "" then T.pics, T.pics_id = nil, nil return end
+    -- (the owner: "why do the simplified ones keep popping up?") The last cassettes stay while the same players are there, whatever the file says for a moment; the plain cards only when none came for PLAIN_S.
+    local who = {}
+    for i, c in ipairs(T.list) do who[i] = tostring(c.name) end
+    who = table.concat(who, "|")
+    if who ~= T.who then T.who, T.who_at, T.pics, T.pics_id, T.pics_again = who, now, nil, nil, nil end
+    if type(id) ~= "string" or id == "" then return end
     if id == T.pics_id or now < (T.pics_again or 0) then return end
     T.pics_again = now + 3
     local d = json.load_file(T.TAPES)
@@ -62682,6 +62796,7 @@ function T.draw(now)
         local whole = T.pics ~= nil and #T.pics > 0 and #T.pics == #T.list
         if whole then for _, p in ipairs(T.pics) do whole = whole and p ~= false end end
         if whole then T.draw_pics() T.n.drawn, T.n.tapes = T.n.drawn + 1, (T.n.tapes or 0) + 1 return end
+        if now - (T.who_at or -100) < T.PLAIN_S then return end -- (being painted)
         local h = imgui.get_display_size().y
         local x, y = T.LEFT, h - T.BOTTOM - #T.list * (T.H + T.GAP) + T.GAP
         for _, c in ipairs(T.list) do
@@ -63965,7 +64080,7 @@ function CFG.loadcheck.want_teleport(now, behind_parts, ahead_parts, P, steps)
         L.last_tp = string.format("not moved to the other player (%.0f m away): %s", d, why)
         say("load check: " .. L.last_tp)
         if d > L.SAY_M and P.why == "my game loaded" and CFG.stuck and not (CFG.tp and CFG.tp.seated()) then
-            CFG.stuck.toast, CFG.stuck.toast_till = string.format("%s is %.0f m away: F4 takes you to them", state.remote_name or CFG.DEFAULT_NAME, d), now + 6
+            CFG.stuck.toast, CFG.stuck.toast_till = string.format("%s is %.0f m away: " .. CFG.padkeys.word("F4", "LB + LT held") .. " takes you to them", state.remote_name or CFG.DEFAULT_NAME, d), now + 6
         end
         return
     end
@@ -64014,7 +64129,7 @@ function CFG.loadcheck.tp_tick(now)
         L.n.tp_far = (L.n.tp_far or 0) + 1
         L.last_tp = string.format("the other player is %.0f m away (%.0f m up or down): not moved by itself (a far warp can land in a part of the level that is not loaded); F4 moves you if you want", dist, math.abs(ty - fy))
         say("load check: " .. L.last_tp)
-        if CFG.stuck then CFG.stuck.toast, CFG.stuck.toast_till = string.format("%s is %.0f m away: walk there, or press F4 to go to them", state.remote_name or CFG.DEFAULT_NAME, dist), now + 6 end
+        if CFG.stuck then CFG.stuck.toast, CFG.stuck.toast_till = string.format("%s is %.0f m away: walk there, or " .. CFG.padkeys.word("press F4", "hold LB + LT") .. " to go to them", state.remote_name or CFG.DEFAULT_NAME, dist), now + 6 end
         return
     end
     L.n.tp_moved = L.n.tp_moved + 1
@@ -64375,7 +64490,7 @@ CFG.ask = { HOLD_S = 0.6, q = {}, n = { yes = 0, no = 0 } }
 function CFG.ask.buttons(now)
     local A = CFG.ask
     if A.at == now then return A.a, A.b end
-    A.at, A.a, A.b = now, false, false
+    A.at, A.a, A.b, A.held = now, false, false, 0
     if CFG.vr and CFG.vr.ab then
         local ok, vr, a, b = pcall(CFG.vr.ab)
         if ok and vr then A.a, A.b = a, b return a, b end -- (REFramework puts its buttons on the pad too, others than these)
@@ -64390,6 +64505,7 @@ function CFG.ask.buttons(now)
         local d = pad and pad:get_field("Device")
         local held = d and tonumber(d:call("get_Button")) or 0
         A.a, A.b = held & A.RDOWN ~= 0, held & A.RRIGHT ~= 0
+        A.held = held -- (13.185)
     end)
     if not ok then A.last_error = tostring(err):sub(1, 120) end
     return A.a, A.b
@@ -64409,7 +64525,90 @@ function CFG.ask.take(id, now, yes_only) -- true = yes, false = no, nil = nothin
     A.n[w] = A.n[w] + 1
     return w == "yes"
 end
-function CFG.ask.report() local A = CFG.ask return { about = "13.161: questions answered with A / B", counts = A.n, last_error = A.last_error } end
+-- (13.185, the owner's list: "Controller support for consent of reviving (button prompt where you hold A near them)", "of teleporting (LB + LT)") F8 AND F4 ON A CONTROLLER. Helping up: A held beside the one who is down;
+-- letting go stops it. Going to the other player: LB and LT together for GO_S (LB blocks, LT aims; the game does nothing with both at once). Both show a bar, so nothing happens unseen. Not in VR (it has its own).
+CFG.padkeys = { on = true, KEY = 0x46, START_S = 0.2, GO_S = 1, REST_S = 5, n = { helps = 0, goes = 0, errors = 0 } }
+-- (the owner: "if they are on keyboard it should say F and if on controller it should say A") The game's own word for what was touched last, the one its button pictures go by: app.HIDManager.inputMode.
+function CFG.padkeys.keyboard()
+    local K = CFG.padkeys
+    local now = os.clock()
+    if K.kb_at and now - K.kb_at < 0.1 then return K.kb end
+    K.kb_at = now
+    local ok, name = pcall(function()
+        if not K.modes then
+            K.modes = {}
+            for _, f in ipairs(sdk.find_type_definition("app.HIDManager.InputMode"):get_fields()) do if f:is_static() then K.modes[tonumber(f:get_data(nil))] = f:get_name() end end
+        end
+        return K.modes[tonumber(sdk.get_managed_singleton("app.HIDManager"):call("get_inputMode"))]
+    end)
+    K.mode = ok and name or nil
+    K.kb = ok and name ~= nil and (name:lower():find("key") or name:lower():find("mouse")) ~= nil
+    return K.kb
+end
+function CFG.padkeys.word(key, pad) return CFG.padkeys.keyboard() and key or pad end
+function CFG.padkeys.bar(text, part, y)
+    local s = imgui.get_display_size()
+    local w = 320
+    local x = s.x / 2 - w / 2
+    draw.filled_rect(x - 10, y - 8, w + 20, 46, 0xB0101010)
+    draw.text(text, s.x / 2 - #text * 3.5, y, 0xFFFFFFFF)
+    draw.filled_rect(x, y + 22, w, 6, 0x60FFFFFF)
+    if part and part > 0 then draw.filled_rect(x, y + 22, math.floor(w * math.min(1, part)), 6, 0xFF60D060) end
+end
+function CFG.padkeys.step(now)
+    local K, A = CFG.padkeys, CFG.ask
+    if CFG.busy and CFG.busy.busy or CFG.menu and CFG.menu.open then K.a_since, K.go_since = nil, nil return end
+    K.at = now
+    local a = A.buttons(now)
+    local okf, f = pcall(function() return reframework:is_key_down(K.KEY) end) -- (the owner: "change the F8 to holding just like the controller A prompt", "no you hold F")
+    a = a or okf and f == true and CFG.leave.keys_ok()
+    local held = A.held or 0
+    if A.RDOWN and not A.LB then
+        local t = sdk.find_type_definition("via.hid.GamePadButton")
+        A.LB, A.LT = tonumber(t:get_field("LTrigTop"):get_data(nil)), tonumber(t:get_field("LTrigBottom"):get_data(nil))
+    end
+    local high = imgui.get_display_size().y
+    -- help them up
+    local rp, rv = pstat.remote, pstat.reviving
+    if not pstat.downed and (rv or rp and rp.downed or CFG.mp.lobby4()) then
+        local ok = rv ~= nil or pstat.revive_ready(now) == true
+        if ok then
+            local who = rv and (pstat.revive_who or state.remote_name) or pstat.revive_who or state.remote_name or CFG.DEFAULT_NAME
+            local need = rv and rv.hold or pstat.revive_hold
+            K.bar("Hold " .. K.word("F", "A") .. " to help " .. tostring(who) .. " up", rv and (now - rv.since) / need or 0, high * 0.72)
+        end
+        if ok and a then
+            K.a_since = K.a_since or now
+            if not rv and not K.a_used and now - K.a_since >= K.START_S then
+                K.a_used = true
+                if pstat.revive_other(nil, "held") then K.n.helps = K.n.helps + 1 end
+            end
+        else
+            K.a_since, K.a_used = nil, nil
+            if rv and rv.how == "held" and not a then pstat.revive_cancel("you let go") end
+        end
+    else K.a_since, K.a_used = nil, nil end
+    -- go to the other player
+    local both = A.LB ~= nil and held & A.LB ~= 0 and held & A.LT ~= 0
+    if both and not pstat.downed and CFG.peer_here(now) and now >= (K.rest or 0) then
+        K.go_since = K.go_since or now
+        local t = now - K.go_since
+        if t > 0.25 then K.bar("Going to " .. (state.remote_name or CFG.DEFAULT_NAME) .. ": keep LB + LT held", t / K.GO_S, high * 0.78) end
+        if t >= K.GO_S then
+            K.go_since, K.rest = nil, now + K.REST_S
+            K.n.goes = K.n.goes + 1
+            pcall(CFG.srun.f4, now, "LB + LT")
+        end
+    else K.go_since = nil end
+end
+function CFG.padkeys.update(now)
+    local K = CFG.padkeys
+    if not K.on then return end
+    if CFG.vr and CFG.vr.ab then local okv, vr = pcall(CFG.vr.ab) if okv and vr then return end end
+    local ok, e = pcall(K.step, now)
+    if not ok then K.n.errors, K.last_error = K.n.errors + 1, tostring(e):sub(1, 160) if K.n.errors > 50 then K.on = false end end
+end
+function CFG.ask.report() local A = CFG.ask return { about = "13.161: questions answered with A / B", counts = A.n, last_error = A.last_error, controller_keys = { on = CFG.padkeys.on, input_mode = CFG.padkeys.mode, counts = CFG.padkeys.n, last_error = CFG.padkeys.last_error } } end
 function CFG.tapejoin.note(text)
     local T = CFG.tapejoin
     T.last = text
@@ -74093,6 +74292,71 @@ function D.report() return { about = "13.137: 21 against each other (13.155: the
 net_on(D.MSG, function(p) local ok, e = pcall(D.receive, p, os.clock()) if not ok then D.n.errors, D.last_error = D.n.errors + 1, tostring(e):sub(1, 160) end end)
 end -- do (CFG.duel)
 
+-- (13.185, 1 Jan, the owner: "the shoulders look weird ... stretching them to ethans stature so the shoulders are broad and their neck is stretched"; the bug list: "make sure all playermodels use their own skeletons")
+-- THE BONES OF A WOMAN FOR MIA AND ZOE. PROVEN in two copies: the bodies one plays them with (Pl2000, Pl2100, Pl3400) have Ethan's skeleton to the millimetre (shoulder 16.3 cm from the middle, hip at 99.8 cm); the Mia one
+-- fights (Em2000) and the infected Zoe (Em6800) share another one (12.9 and 93.1). So the joints of the first are put where the second have them. The clip writes them again in every frame, so this is done in every frame, just
+-- before drawing, like AC.joints. And a body whose hip is lower than Ethan's floated (SEEN: 5 cm): its clips put the hip at his height. It gets its own share of it.
+CFG.fit = { on = true, ETHAN_HIP = 0.998, EVERY = 0.5, MODELS = { pl2000 = true, pl2100 = true, pl3400 = true }, kept = {}, n = { bodies = 0, writes = 0, errors = 0 },
+    WOMAN = { Stomach = { 0, 0.158, 0 }, Chest = { 0, 0.127, 0 }, Neck = { 0, 0.166, -0.016 }, Head = { 0, 0.125, 0.028 }, Shoulder = { 0.030, 0.085, -0.015 }, UpperArm = { 0.099, 0.053, -0.003 },
+        Forearm = { 0.274, 0, 0 }, Hand = { 0.245, 0, 0 }, Thigh = { 0.113, -0.061, 0 }, Shin = { 0, -0.415, 0 }, Foot = { 0, -0.385, 0 } }, WOMAN_HIP = 0.931 }
+do
+local F = CFG.fit
+function F.look(xf, model) -- what this body needs: { joints = { { joint, place } }, hip, k }, or false
+    local fam = tostring(model or ""):lower():match("^%a+%d+")
+    local hip = xf:call("getJointByName", "Hip")
+    if not (fam and hip) then return false end
+    local own = hip:call("get_BaseLocalPosition").y
+    local K = { xf = xf, model = model, hip = hip, joints = {} }
+    if F.MODELS[fam] and math.abs(own - F.ETHAN_HIP) < 0.01 then
+        for name, p in pairs(F.WOMAN) do
+            local both = name:match("^[STCNH]") and (name == "Stomach" or name == "Chest" or name == "Neck" or name == "Head")
+            for _, side in ipairs(both and { "" } or { "L_", "R_" }) do
+                local j = xf:call("getJointByName", side .. name)
+                if j then K.joints[#K.joints + 1] = { j, Vector3f.new(side == "R_" and -p[1] or p[1], p[2], p[3]) } end
+            end
+        end
+        K.k = F.WOMAN_HIP / F.ETHAN_HIP
+    else K.k = own / F.ETHAN_HIP end
+    if K.k < 0.8 or K.k > 1.25 or math.abs(K.k - 1) < 0.01 then K.k = nil end -- (a skeleton of another kind is left alone)
+    return (#K.joints > 0 or K.k) and K or false
+end
+function F.put(slot, xf, model)
+    local K = F.kept[slot]
+    if K == nil or K.xf ~= xf or K.model ~= model then
+        K = F.look(xf, model) or { xf = xf, model = model, none = true }
+        F.kept[slot] = K
+        if not K.none then F.n.bodies = F.n.bodies + 1 end
+    end
+    if K.none then return end
+    for _, e in ipairs(K.joints) do e[1]:call("set_LocalPosition", e[2]) end
+    if K.k then
+        local p = K.hip:call("get_LocalPosition")
+        if K.wrote and math.abs(p.y - K.wrote) < 1e-6 then return end -- (no clip wrote since: not twice)
+        K.wrote = p.y * K.k
+        K.hip:call("set_LocalPosition", Vector3f.new(p.x, K.wrote, p.z))
+        K.wrote = K.hip:call("get_LocalPosition").y
+    end
+    F.n.writes = F.n.writes + 1
+end
+function F.step()
+    if not F.on or CFG.busy and CFG.busy.busy then F.kept = {} return end
+    local B = CFG.body
+    if B and B.go and B.xf and CFG.real and CFG.real.model then
+        local ok, e = pcall(F.put, "body", B.xf, CFG.real.model)
+        if not ok then F.kept.body, F.n.errors, F.last_error = nil, F.n.errors + 1, tostring(e):sub(1, 160) if F.n.errors > 50 then F.on = false end end
+    else F.kept.body = nil end
+    for slot, b in pairs(CFG.crew and CFG.crew.b or {}) do -- players 3 and 4
+        local key = "p" .. tostring(slot)
+        if b.stage ~= "parts" and b.go and b.xf and (b.own or b.model) then
+            local ok, e = pcall(F.put, key, b.xf, b.own or b.model)
+            if not ok then F.kept[key], F.n.errors, F.last_error = nil, F.n.errors + 1, tostring(e):sub(1, 160) end
+        else F.kept[key] = nil end
+    end
+end
+if re.on_pre_application_entry then re.on_pre_application_entry("PrepareRendering", function() pcall(F.step) end) end
+function F.report() return { about = "13.185: Mia and Zoe with the bones of a woman, bodies stand on the floor", on = F.on, counts = F.n, last_error = F.last_error, hip_share = F.kept.body and F.kept.body.k, joints = F.kept.body and F.kept.body.joints and #F.kept.body.joints } end
+end -- do
+
 -- (13.137) 21, STEP 2: WHAT THE REAL TABLE DOES. ONLY LOOKED AT, nothing is changed. DLC_PLAN.md has the game's names from 24 Dec (app.CardGameManager, app.CardGameMaster); to lead the table from the
 -- referee above, the exact calls, what they take and the order they come in are needed. In the tape (chapter 30) this writes once what the types have, and then every call of a round with the cards of
 -- that moment. One round in a report is enough. The hooks go in only there, note the name and let the game go on; the cards are read afterwards, from the frame.
@@ -78754,6 +79018,8 @@ re.on_frame(function()
     pcall(CFG.endless.update, now) -- (13.122)
     pcall(CFG.evend.update, now) -- (12.26: event and fight ends told to / made for the other player)
     pcall(CFG.latejoin.update, now) -- (13.185)
+    CFG.padkeys.update(now)
+    CFG.couch.update(now)
     pcall(CFG.chap.update, now) -- (12.6: the joiner follows the host to a later chapter, when ticked)
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
     pcall(CFG.match.update, now) -- (10.18: story-point matching: off unless the box is ticked)
@@ -79017,7 +79283,7 @@ re.on_draw_ui(function()
             if death.mode == 3 then pcall(CFG.dw.panel) end -- (12.31)
             if death.mode == 4 then
                 imgui.text("While the other player is connected, a hit that would kill you leaves you at 1 health,")
-                imgui.text("down where you fell. They get you up with a Herb / Chem Fluid (or F8). Details: Health section.")
+                imgui.text("down where you fell. They get you up with a Herb / Chem Fluid (or by holding F). Details: Health section.")
             end
             build_mode_map()
             imgui.text(RE7.death_value ~= nil
