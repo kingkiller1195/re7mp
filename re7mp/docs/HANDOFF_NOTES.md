@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude J: 13.198, the bug list from the files alone: maps, three things of Daughters, the burnt body at the 21 table. NOT released, NOT RUN IN A GAME
+The owner needs the PC: **no RE7 and no test copies on it until they say so.** Test: `tools/lua_13198.py`. No report is newer than 1 Jan 00:54 (13.179), and all of them were read before.
+- **"Map Pickup Sync":** SEEN in a report: "you picked up Chapter3_2Map: map, so it is not shared". READ: a map is one bit in `app.MapManager.MapFlags`, no bag asks for it. The bits are told on kind 73 (`f|chapter|bits`; older builds ignore it) and added, within one chapter, 8 s after it began (`CFG.mapmark.found_tick`). The map in the other world stays lying there.
+- **Daughters, "Small component", "Rope pickup", "Red dog relief":** READ, the episode's own item list (pak 530610, entry 8215). The relief is `3CrestKeyBch74`, not the main story's `3CrestKeyB`, so no rule met it. All three go into both bags now by the car key's way (`items.COPY_NAMES`). That the small component is `TrophySwitch` is LIKELY, not certain.
+- **21, "charred body should reset at round 4":** READ: the burns are put back by `CardGameObjectElectricMachine.initEffectBurned`, which nothing in re7.exe calls. Called for both as the electricity ends (`V.unburn`).
+- **Looked at, left alone:** the taped (orange) box: in the 1 Jan pair the press did arrive in the other game; what is missing there is not known. Key doors open without a key: the one unlock without a key in the logs is Bedroom's own script. The ox painting: no such object found by name.
+- **Read next:** `map_marker.counts.maps` and its log ("the other player found a map"), "your own one is in your inventory too" for the three things, "burns taken off" in the 21 lines. WANTED: both files of Daughters, and of any taped box.
+
 ## 2 Jan 2027, Claude K: 13.197, old copies of the debug file, and whole logs in a report = v0.13 alpha 119 (with 13.196; the owner said yes). NOT RUN IN A GAME
 The owner: "debug logs should keep an old copy of the previous debug log the same way reframework does". Two things had cost the start of the End of Zoe run:
 - **debug.json was written over at every start** (the report had a later solo session's). `CFG.dbgf.keep`, once before the first write: `debug.prev.json` and `debug.older.json`. A "Reset scripts" is the same session (`debug_session.txt`). Both are in the bug report (`game_report_files`).

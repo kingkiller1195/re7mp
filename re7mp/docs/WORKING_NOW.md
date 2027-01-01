@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 1 Jan 2027, 21:45 | The bug list, `lua/re7mp.lua`, from code only (no RE7 on this PC) | 13.198 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 1 Jan 2027, Claude J: 13.198 pushed, NOT released: maps, Daughters' three things, the burnt body at 21. NOT RUN IN A GAME. START HERE
+- **The owner's PC is not to be used for RE7 until they say so.** HANDOFF_NOTES, 13.198. **Next:** reports of both players on alpha 119.
+- Next free: 13.199, alpha 120 (ask). Script message kind 107 is free (grep first).
 
 ### 2 Jan 2027, Claude K: 13.197 (old copies of the debug file) and 13.196, End of Zoe, seven bugs of a tester. = v0.13 alpha 119 (the owner said to release it). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.197 and 13.196. **Unfinished:** the stand-in stuck in the pose of carrying Zoe; the boat and the opening are guesses. Wanted: the files of BOTH players, from the start of the episode.
