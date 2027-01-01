@@ -33,6 +33,7 @@
 #include <mutex>
 #include <optional>
 #include <random>
+#include <sstream>
 #include <string>
 #include <tuple>
 #include <thread>
@@ -2374,6 +2375,11 @@ std::vector<std::pair<std::string, std::string>> game_report_files(const fs::pat
         std::string body = read_file_text(game / f);
         if (!body.empty()) out.push_back({f, std::move(body)});
     }
+    // (13.198) how REFramework is set to clean up the scripts' memory (one millisecond of every frame, or nearly nothing); only these lines of its settings
+    std::istringstream cfg(read_file_text(game / "re2_fw_config.txt"));
+    std::string gc;
+    for (std::string line; std::getline(cfg, line);) if (line.find("GarbageCollection") != std::string::npos) gc += line + "\n";
+    if (!out.empty()) out.push_back({"reframework_memory_settings.txt", gc.empty() ? "REFramework's own defaults\n" : gc});
     add_crash(game, out);  // (13.103)
     return out;
 }

@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 2 Jan 2027, Claude K: 13.198, after a code review: sounds on objects that are gone, the search for the player, the log. NOT released, NOT RUN IN A GAME
+The plan for all open bugs: `docs/BUG_PLAN.md`. Test: `tools/lua_13198_gone.py`. Basis: a tester's files of alpha 118 (End of Zoe).
+- **PROVEN: sounds were played on objects the game had taken away.** 14 access violations in `via.wwise.WwiseContainer.trigger`, caught by REFramework, the registers hold our "remote bomb set". Only the folder was compared, the voices alone asked `get_Valid`. Now `S.alive` for weapons, bombs, flame, voices and the body a sound is played on; a dead one is made again, at most every 3 s. Report: `weapon_sound.counts.gone`, `body_gone`. POSSIBLE, not shown: the open crash +0x24B17C4 is a heap broken by this.
+- **The player after a load or a death** was looked for through the whole scene (30 to 40 ms, 5 of the 12 slowest frames). `mgr.player_quick` asks the engine for `app.Inventory` first. Not where the camera is = the walk as before; none at all = the walk after 5 s. Report: `who.player_search` (`found_quickly`, `walk_only`). If a mode finds its player late: look here.
+- **"small actions" lines** are logged once each (3,258 in one evening); `lines_in_all` counts.
+- **Measured from now on:** `bridge_reads.message_file_writes` (ms, kinds), `perf.lua_gc.used_kb_a_frame`, and the launcher adds `reframework_memory_settings.txt`. Why: REFramework runs Lua's collector itself after each frame, outside our timers; in its "Incremental" mode it takes up to its budget, 1 ms, of EVERY frame. The tester's 20 finished collections a second fit that in a simulation, but the script saw "generational": NOT KNOWN which.
+- **Reviewed without a find:** the launcher's readers of network data (22 million damaged inputs with the memory checker), its tests with the memory and thread checkers, the script with luacheck. Not every line was read.
+- **The Windows launcher was not built here** (one small change in `game_report_files`).
+
 ## 2 Jan 2027, Claude K: 13.197, old copies of the debug file, and whole logs in a report = v0.13 alpha 119 (with 13.196; the owner said yes). NOT RUN IN A GAME
 The owner: "debug logs should keep an old copy of the previous debug log the same way reframework does". Two things had cost the start of the End of Zoe run:
 - **debug.json was written over at every start** (the report had a later solo session's). `CFG.dbgf.keep`, once before the first write: `debug.prev.json` and `debug.older.json`. A "Reset scripts" is the same session (`debug_session.txt`). Both are in the bug report (`game_report_files`).
