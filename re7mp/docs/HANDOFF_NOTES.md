@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.190, holding a magazine or item out to be taken; finger poses in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "when you reach out with it to gesture a pass then it should offer the mag to the other player on flat screen and in vr the other player can take it from your hand"; "fingers and hand poses ... thumbs up and index supports".
+- **Held out** (`X.offer`, `X.reaching`; `CFG.vrplay.hold_out / take / take_step`; kind 106, `o|` and `g|`): left hand 0.35 m nearer to them than my head, them within 1.8 m, 0.25 s. They answer with F / A held 0.4 s (bar from `padkeys.step`) or a grip within 0.24 m of that hand. The gift itself is `give.item`, unchanged (3 m, last one stays). A magazine stands for up to 10 of that gun's ammunition in the INVENTORY, not for what is loaded.
+- **Fingers** (`X.fingers`, `X.shape`; `CFG.vrplay.pose`, `f|`): from grip, trigger and thumb buttons. A hand with a weapon keeps the game's grip. Written just before PrepareRendering, on my body and the stand-in.
+- **Guess:** fingers bend about their joint's Z. Which way closes is learned from the right hand round a gun (`P.learn`), the thumb's shape too; before that + on the left is assumed. A box turns it round.
+- **READ:** REFramework gives scripts buttons only. Real Index finger tracking (and a resting thumb) would need a small native plugin asking SteamVR for the hand skeleton; not made, the owner was asked. The message has five numbers a hand for it already.
+- **Also:** pointing needs the trigger let go (a thumbs up with the arm out was a ping). An add-on newer than re7mp.lua no longer throws every frame.
+- **Tests:** `lua_13189_vr_hands.py` (47), 1336, 1355_vr, 1360_vr, 13160, 13164, the three checks.
+- **Read next time:** `vr_play.fingers` (`learned`, `way`), `held_out`, `offered_to_me`; counts `held_out`, `asked`; `vr_addon.play` counts `taken`, `took`.
+
 ## 1 Jan 2027, Claude K: 13.189, VR co-op with the hands (praydog's VR, our own add-on). = v0.13 alpha 116 (the owner said to release it, to test it). NOT RUN IN A GAME OR WITH A HEADSET
 The owner: no permission from VR Reloaded's author, so our own on top of praydog's VR; any headset, and two VR players. Test sheet: top of `VR_TEST.md`. The launcher puts it in with the VR support box, as before; its message names the gestures.
 - **Changed:** `addons/vr.lua` (`V.x`): name and health in the world, high five / fist bump, pointing, passing an item, holsters, reloading by hand; a switch for each. `re7mp.lua`: `CFG.vrplay` (kind 106, both sides: what is in the left hand, touches, points), because a flat partner has no `vr.lua`; `give.item`; crumbs `vrtag`, `vrprop`.

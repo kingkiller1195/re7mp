@@ -6,10 +6,11 @@ root = pathlib.Path(__file__).parent.parent
 addon = (root / "addons/vr.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
 src = (root / "lua/re7mp.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
 i = src.index("CFG.vrplay = {"); play = src[i:src.index("-- (12.157) THE ADD-ON FILES", i)]
+j = src.index("CFG.vrhands = {"); turns = src[j:src.index("-- ---- packing ----", j)] + "end"  # (13.190) the real turns
 bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
-GAME = r'''NOW = 100 os = { clock = function() return NOW end } GL, GR, A, B = false, false, false, false OUT, GIVEN, BUZZ, CHAT, KIND2 = {}, {}, 0, {}, {} ON, NET = {}, {} FRAMES = {} JOBS = {}
+GAME = r'''NOW = 100 os = { clock = function() return NOW end } GL, GR, A, B = false, false, false, false LT, RT = false, false FINGERS = {} OUT, GIVEN, BUZZ, CHAT, KIND2 = {}, {}, 0, {}, {} ON, NET = {}, {} FRAMES = {} JOBS = {}
 local function v3(x, y, z) return { x = x, y = y, z = z } end
 Vector3f = { new = v3 } Quaternion = { new = function(w, x, y, z) return { w = w, x = x, y = y, z = z } end }
 ADDR = 1
@@ -19,15 +20,21 @@ function obj(m, f) ADDR = ADDR + 1 local a = ADDR local o o = { m = m, f = f or 
 HEAD = v3(0, 1.6, 0) LH, RH = v3(-0.25, 1.1, -0.1), v3(0.25, 1.1, -0.1)   -- the player looks along -Z (forward), right is +X
 local function joint(f) return obj({ get_Position = function() return f() end, get_Rotation = function() return { w = 1, x = 0, y = 0, z = 0 } end, get_LocalRotation = function() return { w = 1, x = 0, y = 0, z = 0 } end, get_Parent = function() return nil end }) end
 local JL, JR = joint(function() return LH end), joint(function() return RH end)
-ME = obj({ getJointByName = function(n) return n == "L_Hand" and JL or n == "R_Hand" and JR or nil end })
+-- finger joints: the base is no turn at all; the "animation" writes .anim again every frame
+local function qz(a) return { w = math.cos(a / 2), x = 0, y = 0, z = math.sin(a / 2) } end
+function bones(list) return function(n) if not n:find("Thumb") and not n:find("F%d$") then return nil end if not list[n] then local b = { q = qz(0), anim = qz(0) } b.o = obj({ get_BaseLocalRotation = function() return qz(0) end, get_LocalRotation = function() return b.q end, set_LocalRotation = function(q) b.q = q end }) list[n] = b end return list[n].o end end
+MYF, THEIRF = {}, {} local myb, theirb = bones(MYF), bones(THEIRF)
+function bend(list, n) return list[n] and math.floor(math.deg(2 * math.asin(list[n].q.z)) + 0.5) or 0 end
+function grip_gun(s) for _, n in ipairs({ "R_MiddleF2" }) do myb(n) MYF[n].anim = qz(s * 1.0) end end
+ME = obj({ getJointByName = function(n) return n == "L_Hand" and JL or n == "R_Hand" and JR or myb(n) end })
 TL, TR2 = v3(9, 0, 9), v3(9, 0, 9) THEM = v3(0, 1.6, -1.0)
 local BL, BR = joint(function() return TL end), joint(function() return TR2 end)
-BODY = obj({ getJointByName = function(n) return n == "L_Hand" and BL or n == "R_Hand" and BR or nil end })
+BODY = obj({ getJointByName = function(n) return n == "L_Hand" and BL or n == "R_Hand" and BR or theirb(n) end })
 GUN = obj({ get_GameObject = function() return obj({ get_Name = function() return "wp1010_Handgun" end }) end, get_hitController = function() return nil end })
 re8vr = { transform = ME, weapon = GUN, is_in_cutscene = false, can_use_hands = true, was_gripping_weapon = false, last_muzzle_pos = v3(0.25, 1.1, -0.4), last_muzzle_forward = v3(0, 0, -1) }
 vrmod = { is_hmd_active = function() return true end, is_using_controllers = function() return true end, get_action_grip = function() return "g" end, get_action_trigger = function() return "t" end, get_action_a_button = function() return "a" end,
     get_action_b_button = function() return "b" end, get_action_joystick_click = function() return "c" end, get_left_joystick = function() return "L" end, get_right_joystick = function() return "R" end,
-    is_action_active = function(_, a, s) return a == "g" and (s == "L" and GL or s == "R" and GR) or s == "R" and (a == "a" and A or a == "b" and B) or false end, trigger_haptic_vibration = function() BUZZ = BUZZ + 1 end,
+    is_action_active = function(_, a, s) return a == "t" and (s == "L" and LT or s == "R" and RT) or a == "g" and (s == "L" and GL or s == "R" and GR) or s == "R" and (a == "a" and A or a == "b" and B) or false end, trigger_haptic_vibration = function() BUZZ = BUZZ + 1 end,
     get_controllers = function() return { 1, 2 } end, get_position = function(_, n) local p = n == 0 and HEAD or n == 1 and LH or RH return v3(p.x, p.y, p.z + NOW * 1e-7) end, get_transform = function() return { [2] = v3(0, 0, 1) } end }
 -- the pad
 PAD = 0 DEV = obj({ get_Button = function() return PAD end, set_Button = function(v) PAD = v end, get_ButtonDown = function() return PAD end, set_ButtonDown = function(v) PAD = v end })
@@ -53,7 +60,7 @@ sdk = { typeof = function(t) return t end, to_int64 = function(x) return x:get_a
     get_managed_singleton = function(n) return n == "app.MessageSystem" and MS or n == "app.PadManager" and obj({ get_activePad = function() return nil end, get_mergedPad = function() return THEPAD end }) or n == "app.MenuManager" and obj({ isOpenInventoryMenu = function() return BAG == true end }) or nil end,
     find_type_definition = function(n) if n == "app.Pad" then return { get_method = function() return "pad" end } elseif n == "via.hid.GamePadButton" then return { get_field = function(_, b) return BITS[b] and { get_data = function() return BITS[b] end } end } elseif n == "System.Guid" then return n end end,
     hook = function(m, f) if m == "pad" then PADHOOK = f end end }
-re = { on_frame = function(f) FRAMES[#FRAMES + 1] = f end, on_application_entry = function(n, f) ON[n] = ON[n] or {} table.insert(ON[n], f) end, on_draw_ui = function() end } draw = { text = function() end, world_to_screen = function() end }
+PRE = {} re = { on_pre_application_entry = function(n, f) PRE[#PRE + 1] = f end, on_frame = function(f) FRAMES[#FRAMES + 1] = f end, on_application_entry = function(n, f) ON[n] = ON[n] or {} table.insert(ON[n], f) end, on_draw_ui = function() end } draw = { text = function() end, world_to_screen = function() end }
 json = { load_file = function() return nil end, dump_file = function() end }
 state = { local_pos = HEAD, remote = { pos = THEM }, render_pos = THEM, remote_name = "Zed" } pstat = { downed = false, remote = { hp = 600, max = 1000, downed = false }, send_event = function() end }
 MADE = {}
@@ -63,19 +70,19 @@ tracer = { crumb = function() end, crumb_idle = function() return true end }
 CFG = { DEFAULT_NAME = "P", busy = { busy = false }, dw = {}, menu = {}, mbank = {}, tp = {}, EYE_HEIGHT = 1.6, marg = { jobs = JOBS }, mp = { say = function() return false end }, aim = { eye = { blocked = function(a, b) return b.z < -5 end } }, load = { holder = function() return "h" end },
     body = { go = BODY, xf = BODY, create = made, give_resource = function() end, follows = function() end, part_ready = function() return true end } }
 function peer_present() return true end function say(t) end function chat_add(w, t) CHAT[#CHAT + 1] = w .. ": " .. t if CFG.vr and CFG.vr.heard then CFG.vr.heard(w, t) end end
-function net_send(k, p) if k == 106 then OUT[#OUT + 1] = p elseif k == 2 then KIND2[#KIND2 + 1] = p end end function net_on(k, f) NET[k] = f end
+function net_send(k, p) if k == 106 and p:sub(1, 2) == "f|" then FINGERS[#FINGERS + 1] = p elseif k == 106 then OUT[#OUT + 1] = p elseif k == 2 then KIND2[#KIND2 + 1] = p end end function net_on(k, f) NET[k] = f end
 function player_object() return obj({ get_Transform = function() return ME end }) end
 BAGLIST = { { id = "Herb", count = 3 }, { id = "HandgunBullet", count = 25 }, { id = "MagnumBullet", count = 1 }, { id = "DoorKey", count = 1 } }
 give = { last_ok = false, item = function(id, n) GIVEN[#GIVEN + 1] = id .. " " .. n return true end, would_empty_entry = function(id, n) for _, e in ipairs(BAGLIST) do if e.id == id then return n >= e.count, e.count end end end }
 items = { cat_cache = { Herb = 3, HandgunBullet = 2, MagnumBullet = 2, DoorKey = 4 } }
 '''
 def world():
-    L = LuaRuntime(); L.execute(GAME); L.execute(play)
+    L = LuaRuntime(); L.execute(GAME); L.execute(turns); L.execute(play)
     L.execute('api = { CFG = CFG, chat_add = chat_add, enemy = {}, net_send = net_send, net_on = net_on, peer_present = peer_present, player_object = player_object, pstat = pstat, say = say, state = state, tracer = tracer, give = give, items = items, pings = {}, inventory_items = function() return BAGLIST end }')
     L.execute("ADDON = ...", ) if False else None
     L.globals().SRC = addon
     L.execute('assert(load(SRC))()(api)')
-    L.execute('''function step(s) for _ = 1, math.floor((s or 0.02) / 0.02 + 0.5) do NOW = NOW + 0.02
+    L.execute('''function step(s) for _ = 1, math.floor((s or 0.02) / 0.02 + 0.5) do NOW = NOW + 0.02 for _, l in ipairs({ MYF, THEIRF }) do for _, b in pairs(l) do b.q = b.anim end end for _, f in ipairs(PRE) do f() end
         for _, f in ipairs(ON.PrepareRendering) do f() end for _, f in ipairs(FRAMES) do f() end local j = {} for k, x in ipairs(JOBS) do j[k] = x end for k = #JOBS, 1, -1 do JOBS[k] = nil end for _, x in ipairs(j) do x() end for _, f in ipairs(ON.LockScene) do f() end end end
       function at(h, x, y, z) h.x, h.y, h.z = x, y, z end''')
     return L
@@ -123,4 +130,41 @@ W[0].execute("at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1)"); swap();
 ok(W[1].eval("CFG.vrplay.theirs == 'handgun' and MADE.re7mp_vr_handgun.shown == true"), "the other one sees the magazine in the hand")
 W[1].execute("step(4)"); ok(W[1].eval("MADE.re7mp_vr_handgun.shown == false"), "nothing heard any more: it is gone")
 L = world(); L.execute("__vr_x = 1 THEM.z = -6 step(6) at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1)"); ok(L.eval("CFG.vrplay.mine == nil and CFG.vr.x.other"), "VR Reloaded there: my reloading and holsters stay off")
+# (13.190) held out, and fingers
+def pair():
+    a, b = world(), world(); a.execute("step(1)"); b.execute("step(1)"); return a, b
+def send(a, b):
+    for k in ("OUT", "FINGERS"):
+        for m in list(a.eval(k).values()): b.globals().NET[106](m)
+        a.execute(f"for k = #{k}, 1, -1 do {k}[k] = nil end")
+a, b = pair()
+a.execute("at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1) at(LH, -0.1, 1.3, -0.25) step(0.5)")
+ok(a.eval("CFG.vrplay.out == nil and CFG.vrplay.mine == 'handgun'"), "a magazine in the hand, near me: not offered")
+a.execute("for k = #OUT, 1, -1 do OUT[k] = nil end at(LH, -0.1, 1.3, -0.6) step(0.5)")
+ok(a.eval("CFG.vrplay.out ~= nil and #GIVEN == 0 and CFG.vr.x.hold ~= nil"), "reached out towards them: held out, nothing given yet")
+send(a, b)
+ok(b.eval("CFG.vrplay.offer ~= nil and CFG.vrplay.offer.n == 10 and CFG.vrplay.offer.kind == 'handgun'"), "the other game knows what and how many")
+b.execute("BARS = {} CFG.padkeys = { bar = function(t) BARS[#BARS + 1] = t end, word = function(a) return a end } CFG.vrplay.take_step(NOW, true, 1000) NOW = NOW + 0.5 CFG.vrplay.take_step(NOW, true, 1000)")
+ok(b.eval("#OUT == 0 and BARS[1]:find('Hold F to take') ~= nil"), "flat screen: the bar stands there; a button that was down already is no answer")
+b.execute("CFG.vrplay.take_step(NOW, false, 1000) CFG.vrplay.take_step(NOW, true, 1000) NOW = NOW + 0.5 CFG.vrplay.take_step(NOW, true, 1000)")
+ok(b.eval("#OUT == 1 and OUT[1]:sub(1, 2) == 'g|'"), "held: taken, asked once")
+send(b, a); a.execute("step(0.1)")
+ok(a.eval("#GIVEN == 1 and GIVEN[1] == 'HandgunBullet 10' and CFG.vr.x.hold == nil and CFG.vrplay.out == nil"), "the giver gives it, once, and the hand is empty")
+send(a, b); ok(b.eval("CFG.vrplay.offer == nil"), "and the offer is gone there"); a.globals().NET[106]("g|1"); a.execute("step(0.2)"); ok(a.eval("#GIVEN == 1"), "a late second answer gives nothing")
+a, b = pair()
+a.execute("at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1) at(LH, -0.1, 1.3, -0.6) step(0.5)"); send(a, b)
+b.execute("at(TL, 0.1, 1.3, -0.4) at(LH, -0.3, 1.0, 0) at(RH, 0.1, 1.3, -0.35) step(0.1) GR = true step(0.1)")
+ok(b.eval("OUT[#OUT]:sub(1, 2) == 'g|' and CFG.vr.x.n.draws == 0 and CFG.vrplay.n.touches == 0"), "in VR: my hand closes on theirs: taken, no holster and no fist bump"); send(b, a); a.execute("step(0.1)"); ok(a.eval("#GIVEN == 1"), "and given")
+a, b = pair()
+a.execute("at(LH, -0.2, 0.85, -0.05) step(0.1) GL = true step(0.1) at(LH, -0.1, 1.3, -0.6) step(0.5) at(LH, -0.1, 1.2, -0.1) step(0.8)"); ok(a.eval("OUT[#OUT] == 'o|0' and CFG.vr.x.hold ~= nil and #GIVEN == 0"), "the hand back: no offer any more, the magazine still in it")
+a.execute("GL = false step(0.2) grip_gun(-1) step(1.5)"); ok(a.eval("CFG.vrplay.way == 1 and CFG.vrplay.learned ~= nil"), "the way the fingers close is learned from the gun hand")
+a.execute("THEM.z = -6 at(LH, -0.45, 1.25, -0.2) GL, LT = true, true step(0.6)"); send(a, b); b.execute("step(0.4)")
+ok(a.eval("bend(MYF, 'L_MiddleF2') > 80 and bend(MYF, 'L_IndexF2') > 80 and bend(MYF, 'L_Thumb3') == 0"), "grip + trigger: thumbs up on my own hand")
+ok(b.eval("bend(THEIRF, 'L_MiddleF2') > 80 and bend(THEIRF, 'L_Thumb3') == 0"), "and on my body in the other game")
+a.execute("LT = false step(0.6)"); ok(a.eval("bend(MYF, 'L_IndexF2') == 0 and bend(MYF, 'L_MiddleF2') > 80"), "grip alone: the index finger points")
+ok(a.eval("bend(MYF, 'R_MiddleF2') == -57"), "the hand with the gun stays the game's")
+a.execute("at(LH, -0.1, 1.5, -0.6) LT = true step(1)"); ok(a.eval("#KIND2 == 0"), "a thumbs up with the arm out is no ping")
+a.execute("GL, LT = false, false step(0.5)"); ok(a.eval("bend(MYF, 'L_MiddleF2') == 0 and FINGERS[#FINGERS] == 'f|0'"), "let go: the animation has the hand again")
+c = world(); c.execute("grip_gun(1) THEM.z = -6 step(1.5) at(LH, -0.45, 1.25, -0.2) GL = true step(0.6)"); ok(c.eval("bend(MYF, 'L_MiddleF2') < -80"), "a skeleton that closes the other way is followed")
+for w in (a, b, c): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.finger_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 raise SystemExit(bad)

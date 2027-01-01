@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.189",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.190",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "116",               -- (v0.13 alpha 115 released, so this is v0.13 alpha 116) (v0.13 alpha 114 released, so this is v0.13 alpha 115) (v0.13 alpha 113 released, so this is v0.13 alpha 114) (v0.13 alpha 112 released, so this is v0.13 alpha 113) (v0.13 alpha 111 released, so this is v0.13 alpha 112) (v0.13 alpha 110 released, so this is v0.13 alpha 111) (v0.13 alpha 109 released, so this is v0.13 alpha 110) (v0.13 alpha 108 released, so this is v0.13 alpha 109) (v0.13 alpha 107 released, so this is v0.13 alpha 108) (v0.13 alpha 106 released, so this is v0.13 alpha 107) (v0.13 alpha 105 released, so this is v0.13 alpha 106) (v0.13 alpha 104 released, so this is v0.13 alpha 105) (v0.13 alpha 103 released, so this is v0.13 alpha 104) (v0.13 alpha 102 released, so this is v0.13 alpha 103) (v0.13 alpha 101 released, so this is v0.13 alpha 102) (v0.13 alpha 100 released, so this is v0.13 alpha 101) (v0.13 alpha 99 released, so this is v0.13 alpha 100) (v0.13 alpha 98 released, so this is v0.13 alpha 99) (v0.13 alpha 97 released, so this is v0.13 alpha 98) (v0.13 alpha 96 released, so this is v0.13 alpha 97) (v0.13 alpha 95 released, so this is v0.13 alpha 96) (v0.13 alpha 94 released, so this is v0.13 alpha 95) (v0.13 alpha 93 released, so this is v0.13 alpha 94) (v0.13 alpha 92 released, so this is v0.13 alpha 93) (v0.13 alpha 91 released, so this is v0.13 alpha 92) (v0.13 alpha 90 released, so this is v0.13 alpha 91) (v0.13 alpha 89 released, so this is v0.13 alpha 90) (v0.13 alpha 88 released, so this is v0.13 alpha 89) (v0.13 alpha 87 released, so this is v0.13 alpha 88) (v0.13 alpha 86 released, so this is v0.13 alpha 87) (v0.13 alpha 85 released, so this is v0.13 alpha 86) (v0.13 alpha 84 released, so this is v0.13 alpha 85) (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -64724,6 +64724,7 @@ function CFG.padkeys.step(now)
             if rv and rv.how == "held" and not a then pstat.revive_cancel("you let go") end
         end
     else K.a_since, K.a_used = nil, nil end
+    if CFG.vrplay and not pstat.downed then CFG.vrplay.take_step(now, a, high) end -- (13.190: a VR player holds something out)
     -- go to the other player
     local both = A.LB ~= nil and held & A.LB ~= 0 and held & A.LT ~= 0
     if both and not pstat.downed and CFG.peer_here(now) and now >= (K.rest or 0) then
@@ -79168,9 +79169,138 @@ function P.place(side, kind, xf) -- kind in the left hand of the body at xf; nil
     P.n.placed = P.n.placed + 1
 end
 function P.send(text) P.n.sent, P.sent_at = P.n.sent + 1, os.clock() net_send(P.MSG, text) end
+-- (13.190, 1 Jan, the owner: "when you reach out with it to gesture a pass then it should offer the mag to the other player on flat screen and in vr the other player can take it from your hand at that point")
+-- HELD OUT: "o|<number>|<what>|<how many>|<its name>" every second while it is held out, "o|0" = no more; "g|<number>" = I take it. The one who holds it out then gives it the mod's own way (give.item), so
+-- the 3 m, the last-one rule and "it leaves your inventory when they have it" stay as they are. The number makes a late answer to an older offer count for nothing.
+function P.hold_out(it) -- it = { kind, n, label }; nil = taken back
+    if it == nil then
+        if P.out then P.out, P.taken = nil, nil P.send("o|0") end
+        return
+    end
+    P.serial = (P.serial or 0) % 999 + 1
+    P.out, P.taken = { text = string.format("o|%d|%s|%d|%s", P.serial, it.kind, it.n, (tostring(it.label):gsub("|", " "))), serial = P.serial, at = os.clock() }, nil
+    P.n.held_out = (P.n.held_out or 0) + 1
+    P.send(P.out.text)
+end
+function P.take() -- what they hold out
+    local o, now = P.offer, os.clock()
+    if not o or o.asked and now - o.asked < 1.5 then return false end
+    o.asked = now
+    P.n.asked = (P.n.asked or 0) + 1
+    P.send("g|" .. o.serial)
+    return true
+end
+P.TAKE_S = 0.4
+function P.take_step(now, pressed, high) -- without a headset: the bar with F / A, from CFG.padkeys.step
+    local o = P.offer
+    if not (P.on and o) or pstat.remote and pstat.remote.downed then return end
+    if not pressed then o.clear, o.since = true, nil elseif o.clear then o.since = o.since or now end
+    local what = string.format("%s x%d from %s", o.label, o.n, P.who())
+    if o.asked and now - o.asked < 1.5 then CFG.padkeys.bar("Taking " .. what, 1, high * 0.64) return end
+    CFG.padkeys.bar("Hold " .. CFG.padkeys.word("F", "A") .. " to take " .. what, o.since and (now - o.since) / P.TAKE_S or 0, high * 0.64)
+    if o.since and now - o.since >= P.TAKE_S then o.clear, o.since = false, nil P.take() end
+end
+-- (13.190, the owner: "see if we can get the fingers and hand poses correct for vr too like thumbs up and index supports") FINGERS, on my body and on the stand-in, by one function. Five numbers a hand, thumb to
+-- little finger, 0 = straight, 9 = closed: "f|<way>|<left>|<right>", "-" = that hand is the animation's, "f|0" = both. READ in VR.cpp: REFramework gives a script the buttons only, no finger tracking; five
+-- numbers so that real tracking would need no new message. A finger bends about its joint's own Z (in defaults.json the outer finger joints have that turn alone, and left and right are mirrored). WHICH WAY closes
+-- is not in those clips, so it is learned from the game: a gun lies in the right hand with the fingers round it (P.learn); the thumb's closed shape comes from there as well. Until then + on the left is a guess.
+P.BONES = { { "Thumb1", "Thumb2", "Thumb3" }, { "IndexF1", "IndexF2", "IndexF3" }, { "MiddleF1", "MiddleF2", "MiddleF3" }, { "RingF1", "RingF2", "RingF3" }, { "PinkyF1", "PinkyF2", "PinkyF3" } }
+P.BEND, P.THUMB_BEND, P.way, P.hand_mine, P.hand_theirs = { 1.2, 1.6, 1.0 }, { 0, 0.5, 0.6 }, 1, {}, {}
+function P.closes() return P.flip and -P.way or P.way end -- (flip: the player's own box in the add-on's menu, should it look wrong)
+function P.about_z(a) return { w = math.cos(a / 2), x = 0, y = 0, z = math.sin(a / 2) } end
+function P.learn(xf) -- my right hand round a gun, before anything of mine is written
+    local VH = CFG.vrhands
+    local function off(nm)
+        local j = xf:call("getJointByName", "R_" .. nm)
+        local b, q = j and VH.read(j, "get_BaseLocalRotation"), j and VH.read(j, "get_LocalRotation")
+        if not (b and q) then return nil end
+        local d = VH.mul(VH.inv(b), q)
+        if d.w < 0 then d = { w = -d.w, x = -d.x, y = -d.y, z = -d.z } end
+        return d
+    end
+    local m = off("MiddleF2")
+    if not m or math.abs(m.z) < 0.17 or math.abs(m.z) < 2 * math.max(math.abs(m.x), math.abs(m.y)) then return false end -- (20 degrees or more, about Z)
+    local t = { off("Thumb1"), off("Thumb2"), off("Thumb3") }
+    P.way, P.thumb, P.learned = m.z > 0 and -1 or 1, t[1] and t[2] and t[3] and t or nil, string.format("%.0f degrees", math.deg(2 * math.asin(math.max(-1, math.min(1, m.z)))))
+    P.note("the fingers' way learned from the gun hand: " .. P.learned)
+    return true
+end
+function P.pose(H, xf, want, way, now) -- want = { L = { 5 numbers } or nil, R = ... }
+    if not (want and (want.L or want.R)) and (H.wl or 0) <= 0 and (H.wr or 0) <= 0 then return end
+    local VH = CFG.vrhands
+    if H.xf ~= xf then H.xf, H.j, H.cur, H.wl, H.wr = xf, {}, {}, 0, 0 end
+    local dt = math.max(0, math.min(0.1, now - (H.at or now)))
+    H.at = now
+    for _, side in ipairs({ "L", "R" }) do
+        local key, to = side == "L" and "wl" or "wr", want and want[side]
+        local was = H[key]
+        H[key] = to and math.min(1, was + dt / 0.12) or math.max(0, was - dt / 0.15)
+        if to then H.cur[side] = H.cur[side] or { to[1], to[2], to[3], to[4], to[5] } end
+        local cur, w, turn = H.cur[side], H[key], (side == "L" and 1 or -1) * way
+        if cur and (w > 0 or was > 0) then
+            for f, bones in ipairs(P.BONES) do
+                if to then cur[f] = cur[f] + (to[f] - cur[f]) * (1 - math.exp(-18 * dt)) end
+                for k, nm in ipairs(bones) do
+                    local id = side .. "_" .. nm
+                    local e = H.j[id]
+                    if e == nil then
+                        local j = xf:call("getJointByName", id)
+                        e = j and { j = j, base = VH.read(j, "get_BaseLocalRotation") } or false
+                        H.j[id] = e
+                    end
+                    local a = e and e.base and VH.read(e.j, "get_LocalRotation")
+                    if a then
+                        if e.wrote and VH.same(a, e.wrote) then a = e.was else e.was = a end -- (not posed again by the game since: its own turn is the one from before)
+                        local q = a
+                        if w > 0 then
+                            local d, c = nil, cur[f] / 9
+                            if f > 1 then d = P.about_z(turn * P.BEND[k] * c)
+                            elseif P.thumb then
+                                local t, s = P.thumb[k], side == "L" and -1 or 1 -- (learned on the right hand; the left one is its mirror)
+                                d = VH.mix({ w = 1, x = 0, y = 0, z = 0 }, { w = t.w, x = t.x, y = t.y * s, z = t.z * s }, c)
+                            else d = P.about_z(turn * P.THUMB_BEND[k] * c) end
+                            q = VH.mix(a, VH.mul(e.base, d), w)
+                        end
+                        e.j:call("set_LocalRotation", Quaternion.new(q.w, q.x, q.y, q.z))
+                        e.wrote = w > 0 and q or nil
+                    end
+                end
+            end
+        end
+        if w <= 0 then H.cur[side] = nil end
+    end
+end
+function P.fingers(l, r) -- (the VR add-on, every frame) what my hands do; nil = the animation's
+    local t = (l or r) and string.format("f|%s|%s|%s", P.closes() > 0 and "+" or "-", l or "-", r or "-") or nil
+    local now = os.clock()
+    if t ~= P.f_text or t and now - (P.f_at or -100) > P.AGAIN_S then
+        local stop = t == nil and P.f_text ~= nil
+        P.f_text = t
+        if (t or stop) and peer_present(now) then P.f_at = now P.send(t or "f|0") end
+    end
+    P.f_mine = P.numbers(l, r)
+end
+function P.numbers(l, r)
+    local function five(s)
+        if not s or not s:match("^%d%d%d%d%d$") then return nil end
+        local o = {}
+        for i = 1, 5 do o[i] = tonumber(s:sub(i, i)) end
+        return o
+    end
+    return { L = five(l), R = five(r) }
+end
+function P.their_fingers() -- on the stand-in, where its arms are put on their controllers too (CFG.vrhands: just before PrepareRendering)
+    if P.f_theirs == nil and P.hand_theirs.xf == nil then return end -- (nearly always)
+    if CFG.busy and CFG.busy.busy then P.hand_theirs, P.f_theirs = {}, nil return end
+    local now, B = os.clock(), CFG.body
+    if P.f_theirs and (now - P.f_theirs_at > P.TTL_S or not peer_present(now)) then P.f_theirs = nil end
+    if not (B and B.go and B.xf) then P.hand_theirs = {} return end
+    P.pose(P.hand_theirs, B.xf, P.f_theirs, P.f_way or 1, now)
+end
 function P.hold(kind, into) -- (the VR add-on) what my left hand holds now, nil = nothing; into = it went into the gun
+    if kind == nil then P.hold_out(nil) end
     if kind == P.mine then return end
-    P.mine = kind
+    P.mine, P.mine_at = kind, os.clock()
     if peer_present(os.clock()) then P.send("m|" .. (kind or into and "in" or "0")) end
 end
 function P.touch(what, heard) -- a high five or a fist bump: once, whoever saw it first
@@ -79194,13 +79324,26 @@ function P.receive(text)
         if not (x and y and z) then P.n.bad = P.n.bad + 1 return end
         P.n.points_heard = P.n.points_heard + 1
         if CFG.vr and CFG.vr.pointed then pcall(CFG.vr.pointed, x, y, z, true) end
+    elseif k == "o" then -- (13.190)
+        local s, kind, n, label = v:match("^(%d+)|(%a+)|(%d+)|(.+)$")
+        if not s then P.offer = nil return end
+        if P.offer and P.offer.serial == s then P.offer.at = now return end
+        P.offer = { serial = s, kind = kind, n = tonumber(n), label = label:sub(1, 40), at = now }
+        P.n.offers_heard = (P.n.offers_heard or 0) + 1
+        if CFG.vr and CFG.vr.offered then pcall(CFG.vr.offered, P.offer) end
+    elseif k == "g" then if P.out and tostring(P.out.serial) == v then P.taken = true end -- (given in the add-on's own turn: X.left)
+    elseif k == "f" then
+        local way, l, r = v:match("^([+-])|([%d-]+)|([%d-]+)$")
+        P.f_theirs, P.f_theirs_at, P.f_way = way and P.numbers(l, r) or nil, now, way == "-" and -1 or 1
     else P.n.bad = P.n.bad + 1 end
 end
 function P.tick()
-    if P.mine == nil and P.theirs == nil and next(P.props) == nil then return end -- (nearly always)
-    if CFG.busy and CFG.busy.busy then P.props, P.mine, P.theirs = {}, nil, nil return end -- (they go down with the level: nothing of them is touched during a load)
+    if P.mine == nil and P.theirs == nil and P.offer == nil and next(P.props) == nil then return end -- (nearly always)
+    if CFG.busy and CFG.busy.busy then P.props, P.mine, P.theirs, P.offer, P.out, P.taken = {}, nil, nil, nil, nil, nil return end -- (they go down with the level: nothing of them is touched during a load)
     local now = os.clock()
-    if P.mine and now - P.sent_at > P.AGAIN_S and peer_present(now) then P.send("m|" .. P.mine) end
+    if P.mine and now - (P.mine_at or -100) > P.AGAIN_S and peer_present(now) then P.mine_at = now P.send("m|" .. P.mine) end -- (13.190: a clock of its own, other messages go out meanwhile)
+    if P.out and now - P.out.at > P.AGAIN_S and peer_present(now) then P.out.at = now P.send(P.out.text) end
+    if P.offer and (now - P.offer.at > P.TTL_S or not peer_present(now)) then P.offer = nil end
     if P.theirs and (now - P.theirs_at > P.TTL_S or not peer_present(now)) then P.theirs = nil end
     local mine, body = nil, CFG.body and CFG.body.go and CFG.body.xf or nil
     if P.mine then local go = player_object() mine = go and go:call("get_Transform") or nil end
@@ -79210,9 +79353,17 @@ end
 function P.report()
     local made = {}
     for key, c in pairs(P.props) do made[key] = c.bad and "could not be made" or c.drawn and "shown" or c.mc and "made, hidden" or "asked for" end
-    return { about = "13.189: what a VR player holds in the left hand, high fives, pointing (kind 106)", on = P.on, mine = P.mine, theirs = P.theirs, models = made, counts = P.n, errors = P.errors, last_error = P.last_error, lines = P.lines }
+    return { about = "13.189: what a VR player holds in the left hand, high fives, pointing (kind 106)", on = P.on, mine = P.mine, theirs = P.theirs, models = made, held_out = P.out and P.out.text, offered_to_me = P.offer and P.offer.label,
+        fingers = { mine = P.f_text, theirs = P.f_theirs ~= nil, way = P.way, flipped_by_hand = P.flip == true, learned = P.learned or "not yet (hold a gun in VR)", thumb_learned = P.thumb ~= nil }, counts = P.n, errors = P.errors, last_error = P.last_error, lines = P.lines }
 end
 net_on(P.MSG, function(p) if P.on then pcall(P.receive, tostring(p)) end end)
+if re.on_pre_application_entry then re.on_pre_application_entry("PrepareRendering", function() -- (13.190)
+    if not P.on or P.fingers_off then return end
+    local ok, err = pcall(P.their_fingers)
+    if ok then return end
+    P.finger_errors, P.last_error = (P.finger_errors or 0) + 1, "fingers: " .. tostring(err):sub(1, 200)
+    if P.finger_errors >= P.ERRORS_MAX then P.fingers_off = true P.note("their fingers are left to the animation after errors: " .. P.last_error) end
+end) end
 re.on_application_entry("LockScene", function()
     if not P.on then return end
     local ok, err = pcall(P.tick)

@@ -8,8 +8,10 @@ Never run with a headset. Both players need build 13.189. VR player: **VR suppor
 | B | Gun in hand. Left hand to the left hip, hold left grip, bring it to the gun | Ammunition in your hand, a buzz in both hands, the gun reloads. The other player saw it in your hand. The normal reload button still works |
 | C | Right hand to right hip / left hip / right shoulder / left chest, press right grip | The weapon on the cross's Right / Down / Up / Left comes out (put weapons there in the inventory first) |
 | D | Left hand on the chest, hold left grip. Right A = next item, B = put back. Let go at the other player | They get it |
+| D2 | (13.190) Magazine from the hip, or item from the chest, in the left hand: reach out towards the other player, keep the grip held | They are offered it. Flat screen: a bar "Hold F / A to take ...". In VR: they close a hand on yours. Nobody has to let go |
+| G | (13.190) Hold a gun for 2 seconds first. Then, left hand: grip = pointing; grip + trigger = thumbs up; also a thumb on X, Y or the stick = fist | Your fingers do it, and your body in the other game too. Fingers bend backwards: tick "My fingers bend the wrong way" |
 | E | Slap the other player's hand; then with the grips held, touch fists | One "High five!" / "Fist bump!" in both games, both VR players' hands buzz |
-| F | Left arm stretched out, hold left grip a moment, point at something | The other player gets a ping there; in a headset "HERE" stands there |
+| F | Left arm stretched out, hold left grip a moment (trigger NOT held), point at something | The other player gets a ping there; in a headset "HERE" stands there |
 
 Stop if it crashes: start again, the part that was being made switches itself off; send the report. Each part has its own box in that menu. Watch for: a weapon changing when you only wanted to aim with your hand at your hip (C), and pings you did not want (F).
 

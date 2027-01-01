@@ -1138,9 +1138,10 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
-        { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" } },
+        { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
+        { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
     HOLSTERS = { { "right shoulder", "LUp", { 0.08, 0.35, -0.30, 0.02, -0.06, 0.14 } }, { "left shoulder", "LLeft", { -0.36, -0.06, -0.42, -0.10, 0.0, 0.28 } },
         { "right hip", "LRight", { 0.06, 0.38, -0.95, -0.55, -0.08, 0.16 } }, { "left hip", "LDown", { -0.40, -0.06, -0.95, -0.50, -0.05, 0.30 } } },
@@ -1268,6 +1269,7 @@ function X.items()
         local id, low = tostring(e.id), tostring(e.id):lower()
         local cat = I and I.cat_cache and I.cat_cache[e.id]
         local heal = cat == 3 or low:find("herb") or low:find("remedy") or low:find("medicine")
+        local flame = low:find("flame") or low:find("acid") or low:find("burner") -- (13.190)
         local ammo = cat == 2 or low:find("bullet") or low:find("ammo")
         if not seen[id] and (heal or ammo or cat == 7 or low:find("chem") or low:find("gunpowder")) then
             seen[id] = true
@@ -1278,7 +1280,7 @@ function X.items()
             if n >= 1 then
                 local label = id
                 pcall(function() label = CFG.ids and CFG.ids.item_label and CFG.ids.item_label(id) or id:gsub("(%l)(%u)", "%1 %2") end)
-                local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and (low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or "handgun") or "medicine"
+                local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and (low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or flame and "flame" or "handgun") or "medicine"
                 table.insert(out, heal and 1 or #out + 1, { id = e.id, n = n, label = label, kind = kind })
             end
         end
@@ -1359,17 +1361,115 @@ function V.pointed(x, y, z, theirs)
     if theirs and V.headset() and head then V.tell(string.format("%s points at something, %.0f m away", CFG.vrplay.who(), dist(head, X.spot)), 5) end
 end
 
+-- ---- (13.190) holding it out: the left hand with a magazine or an item reaches towards the other player. They take it (F / A, or their hand round it: CFG.vrplay); nobody has to let go.
+function X.reaching(h)
+    local p, o, r, at = state.render_pos or state.remote and state.remote.pos, state.local_pos, pstat.remote, X.from_head(1)
+    if not (p and o and at) or r and r.downed or at[2] < -0.6 then return false end
+    local hand, me = math.sqrt((p.x - h.l.x) ^ 2 + (p.z - h.l.z) ^ 2), math.sqrt((p.x - o.x) ^ 2 + (p.z - o.z) ^ 2)
+    return me < X.OFFER_FAR_M and me - hand > X.OFFER_OUT_M and math.abs(p.y - o.y) < 1.5
+end
+function X.give_up_mag(H) -- which ammunition of my inventory a magazine stands for; false = none to spare
+    if H.spare == nil then
+        H.spare = false
+        for _, it in ipairs(X.items()) do if it.kind == H.kind then H.spare = it break end end
+    end
+    return H.spare
+end
+function X.hand_over(H, it)
+    X.hold = nil
+    CFG.vrplay.hold(nil)
+    if api.give.item(it.id, it.n) then X.n.gave = X.n.gave + 1 V.buzz(0.25, 1.0, true)
+    else X.n.not_given = X.n.not_given + 1 V.buzz(0.05, 0.3, true) end -- (why not is said by give.item itself, in the chat and so in the headset)
+end
+function X.offer(now, h, H) -- true = it was handed over
+    local P = CFG.vrplay
+    if H.offered and P.taken then X.n.taken = (X.n.taken or 0) + 1 X.hand_over(H, H.offered) return true end
+    if not X.set.pass or not peer_present(now) then return false end
+    local out = X.reaching(h) and not (H.what == "mag" and X.to_gun(h) < X.GUN_M + 0.1)
+    local it = H.what == "item" and H.list[H.i] or nil
+    if H.offered and (it and it ~= H.offered or not out and now - H.out_at > 0.5) then H.offered = nil P.hold_out(nil) end -- (another item, or the hand is back)
+    if not out then H.since = nil return false end
+    H.out_at, H.since = now, H.since or now
+    if H.offered or now - H.since < X.OFFER_S then return false end
+    it = it or X.give_up_mag(H)
+    if not it then
+        if not H.said then H.said = true V.tell("No ammunition to spare for this gun (the last one stays with you)", 4, true) end
+        return false
+    end
+    H.offered = it
+    P.hold_out(it)
+    V.buzz(0.08, 0.6, true)
+    V.tell(string.format("You hold out %s x%d: %s can take it", it.label, it.n, P.who()), 4, true)
+    return false
+end
+function V.offered(o) if V.headset() then V.tell(string.format("%s holds out %s x%d: close your hand on it", CFG.vrplay.who(), o.label, o.n), 5, true) end end
+function X.take(h, l, r) -- a grip closing on the hand that holds something out to me; returns which of my hands did
+    local o, t = CFG.vrplay.offer, X.their_hands()
+    if not o or not t then X.at_offer = nil return nil end
+    local near = dist(h.l, t.l) < X.TAKE_M and "l" or dist(h.r, t.l) < X.TAKE_M and "r" or nil
+    if dist(h.r, t.l) < X.TAKE_M and r then near = "r" end
+    if near and near ~= X.at_offer then V.buzz(0.04, 0.4, near == "l") end
+    X.at_offer = near
+    if not near or not (near == "l" and l or near == "r" and r) then return nil end
+    if CFG.vrplay.take() then X.n.took = (X.n.took or 0) + 1 V.buzz(0.2, 1.0, near == "l") end
+    return near
+end
+X.OFFER_FAR_M, X.OFFER_OUT_M, X.OFFER_S, X.TAKE_M = 1.8, 0.35, 0.25, 0.24
+
+-- ---- (13.190) fingers, from the buttons: all that REFramework tells a script, the same for every controller. A Valve Index's own finger tracking is not among it.
+-- Grip alone = pointing. Grip + trigger = thumbs up. Grip + trigger + the thumb on A, B or the stick = a fist; grip near their hands = a fist too (fist bump). Nothing pressed = the game's own hand.
+function X.keys(left) -- trigger, thumb
+    local t, b = false, false
+    pcall(function()
+        local s = left and vrmod:get_left_joystick() or vrmod:get_right_joystick()
+        t = vrmod:is_action_active(vrmod:get_action_trigger(), s) == true
+        b = vrmod:is_action_active(vrmod:get_action_a_button(), s) == true or vrmod:is_action_active(vrmod:get_action_b_button(), s) == true or vrmod:is_action_active(vrmod:get_action_joystick_click(), s) == true
+        if b then return end
+        local a = left and vrmod:get_left_stick_axis() or vrmod:get_right_stick_axis()
+        b = a ~= nil and a.x * a.x + a.y * a.y > 0.09
+    end)
+    return t, b
+end
+function X.shape(grip, trigger, thumb, fist)
+    if grip then
+        if fist or trigger and thumb then return "99999" end
+        return trigger and "09999" or "70999"
+    end
+    return trigger and "46111" or nil
+end
+function X.fingers(h, gl, gr)
+    local P, t = CFG.vrplay, X.their_hands()
+    P.flip = X.set.finger_flip == true
+    if not X.set.fingers then P.fingers(nil, nil) return end
+    local function near(a) return t ~= nil and math.min(dist(a, t.l), dist(a, t.r)) < 0.5 end
+    local l, r, steady = nil, nil, false
+    pcall(function() steady = re8vr.was_gripping_weapon == true end)
+    if X.hold then l = "66666" elseif not steady then local tr, th = X.keys(true) l = X.shape(gl, tr, th, near(h.l)) end
+    if not X.weapon() then local tr, th = X.keys(false) r = X.shape(gr, tr, th, near(h.r)) end -- (a weapon in it: the game's own grip)
+    P.fingers(l, r)
+end
+function X.pose_mine() -- just before PrepareRendering, as REFramework's own arms: after the animation, before the picture
+    local P, now = CFG.vrplay, os.clock()
+    if not (P and P.fingers) then return end
+    if not V.was_active or CFG.busy and CFG.busy.busy then P.f_mine, P.hand_mine = nil, {} return end
+    if not V.joints then return end
+    local _, xf = V.rig(now)
+    if not xf then return end
+    if not P.learned and V.is_gun and not V.hands_why_not() and now - (X.learn_at or -100) > 1 then X.learn_at = now P.learn(xf) end
+    P.pose(P.hand_mine, xf, P.f_mine, P.closes(), now)
+end
+
 -- ---- the left hand: one grip, one thing. Where it is when the grip closes decides what
 function X.left(now, h, grip, edge)
     local H, S = X.hold, X.set
+    if H and X.offer(now, h, H) then return end -- (13.190)
     if H and not grip then
+        if H.what == "mag" and H.offered and X.near_them(h) then X.hand_over(H, H.offered) return end -- (13.190: put into their hand)
         X.hold = nil
         CFG.vrplay.hold(nil)
         if H.what == "mag" then X.n.mags_dropped = X.n.mags_dropped + 1 return end
         if not X.near_them(h) then X.n.put_back = X.n.put_back + 1 V.buzz(0.05, 0.3, true) return end
-        local it = H.list[H.i]
-        if api.give.item(it.id, it.n) then X.n.gave = X.n.gave + 1 V.buzz(0.25, 1.0, true)
-        else X.n.not_given = X.n.not_given + 1 V.buzz(0.05, 0.3, true) end -- (why not is said by give.item itself, in the chat and so in the headset)
+        X.hand_over(H, H.list[H.i])
         return
     end
     if H and H.what == "mag" then
@@ -1396,9 +1496,9 @@ function X.left(now, h, grip, edge)
     if edge and not steady then
         X.out_done = false
         if S.reload and V.is_gun and not X.other_mod(now) and X.inside(p, X.BELT) then
-            X.hold = { what = "mag" }
+            X.hold = { what = "mag", kind = X.gun_kind() }
             X.n.mags = X.n.mags + 1
-            CFG.vrplay.hold(X.gun_kind())
+            CFG.vrplay.hold(X.hold.kind)
             V.buzz(0.08, 0.7, true)
             return
         elseif S.pass and peer_present(now) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
@@ -1413,7 +1513,7 @@ function X.left(now, h, grip, edge)
         end
     end
     -- held out in front, away from the gun and not reaching for a downed player: pointing
-    local out = S.point and not steady and not X.out_done and peer_present(now) and p[3] > X.POINT_OUT_M and p[2] > -0.40 and p[2] < 0.25 and dist(h.l, h.r) > 0.25 and not (r and r.downed) and not X.near_them(h)
+    local out = S.point and not X.keys(true) and not steady and not X.out_done and peer_present(now) and p[3] > X.POINT_OUT_M and p[2] > -0.40 and p[2] < 0.25 and dist(h.l, h.r) > 0.25 and not (r and r.downed) and not X.near_them(h)
     if not out then X.out_since = nil return end
     X.out_since = X.out_since or now
     if now - X.out_since >= X.POINT_S then X.out_done, X.out_since = true, nil X.run("point", X.point, now, h) end
@@ -1569,22 +1669,28 @@ end
 -- ---- once a turn, from V.frame, with a headset on and the controllers awake
 function X.tick(now)
     X.run("tag", T.tick, now)
+    if not (CFG.vrplay and CFG.vrplay.fingers) then return end -- (13.190: an older re7mp.lua than this file: an error a frame here would switch the whole add-on off)
     local gl, gr = V.grips()
     local el, er = gl and not X.was_l, gr and not X.was_r
     X.was_l, X.was_r = gl, gr
     local h = V.my_hands(now)
     if not h or not X.free(now) then
         if X.hold then X.hold = nil X.n.put_back = X.n.put_back + 1 CFG.vrplay.hold(nil) end
-        X.over, X.out_since, X.last = nil, nil, nil
+        X.over, X.out_since, X.last, X.took = nil, nil, nil, nil
+        if CFG.vrplay.fingers then CFG.vrplay.fingers(nil, nil) end
         return
     end
+    X.run("fingers", X.fingers, h, gl, gr) -- (13.190)
+    -- a hand that took something does nothing else until it opens again
+    if not X.hold then X.took = X.run("take", X.take, h, el, er) or X.took end
+    if X.took == "l" then if gl then gl, el = false, false else X.took = nil end elseif X.took == "r" then if gr then gr, er = false, false else X.took = nil end end
     X.run("left hand", X.left, now, h, gl, el)
     if X.set.holsters and not X.other_mod(now) then X.run("holsters", X.holsters, now, gr, er) end
-    if X.set.touch then X.run("touch", X.touch, now, h, gl, gr) end
+    if X.set.touch and not CFG.vrplay.offer then X.run("touch", X.touch, now, h, gl, gr) end
 end
 function X.stop() -- the headset is off
     X.hold, X.press, X.was_l, X.was_r, X.last = nil, nil, false, false, nil
-    if CFG.vrplay then pcall(CFG.vrplay.hold, nil) end
+    if CFG.vrplay then pcall(CFG.vrplay.hold, nil) pcall(CFG.vrplay.fingers, nil, nil) end
     for _, t in pairs(T.list) do t.want = nil end
     X.job(function() X.run("tag", T.work) end)
 end
@@ -1644,6 +1750,7 @@ function V.frame()
     if not V.moments_on then
         V.moments_on = true
         pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
+        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) end)) end -- (13.190)
         for _, nm in ipairs(V.m.ORDER) do
             if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end
         end
