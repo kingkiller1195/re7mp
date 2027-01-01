@@ -1,4 +1,26 @@
-# Unlockable characters: the plan (28 Dec 2026, nothing built yet)
+# Unlockable characters: what is built, and the plan of 28 Dec 2026
+
+## What is built (13.187, 1 Jan 2027): who is earned for what
+
+The owner's list. `character_unlocks()` and `RankCard::open_by` in `src/rank_card.hpp`; the words are in `src/character.hpp`. A badge earned earlier counts.
+
+| Character | For | By |
+|---|---|---|
+| Molded / blade arm / fat Molded | the main game on Two players / Nightmare / Nightmare and Madhouse | badges `two`, `nig`, `mad` |
+| Jack, Marguerite, Lucas (before) | Daughters with a friend, any ending (READ: the bad one is noted as cleared too) | badge `ddau` |
+| Hoffman | one round of 21 won against a friend | `duel.rounds` |
+| Lucas (Not a Hero) | Not a Hero with a friend | badge `dnah` |
+| White Molded (slim, Em4600) | Not a Hero, balancing Hard or Nightmare | `open_by` |
+| Fat white Molded (Em4400) | Not a Hero on Professional | `open_by` |
+| Lucas (mutated) | Not a Hero, Professional and Nightmare balancing | `open_by` |
+| Swamp Molded | End of Zoe with a friend | badge `deoz` |
+| Swamp Man | End of Zoe, balancing Hard or Nightmare | `open_by` |
+
+Free for everybody: Zoe (the house), Mia (Daughters), Mia (denim jacket), the bloody soldier, the soldier of End of Zoe.
+
+**How hard it was** (`CFG.badges.follow`): the EASIEST balancing and difficulty the episode was really played on together (30 s on end or 150 s in all), kept over a closed game, begun anew with a new game. 10 minutes together at least. It can be edited on the player's own PC, like all badges.
+
+---
 
 The owner's idea: beat the game on a balancing preset and earn a Molded to play as; the co-op saves say which balancing they were played on; no reward for lowering it mid run, and no false alarm.
 

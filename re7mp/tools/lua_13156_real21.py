@@ -78,5 +78,20 @@ check(g(j, "V.left") is True, "leaving the table is heard")
 h.execute("PEER = false V.on = false"); check(not g(h, "V.sit(CLOCK)"), "alone nobody sits down")
 h.execute("PEER = true LOBBY4 = true"); check(not g(h, "V.sit(CLOCK)"), "not with three or four players")
 check([g(h, "(function() V.game = %d return V.trap() end)()" % i) for i in (1, 2, 3, 4)] == [0, 1, 2, 0], "fingers, electricity, the saw, fingers")
+# (13.187) a hit is told at the press; my own card comes a second later and must not be stopped by the guard (SEEN: "the card was on the right but not on the left"); a draw nobody announced outside my turn still is
+t = copy("host")
+t.execute("""PRE = {} sdk.hook = function(m, pre) PRE[m] = pre end sdk.to_managed_object = function(x) return x end
+sdk.find_type_definition = function(n) return { get_method = function(_, m) return n .. "." .. m end } end
+pcall(V.install) V.on, V.seed, V.f, V.s = true, 5, { pl = {} }, {} V.state_of = function() return "DrawCard" end
+V.game, V.deal = 1, 1 V.dealt(master(11)) V.first, V.begun, V.eaten, V.moves, MIXED = true, true, {}, {}, 0 V.shuffle_for_hit = function() MIXED = MIXED + 1 end""")
+t.execute("V.told_early('Hit')")
+check(t.eval("table.concat(V.moves) == 'd' and V.whose() == 'they' and V.tell_now == true"), "a hit is told at the press")
+t.execute("TAKE = PRE['app.FsmCardGame.CardGameTakeCard.start'] R1 = TAKE({}) ")
+check(t.eval("TAKE ~= nil and R1 ~= 1 and #V.moves == 1 and MIXED == 1"), "my own card comes, the stock shuffled once, the move told once")
+t.execute("R2 = TAKE({})")
+check(t.eval("R2 == 1 and #V.moves == 1"), "another draw outside my turn is stopped")
+# (13.187) the joiner sits first: the table waits with its first deal, and still does when the host's deck comes
+f = copy("join"); f.execute("V.sit(CLOCK) V.wait_deal = true V.heard('v|13.156|4711|1|1000||0|', CLOCK)")
+check(f.eval("V.seed == 4711 and V.wait_deal == true"), "the joiner sat first: the first deal still waits for its go")
 print("all fine" if bad == 0 else "%d wrong" % bad)
 raise SystemExit(1 if bad else 0)

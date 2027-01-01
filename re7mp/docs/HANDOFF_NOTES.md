@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude J: 13.187, fifteen new characters and what unlocks them; 21: the chair, fingers, own hands, the mouse, a hit at once. NOT released, no play session
+Two linked copies on one PC. "SEEN" = there. Who earns what: `UNLOCKS.md`. Read first in a report: `my_own_body` (why, errors), `hair`, the 21 block (`opponent`), `this_episode_counts_as`.
+- **Characters:** all fifteen of the sheet, SEEN as the other player's body and as my own hands. Ten are locked, and the three Molded of 28 Dec can be earned now too (badges `two`, `nig`, `mad`). On the sheet 12 and 13 had each other's name: Em4400 (12) is the fat white Molded, Em4600 (13) the slim one; the owner's unlocks went by the numbers.
+- **Own body, PROVEN:** a model's first object never gets ready by itself, and the mod waited 12 s for it (twice for some): "only mias first person model loaded". A new one is made every 3 s now: on after 5 s the first time, 0.7 s later on. And a body with too few joints switched everybody's own body off for the session.
+- **In my own view** the fat white Molded and the mutated Lucas have the slim white one's arms; both soldiers' helmets are off (materials). **Mutated Lucas** is 55 % (his hip stands at 1.82 m).
+- **21, the chair** (`CFG.foe21`), READ and SEEN: characters from the game's files had no head there, Molded were refused, Mia showed both faces. **Fingers:** `Em9800Control.cutFinger` hides a part of his mesh, 1 = pinky; the character loses the same one, a Molded the claw (`Rw_04 02 01 03 05`), and has it back when his is back.
+- **21, my own hands** are my character's (`table21` in `CFG.myself.want`), my cut fingers by the machine's `FingerCutEndBit`. A Molded's places are copied without its head (`F.follow_me`).
+- **21, the mouse:** pointing at "Play 21 Versus" chooses it, a click sits down (`V.mouse`). SEEN at 1264 x 711 only.
+- **21 at the table:** claws lie along the fingers they stand for (`F.lay`), blade arms stay off (`F.BLADES`: one stood through the table like a horn), the mutated Lucas keeps his own proportions (`F.pose`).
+- **21, two hangs, SEEN:** the joiner sat down first and his first deal was forgotten when the host's deck came (`V.new_match`); the table's master machine was still off when the others were found, and was never looked for again (`V.find`).
+- **21, a hit** was told 1.2 s after the press (MEASURED), now at it (`V.told_early`). My first version stopped my own card (the guard "outside my turn"): found by the owner, now in `tools/lua_13156_real21.py`.
+- **Marguerite's hair** is cloth (`GpuCloth`, `em3170_sim.gpuc`, `em3870_sim.gpuc`): made by `CFG.hair`, `cloth_runs` true.
+- **Title cassettes:** kept when the list of players is another one for a moment, and when the file is read while it is written.
+- **The matches:** game 1 whole with an earlier build of today (won by A, electricity begun), and three rounds with the last one, every result mirrored; then both windows were closed from outside (no dump, no Windows error, the link programs too).
+- **NOT tried:** fingers given back in game 4 by a real game (only by switching the parts by hand, SEEN), the saw with the new characters, the last form of the two hang fixes from a fresh start, the small Lucas walking with a gun, a real ending of Not a Hero or End of Zoe with the new record (`CFG.badges.follow`), any unlock in a real session, players 3 and 4 as the new characters, VR, other shapes of the screen with the mouse, voices of the new ones (Jack, Marguerite, Mia and Zoe borrow their own).
+
 ## 1 Jan 2027, Claude J: 13.186, Mia had the evil Mia's eyes; her new picture. NOT released, no play session
 - **Cause, PROVEN:** her eyes are ONE layer for both Mias (`em2050_Eye_Blend`), mixed by its `BlendIntensity`. The game's `Em2000FaceModeController.getTargetBlendRate` gives 1 for the friendly Mia and 0 for the evil one; the file's own value is 0, and we only switched the skin.
 - **Changed:** `CFG.body.face.eyes` writes 1 wherever her skin layers are set (the other player's body, players 3 and 4). The enemy Mia keeps hers. SEEN on the other player's body: dark, pale and right eyes side by side, then set by the mod itself.

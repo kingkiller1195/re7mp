@@ -20,7 +20,7 @@ namespace re7mp {
 struct CharacterChoice {
     const char* key;    // what is written to the file (and what the script knows)
     const char* label;  // what the window shows
-    const char* locked = nullptr;  // (13.116) not to be chosen yet: what it will be earned for
+    const char* locked = nullptr;  // (13.116) to be earned: what for
 };
 
 inline const std::vector<CharacterChoice>& character_choices() {
@@ -50,6 +50,22 @@ inline const std::vector<CharacterChoice>& character_choices() {
         {"molded", "Molded", "beat the game on the Two players balancing"},  // 13.116: docs/UNLOCKS.md
         {"molded_blade", "Molded (blade arm)", "beat the game on the Nightmare balancing"},
         {"molded_fat", "Fat Molded", "beat Madhouse on the Nightmare balancing"},
+        // (13.187, 1 Jan, the owner, of a sheet of fifteen: "all added") five for everybody, ten to be earned; what opens them: kCharacterUnlocks (rank_card.hpp)
+        {"zoe_story", "Zoe Baker (the house)"},
+        {"mia_daughters", "Mia Winters (Daughters)"},
+        {"mia_jacket", "Mia Winters (denim jacket)"},
+        {"soldier_dirty", "Umbrella soldier (bloody)"},
+        {"soldier_wet", "Umbrella soldier (End of Zoe)"},
+        {"jack_before", "Jack Baker (before)", "finish Daughters with a friend, any ending"},
+        {"marguerite_before", "Marguerite Baker (before)", "finish Daughters with a friend, any ending"},
+        {"lucas_before", "Lucas Baker (before)", "finish Daughters with a friend, any ending"},
+        {"hoffman", "Hoffman (21)", "win a round of 21 against a friend"},
+        {"lucas_nah", "Lucas Baker (Not a Hero)", "finish Not a Hero with a friend"},
+        {"swamp_man", "Swamp Man (End of Zoe)", "finish End of Zoe with a friend on the Hard balancing"},
+        {"molded_white", "White Molded (Not a Hero)", "finish Not a Hero with a friend on the Hard balancing"},
+        {"molded_white_fat", "Fat white Molded (Not a Hero)", "finish Not a Hero with a friend on Professional"},
+        {"molded_swamp", "Swamp Molded (End of Zoe)", "finish End of Zoe with a friend"},
+        {"lucas_mutated", "Lucas Baker (mutated)", "finish Not a Hero with a friend on Professional and the Nightmare balancing"},
     };
     return v;
 }
@@ -75,17 +91,17 @@ inline uint64_t character_seq_now() {
 inline std::filesystem::path character_file(const std::filesystem::path& data_dir) { return data_dir / "re7mp_char.json"; }
 
 // Writes the choice (through a temporary file, so the script never reads half of it). False: bad key, or the folder can't be written.
-inline bool write_character_choice(const std::filesystem::path& data_dir, const std::string& key, uint64_t seq, bool creator = false) {  // creator: (13.148) may take a locked one
-    if (!character_valid(key) || (character_locked(key) && !creator)) return false;
+// mine: (13.187) the locked ones that are open on this PC, "molded hoffman": the script lets its own panel choose those too.
+inline bool in_words(const std::string& words, const std::string& w) { return !w.empty() && (" " + words + " ").find(" " + w + " ") != std::string::npos; }
+inline bool write_character_choice(const std::filesystem::path& data_dir, const std::string& key, uint64_t seq, bool creator = false, const std::string& mine = "") {  // creator: (13.148) may take a locked one
+    if (!character_valid(key) || (character_locked(key) && !creator && !in_words(mine, key))) return false;
     std::error_code ec;
     std::filesystem::create_directories(data_dir, ec);
     const auto tmp = data_dir / "re7mp_char.tmp";
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
-        char buf[128];
-        std::snprintf(buf, sizeof(buf), "{\"character\":\"%s\",\"seq\":%llu%s}\n", key.c_str(), static_cast<unsigned long long>(seq), character_locked(key) ? ",\"open\":true" : "");
-        f << buf;
+        f << "{\"character\":\"" << key << "\",\"seq\":" << seq << (creator && character_locked(key) ? ",\"open\":true" : "") << (mine.empty() ? "" : ",\"mine\":\"" + mine + "\"") << "}\n";
         if (!f) return false;
     }
     std::filesystem::rename(tmp, character_file(data_dir), ec);  // fails if the script has the file open; the caller may try again
@@ -93,7 +109,7 @@ inline bool write_character_choice(const std::filesystem::path& data_dir, const 
 }
 
 // Reads the file. False: not there, damaged, or the key is not one of the known characters.
-inline bool read_character_choice(const std::filesystem::path& data_dir, std::string& key, uint64_t& seq) {
+inline bool read_character_choice(const std::filesystem::path& data_dir, std::string& key, uint64_t& seq, std::string* mine = nullptr) {
     std::ifstream f(character_file(data_dir), std::ios::binary);
     if (!f) return false;
     std::stringstream ss;
@@ -103,6 +119,7 @@ inline bool read_character_choice(const std::filesystem::path& data_dir, std::st
     const auto* c = v.get("character");
     if (!c || c->type != mini::Value::Type::Str || !character_valid(c->str)) return false;
     key = c->str;
+    if (const auto* m = v.get("mine"); mine) *mine = m ? m->str : std::string();
     const auto* s = v.get("seq");
     seq = (s && s->type == mini::Value::Type::Num && s->num >= 0) ? static_cast<uint64_t>(s->num) : 0;
     return true;
@@ -110,13 +127,13 @@ inline bool read_character_choice(const std::filesystem::path& data_dir, std::st
 
 // Makes the file say this key: nothing is written when it already does (so the script is not told again for nothing). True: the file now
 // says it (written now, or it said so already).
-inline bool sync_character_choice(const std::filesystem::path& data_dir, const std::string& key, bool* wrote = nullptr, bool creator = false) {
+inline bool sync_character_choice(const std::filesystem::path& data_dir, const std::string& key, bool* wrote = nullptr, bool creator = false, const std::string& mine = "") {
     if (wrote) *wrote = false;
     if (!character_valid(key)) return false;
-    std::string have;
+    std::string have, had;
     uint64_t seq = 0;
-    if (read_character_choice(data_dir, have, seq) && have == key) return true;
-    if (!write_character_choice(data_dir, key, character_seq_now(), creator)) return false;
+    if (read_character_choice(data_dir, have, seq, &had) && have == key && had == mine) return true;
+    if (!write_character_choice(data_dir, key, character_seq_now(), creator, mine)) return false;
     if (wrote) *wrote = true;
     return true;
 }

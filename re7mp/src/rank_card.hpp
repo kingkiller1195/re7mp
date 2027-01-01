@@ -124,7 +124,9 @@ struct Picture { const char* key; const char* name; int points; };
 inline const std::vector<Picture>& pictures() {
     static const std::vector<Picture> v = {{"ethan", "Ethan", 0}, {"mia", "Mia", 1}, {"pete", "Pete", 2}, {"clancy", "Clancy", 2}, {"andre", "Andre", 3}, {"deputy", "Deputy", 4}, {"alan", "Alan", 5}, {"crew", "Ship's crew", 6},
         {"crew_dirty", "Filthy crew", 7}, {"worker", "Worker", 8}, {"zoe", "Zoe", 9}, {"beret", "Headless", 10}, {"lucas", "Lucas", 11}, {"marguerite", "Marguerite", 12}, {"jack", "Jack", 13}, {"chris", "Chris", 14}, {"joe", "Joe", 15},
-        {"soldier", "Soldier", 17}, {"eveline", "Eveline", 19}, {"zoe_infected", "Infected Zoe", 21}, {"molded", "Molded", 23}, {"jack_saw", "Saw Jack", 26}, {"molded_blade", "Blade arm", 30}, {"molded_fat", "Fat Molded", 34}};
+        {"soldier", "Soldier", 17}, {"eveline", "Eveline", 19}, {"zoe_infected", "Infected Zoe", 21}, {"molded", "Molded", 23}, {"jack_saw", "Saw Jack", 26}, {"molded_blade", "Blade arm", 30}, {"molded_fat", "Fat Molded", 34},
+        // (13.187)
+        {"zoe_story", "House Zoe", 10}, {"mia_daughters", "Mia 2017", 6}, {"mia_jacket", "Jacket Mia", 4}, {"soldier_dirty", "Bloodied", 18}, {"soldier_wet", "Wet soldier", 19}, {"jack_before", "Jack 2014", 14}, {"marguerite_before", "Marge 2014", 13}, {"lucas_before", "Lucas 2014", 12}, {"hoffman", "Hoffman", 16}, {"lucas_nah", "Hero Lucas", 20}, {"swamp_man", "Swamp Man", 27}, {"molded_white", "White one", 29}, {"molded_white_fat", "Fat white", 31}, {"molded_swamp", "Bog Molded", 25}, {"lucas_mutated", "Lucas, last", 36}};
     return v;
 }
 inline int picture_at(const std::string& key) {
@@ -406,9 +408,10 @@ struct CardFacts {
     std::vector<Run> runs;
     int round = 0;             // the highest round of endless Nightmare that was reached
     double speedrun_s = -1;    // the best valid speedrun, -1 = none
-    struct Episode { int n = 0; std::string key; bool both = false; };  // (13.149) a DLC that came to its end: 1, 2, 3 ...; was the other player in it
+    struct Episode { int n = 0; std::string key; bool both = false; int rank = 0, diff = 0, s = 0; };  // (13.187: the easiest balancing and difficulty it was played on together, and for how long)
+     // (13.149) a DLC that came to its end: 1, 2, 3 ...; was the other player in it
     std::vector<Episode> eps;
-    int helped = 0, won21 = 0, clean21 = 0, exact21 = 0;  // friends helped up; 21 against each other: games, games without losing a life, rounds with exactly 21
+    int helped = 0, won21 = 0, clean21 = 0, exact21 = 0, rounds21 = 0;  // friends helped up; 21 against each other: games, games without losing a life, rounds with exactly 21
     struct Live { int round = 0, k = 0; std::string id, ep; bool both = false; } live;  // (13.130) what is going on now: endless round (0 = none), the main game's run and its part
     std::string clock_id;      // the speedrun that is going on, "" = none
     double clock_s = 0;
@@ -447,10 +450,10 @@ inline void read_script_facts(const std::string& text, CardFacts& f) {  // re7mp
     if (const auto* e = v.get("eps"); e && e->type == mini::Value::Type::Arr)  // (13.149)
         for (const auto& x : e->arr) {
             const auto *key = x.get("key"), *both = x.get("both");
-            if (const int n = json_int(x.get("n"), 1, 1000000, 0); n && key) f.eps.push_back({n, key->str.substr(0, 8), both && both->type == mini::Value::Type::Bool && both->b});
+            if (const int n = json_int(x.get("n"), 1, 1000000, 0); n && key) f.eps.push_back({n, key->str.substr(0, 8), both && both->type == mini::Value::Type::Bool && both->b, json_int(x.get("rank"), 0, 3, 0), json_int(x.get("diff"), 0, 2, 0), json_int(x.get("s"), 0, 1000000, 0)});
         }
     f.helped = json_int(v.get("helped"), 0, 1000000, 0);
-    if (const auto* d = v.get("duel")) f.won21 = json_int(d->get("won"), 0, 1000000, 0), f.clean21 = json_int(d->get("clean"), 0, 1000000, 0), f.exact21 = json_int(d->get("exact"), 0, 1000000, 0);
+    if (const auto* d = v.get("duel")) f.won21 = json_int(d->get("won"), 0, 1000000, 0), f.clean21 = json_int(d->get("clean"), 0, 1000000, 0), f.exact21 = json_int(d->get("exact"), 0, 1000000, 0), f.rounds21 = json_int(d->get("rounds"), 0, 1000000, 0);
 }
 inline void read_speedruns(const std::string& text, CardFacts& f) {  // re7mp/speedrun.json: "best" holds only valid runs, by category; the eighth split is the end
     mini::Value v;
@@ -505,8 +508,17 @@ inline bool read_re8_facts(const std::string& text, Re8Facts& out) {  // false: 
 }
 
 // ---- the card itself
+// (13.187, 1 Jan, the owner's list) WHAT OPENS A LOCKED CHARACTER. A badge that is earned for the same thing does it by itself, also one from before; the others are written down when it happens (RankCard::opened).
+struct CharacterUnlock { const char* character; const char* badge; };
+inline const std::vector<CharacterUnlock>& character_unlocks() {
+    static const std::vector<CharacterUnlock> v = {{"molded", "two"}, {"molded_blade", "nig"}, {"molded_fat", "mad"},  // UNLOCKS.md, 28 Dec
+        {"jack_before", "ddau"}, {"marguerite_before", "ddau"}, {"lucas_before", "ddau"}, {"lucas_nah", "dnah"}, {"molded_swamp", "deoz"}, {"hoffman", "t21w"},  // (a game of 21 is won by winning rounds)
+        {"swamp_man", nullptr}, {"molded_white", nullptr}, {"molded_white_fat", nullptr}, {"lucas_mutated", nullptr}};
+    return v;
+}
 struct RankCard {
     std::map<std::string, std::string> earned;  // key -> the day
+    std::map<std::string, std::string> opened;  // (13.187) characters, by their key -> the day
     double together_s = 0;                      // played with a real second player
     int round = 0;
     double speedrun_s = -1;
@@ -517,6 +529,15 @@ struct RankCard {
     int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op, 3 = a tester); not kept in this file
     int reach() const { return creator == 1 ? kCreatorOnly : creator ? kCreatorOnly - 1 : points(); }  // what is unlocked
 
+    bool opens(const std::string& character) const {  // (13.187) a locked character that was earned here
+        for (const auto& u : character_unlocks()) if (character == u.character) return opened.count(character) != 0 || (u.badge && earned.count(u.badge) != 0);
+        return false;
+    }
+    std::string open_characters(bool all) const {  // "molded hoffman"; all: a creator
+        std::string s;
+        for (const auto& u : character_unlocks()) if (all || opens(u.character)) s += (s.empty() ? "" : " ") + std::string(u.character);
+        return s;
+    }
     int points() const {
         int p = 0;
         for (const auto& e : earned) if (const int i = badge_at(e.first); i >= 0) p += badges()[static_cast<size_t>(i)].metal == 3 ? 4 : badges()[static_cast<size_t>(i)].metal;
@@ -564,7 +585,7 @@ struct RankCard {
             w_.round = w_.first = 0, w_.id.clear(), w_.k = -1, w_.clock = -1;
             w_.counted = false, w_.ep.clear(), w_.ep_s = 0;
         } else {
-            watch_more(f, n, dt, with, give, say);
+            watch_more(f, n, dt, with, today, give, say);
             // endless Nightmare: a boss counts when the two rounds before it, its own and the start of the next went by here
             const int r = f.live.round;
             if (r != 0 && r != w_.round) {  // (0: between two waves, or no run)
@@ -643,10 +664,10 @@ struct RankCard {
     }
     // (13.149) The ends of the DLCs, helping, 21: numbers that only go up. What they are when RE7 or this window is started gives nothing, what they go up by counts.
     template <class Give, class Say>
-    void watch_more(const CardFacts& f, const Now& n, double dt, bool with, const Give& give, const Say& say) {
+    void watch_more(const CardFacts& f, const Now& n, double dt, bool with, const std::string& today, const Give& give, const Say& say) {
         int last = 0;
         for (const auto& e : f.eps) last = std::max(last, e.n);
-        if (!w_.counted || last < w_.ep_n) w_.counted = true, w_.ep_n = last, w_.helped = f.helped, w_.won21 = f.won21, w_.clean21 = f.clean21, w_.exact21 = f.exact21;
+        if (!w_.counted || last < w_.ep_n) w_.counted = true, w_.ep_n = last, w_.helped = f.helped, w_.won21 = f.won21, w_.clean21 = f.clean21, w_.exact21 = f.exact21, w_.rounds21 = f.rounds21;
         if (!f.live.ep.empty() && f.live.ep != w_.ep) w_.ep = f.live.ep, w_.ep_s = 0;  // (empty: a load, the menu)
         if (f.live.both && n.together && f.live.ep == w_.ep) w_.ep_s += dt;
         for (const auto& e : f.eps) {
@@ -654,7 +675,7 @@ struct RankCard {
             w_.ep_n = e.n;
             const std::string k = "d" + e.key;
             if (badge_at(k) < 0) continue;
-            if (e.both && with && e.key == w_.ep && w_.ep_s >= (e.key == "bir" ? kPartyS : kEpisodeS)) give(k, true), w_.proof[k] = n.t;
+            if (e.both && with && e.key == w_.ep && w_.ep_s >= (e.key == "bir" ? kPartyS : kEpisodeS)) give(k, true), w_.proof[k] = n.t, open_by(e, today, say);
             else say(k + std::to_string(e.n), "A DLC was finished, but it gives no badge: " + std::string(e.both && with ? "too little of it was played together while this window was open." : "the other player was not in it at its end."));
             w_.ep_s = 0;
         }
@@ -662,8 +683,24 @@ struct RankCard {
         if (f.helped > w_.helped && with) helped = std::min(helped + std::min(f.helped - w_.helped, 5), 100000);
         w_.helped = f.helped;
         give("rev", helped >= 1), give("rev25", helped >= 25);
+        if (with && f.rounds21 > w_.rounds21) opened.emplace("hoffman", today);  // (13.187)
+        w_.rounds21 = f.rounds21;
         if (with) give("t21w", f.won21 > w_.won21), give("t21c", f.clean21 > w_.clean21), give("t21x", f.exact21 > w_.exact21);
         w_.won21 = f.won21, w_.clean21 = f.clean21, w_.exact21 = f.exact21;
+    }
+    // (13.187) What an end of Not a Hero or End of Zoe opens by how hard it was. The balancing exists only in co-op. kUnlockS: that long it has to have been played together, or a save just before the end would do.
+    static constexpr int kUnlockS = 600;
+    template <class Say>
+    void open_by(const CardFacts::Episode& e, const std::string& today, const Say& say) {
+        if (e.key != "nah" && e.key != "eoz") return;
+        static const char* const kRank[] = {"no balancing preset", "Two players", "Hard", "Nightmare"};
+        static const char* const kDiff[] = {"Casual", "Normal", "Professional"};
+        const bool nah = e.key == "nah", enough = e.s >= kUnlockS;
+        const auto open = [&](const char* c, bool yes) { if (yes && enough) opened.emplace(c, today); };
+        if (nah) open("molded_white_fat", e.diff >= 2), open("molded_white", e.rank >= 2), open("lucas_mutated", e.diff >= 2 && e.rank >= 3);
+        else open("swamp_man", e.rank >= 2);
+        say("how" + e.key + std::to_string(e.n), std::string(nah ? "Not a Hero" : "End of Zoe") + " was finished together. For the characters it counts as " + (nah ? std::string(kDiff[e.diff]) + ", " : std::string()) + "balancing: " + kRank[e.rank] +
+            (enough ? "." : ", but it was played together for less than 10 minutes, so it opens nothing that asks for that."));
     }
     static constexpr const char* kDlcBadges[] = {"dbed", "ddau", "dbir", "demd", "dnah", "deoz"};
     // (13.142) RESIDENT EVIL 8, about once a second. The rule of the other badges: only what goes by while this window is open. What the file already holds at the first look gives nothing.
@@ -774,7 +811,7 @@ private:
         bool counted = false;  // (13.149)
         std::string ep;
         double ep_s = 0;
-        int ep_n = 0, helped = 0, won21 = 0, clean21 = 0, exact21 = 0;
+        int ep_n = 0, helped = 0, won21 = 0, clean21 = 0, exact21 = 0, rounds21 = 0;
         std::map<std::string, double> ended, proof;
         std::set<std::string> said;
     } w_;
@@ -828,6 +865,9 @@ inline std::string card_file_text(const RankCard& c) {
     std::string b = "{\"v\":1,\"earned\":{";
     bool first = true;
     for (const auto& e : c.earned) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
+    b += "},\"opened\":{";  // (13.187; an older launcher leaves it out when it writes the file again)
+    first = true;
+    for (const auto& e : c.opened) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
     b += "},\"helped\":" + std::to_string(c.helped) + ",\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
     for (size_t i = 0; i < c.worn.size(); ++i) b += (i ? "," : "") + card_quote(c.worn[i]);
     b += "],\"confirmed\":[";
@@ -867,6 +907,7 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     };
     RankCard r;
     if (const auto* e = c->get("earned")) for (const auto& kv : e->obj) if (kv.second.type == T::Str) r.earned[kv.first] = kv.second.str;  // (a newer launcher's badge is kept, only not shown)
+    if (const auto* e = c->get("opened")) for (const auto& kv : e->obj) if (kv.second.type == T::Str && r.opened.size() < 64) r.opened[kv.first] = kv.second.str;  // (13.187)
     if (const auto* t = c->get("together_s"); t && t->type == T::Num && t->num >= 0) r.together_s = t->num;
     r.round = json_int(c->get("round"), 0, 100000, 0), r.helped = json_int(c->get("helped"), 0, 100000, 0);
     if (const auto* s = c->get("speedrun_s"); s && s->type == T::Num && s->num > 0) r.speedrun_s = s->num;

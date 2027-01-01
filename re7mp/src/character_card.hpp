@@ -5,18 +5,19 @@
 
 namespace re7mp {
 
-enum class CharGroup { Anyone, Survivors, FilmCrew, Family, Ship, Soldiers, Police, Molded, Unknown };
+enum class CharGroup { Anyone, Survivors, FilmCrew, Family, Ship, Soldiers, Police, Molded, Players21, Unknown };
 
 inline CharGroup char_group(const std::string& key) {
     const auto in = [&](const char* list) { return (std::string(" ") + list + " ").find(" " + key + " ") != std::string::npos; };
     if (key == "auto") return CharGroup::Anyone;
-    if (in("ethan mia")) return CharGroup::Survivors;
+    if (in("ethan mia mia_daughters mia_jacket")) return CharGroup::Survivors;
     if (in("clancy pete andre")) return CharGroup::FilmCrew;
-    if (in("jack marguerite lucas zoe joe zoe_infected eveline jack_saw")) return CharGroup::Family;
+    if (in("jack marguerite lucas zoe joe zoe_infected eveline jack_saw zoe_story jack_before marguerite_before lucas_before lucas_nah lucas_mutated swamp_man")) return CharGroup::Family;
     if (in("alan crew crew_dirty")) return CharGroup::Ship;
-    if (in("chris soldier")) return CharGroup::Soldiers;
+    if (in("chris soldier soldier_dirty soldier_wet")) return CharGroup::Soldiers;
     if (in("deputy") || in("beret")) return CharGroup::Police;  // (13.146: beret = the deputy after the garage)
-    if (in("molded molded_blade molded_fat")) return CharGroup::Molded;
+    if (in("molded molded_blade molded_fat molded_white molded_white_fat molded_swamp")) return CharGroup::Molded;
+    if (key == "hoffman") return CharGroup::Players21;  // (13.187)
     return CharGroup::Unknown;
 }
 inline const char* char_group_name(CharGroup g) {
@@ -28,7 +29,8 @@ inline const char* char_group_name(CharGroup g) {
         case CharGroup::Ship: return "The ship";
         case CharGroup::Soldiers: return "Soldiers";
         case CharGroup::Police: return "Police";
-        case CharGroup::Molded: return "Locked";
+        case CharGroup::Molded: return "Molded";  // (13.187: was "Locked", when nobody could earn them)
+        case CharGroup::Players21: return "Lucas's guests";
         default: return "Unidentified";
     }
 }
@@ -41,10 +43,10 @@ struct CharCard { std::string others, you, note; };
 inline CharCard char_card(const std::string& key, bool friend_mode) {
     if (friend_mode) return {key == "auto" ? "The mod's own body for the friend." : "Ethan's friend looks like this.", "Nothing changes.", ""};
     if (key == "auto") return {"They see the character you are playing at that moment.", "Nothing changes.", ""};
-    if (char_group(key) == CharGroup::Molded) return {"They see you as this character.", "Your own hands stay Ethan's.", ""};  // (13.116; how it is earned: CharacterChoice::locked)
     if (key == "ethan") return {"They always see you as Ethan.", "Nothing changes.", ""};
     return {"They see you as this character.", "Your own hands and body change too, while you play as Ethan.",
-            key == "zoe_infected" ? "Needs the End of Zoe DLC. Without it you stay Ethan." : "Ethan is back in cutscenes, in VR and with a hurt leg."};
+            key == "zoe_infected" || key == "swamp_man" || key == "soldier_wet" || key == "molded_swamp" ? "Needs the End of Zoe DLC. Without it you stay Ethan." :
+            key == "lucas_nah" || key == "soldier_dirty" || key == "molded_white" || key == "molded_white_fat" || key == "lucas_mutated" ? "Needs the Not a Hero DLC (free). Without it you stay Ethan." : "Ethan is back in cutscenes, in VR and with a hurt leg."};
 }
 
 }  // namespace re7mp

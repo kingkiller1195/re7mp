@@ -64,11 +64,23 @@ void creator_look() {  // now and then until Steam says who is signed in
 bool creator_here() { return pass_is_creator(g_card.creator); }  // (13.152: a tester is none: the locked characters stay locked)
 bool pass_file_here() { std::error_code ec; return fs::exists(exe_dir() / L"re7mp_creator.txt", ec); }
 fs::path card_path() { return exe_dir() / L"re7mp_card.json"; }
+// (13.187) The locked characters: open for who earned them. Asked for the first time while re7mp.ini is read, before card_start: then the file is looked at.
+void redraw_photo();  // (gui_look.inl)
+bool g_card_started = false;
+bool character_earned(const std::string& key) {
+    if (g_card_started) return g_card.opens(key);
+    RankCard c;
+    load_card(card_path(), c);
+    return c.opens(key);
+}
+bool character_open_here(const std::string& key) { return !character_locked(key) || creator_here() || character_earned(key); }
+std::string characters_open_here() { return g_card.open_characters(creator_here()); }
 void card_save() {
     if (save_card(card_path(), g_card)) g_card_news = false;
 }
 void card_start() {  // after re7mp.ini was read
     const CardLoad how = load_card(card_path(), g_card);
+    g_card_started = true;
     if (how == CardLoad::FromBackup) log_line("Your rank card's file was damaged or edited. The last good copy is used.");
     if (how == CardLoad::Lost) {
         std::error_code ec;
@@ -446,7 +458,7 @@ void draw_pic_button(const DRAWITEMSTRUCT* d, int i) {
         const int top = std::max(S(5), (h - S(20) - side) / 2);
         if (p) draw_picture(dc, left, top, side, p->key, open);
         if (p && !open) put_text(dc, g_lf.tiny, 0xA8A79E, std::to_wstring(p->points) + (p->points == 1 ? L" point" : L" points"), RECT{left, top, left + side, top + side}, DT_CENTER | DT_VCENTER);
-        put_text(dc, g_lf.tiny, here ? pal.accent_re7 : open ? pal.text : pal.muted, p ? widen(p->name) : L"None", RECT{S(2), h - S(19), w - S(2), h - S(3)}, DT_CENTER | DT_VCENTER);
+        put_text(dc, g_lf.tiny, here ? pal.accent_re7 : open ? pal.text : pal.muted, p ? widen(p->name) : L"None", RECT{0, h - S(19), w, h - S(3)}, DT_CENTER | DT_VCENTER);
         if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
             RECT fr{S(3), S(3), w - S(3), h - S(3)};
             DrawFocusRect(dc, &fr);
@@ -649,6 +661,7 @@ void card_tick(const Status& st) {
     at.t = static_cast<double>(now) / 1000.0, at.game = re7;
     at.together = g_demo || (st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active);
     std::vector<std::string> why;
+    const std::string open_before = g_card.open_characters(false);
     auto fresh = g_card.watch(f, at, today, &why);
     {   // (13.142) Resident Evil 8: the file of croissant's mod, looked at only while re8.exe runs. The folder on its page comes first: in splitscreen the second game runs from a copy of its own.
         static std::optional<fs::path> re8;
@@ -669,6 +682,13 @@ void card_tick(const Status& st) {
         if (g_card.earned.count(k) && g_card.confirmed.insert(k).second) log_line("Another player's launcher saw it too: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + " is witnessed now."), g_card_news = true, saved = 0;
     g.engine.set_witness(g_card.to_confirm(), g_card.can_confirm());
     for (const auto& k : fresh) log_line("Badge earned: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + ". Rank: " + rank_name(rank_of(g_card.points())) + ".");
-    if (!fresh.empty() || round != g_card.round || helped != g_card.helped || run != g_card.speedrun_s || taken != g_card.old_speedruns) card_changed(), saved = now;
+    const std::string open_now = g_card.open_characters(false);
+    if (open_now != open_before) {  // (13.187)
+        for (const auto& u : character_unlocks()) if (in_words(open_now, u.character) && !in_words(open_before, u.character))
+            log_line(std::string("Character unlocked: ") + character_choices()[static_cast<size_t>(character_index(u.character))].label + ". Pick it on the page Character.");
+        apply_character(true);  // the script's own panel learns it
+        InvalidateRect(GetDlgItem(g.hwnd, IDC_CHAR_LIST), nullptr, FALSE), redraw_photo();
+    }
+    if (!fresh.empty() || open_now != open_before || round != g_card.round || helped != g_card.helped || run != g_card.speedrun_s || taken != g_card.old_speedruns) card_changed(), saved = now;
     else if (g_card_news && now - saved >= 60000) saved = now, card_changed();
 }

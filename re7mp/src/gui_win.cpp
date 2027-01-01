@@ -236,7 +236,7 @@ enum : int {
     IDC_CARD_TAB6 = 1646,    // (13.149) playing together, the DLCs
     IDC_CARD_TAB7 = 1647,    // (13.149) versus
     IDC_THEIR_MORE = 1648,   // (13.149) the other half of their achievements
-    IDC_PIC = 1650,          // ... 1650 (none) to 1674
+    IDC_PIC = 1650,          // ... 1650 (none) to 1689 (13.187; 1700 is the next one taken)
     IDC_FINISH_HEAD = 1607,
     IDC_STICKER_HEAD = 1608,
     IDC_FINISH = 1610,       // ... 1610 to 1619
@@ -489,6 +489,9 @@ Transport selected_transport() {
 
 // 9.31: the character picked in the "Play as" drop-down ("auto", "ethan", "mia", "clancy").
 bool creator_here();     // (13.148, gui_card.inl) this player is one of the two creators
+bool character_earned(const std::string& key);     // (13.187, gui_card.inl) a locked one this player has earned
+bool character_open_here(const std::string& key);
+std::string characters_open_here();
 bool pass_file_here();   // ... or says so: the file is there
 int exe_alpha();
 std::string selected_character() {
@@ -517,7 +520,7 @@ void show_playas_for_mode(bool first_time) {
     if (!first_time) (g.playas_friend ? g.friend_as : g.play_as_own) = selected_character();  // keep the pick of the mode being left
     g.playas_friend = for_friend;
     fill_playas(for_friend);
-    for (std::string* k : {&g.friend_as, &g.play_as_own}) if (character_locked(*k) && !pass_file_here()) *k = "auto";  // (13.116) typed into the ini
+    for (std::string* k : {&g.friend_as, &g.play_as_own}) if (character_locked(*k) && !pass_file_here() && !character_earned(*k)) *k = "auto";  // (13.116) typed into the ini
     const int idx = character_index(for_friend ? g.friend_as : g.play_as_own);
     SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(idx < 0 ? 0 : idx), 0);
 }
@@ -1592,9 +1595,9 @@ void apply_character(bool quiet) {
     }
     const std::string key = selected_character();
     bool wrote = false;
-    if (character_locked(key) && !creator_here()) {
+    if (!character_open_here(key)) {
         log_line("Play as: " + key + " is locked, and your creator's pass is not read yet. It is tried again when you press Start.");
-    } else if (!sync_character_choice(data_dir_for(game), key, &wrote, creator_here())) {
+    } else if (!sync_character_choice(data_dir_for(game), key, &wrote, creator_here(), characters_open_here())) {
         log_line("Play as: could not write " + std::string("re7mp_char.json") + " into the game's data folder.");
     } else if (wrote || !quiet) {
         const int i = character_index(key);
@@ -6872,10 +6875,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_CHAR_LIST:
                     if (HIWORD(wp) == LBN_SELCHANGE) {
                         const LRESULT row = SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0);
-                        if (row >= 0 && row < static_cast<LRESULT>(character_choices().size()) && character_choices()[static_cast<size_t>(row)].locked && !creator_here()) {  // (13.116) the choice stays where it was
+                        if (row >= 0 && row < static_cast<LRESULT>(character_choices().size()) && !character_open_here(character_choices()[static_cast<size_t>(row)].key)) {  // (13.116) the choice stays where it was
                             const auto& c = character_choices()[static_cast<size_t>(row)];
                             SendMessageW(reinterpret_cast<HWND>(lp), LB_SETCURSEL, static_cast<WPARAM>(SendMessageW(g.playas, CB_GETCURSEL, 0, 0)), 0);
-                            log_line(std::string(c.label) + " is locked. It will be earned: " + c.locked + ". Not in this version yet.");
+                            log_line(std::string(c.label) + " is locked. To unlock: " + c.locked + ".");
                             redraw_photo();
                             break;
                         }

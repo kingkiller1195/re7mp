@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 1 Jan 2027, night | 15 new characters and what unlocks them: `lua/re7mp.lua`, `src/` (character, rank card), `data/portraits/` | 13.187 to 13.189 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 1 Jan 2027, Claude J: 13.185 pushed, NOT released (with 13.181 to 13.184): the owner's list of 1 Jan. Seen in two copies, no play session. START HERE
+### 1 Jan 2027, Claude J: 13.187 pushed, NOT released (with 13.181 to 13.186): fifteen characters and their unlocks, 21 (chair, fingers, own hands, mouse, hit at once). Seen in two copies, no play session. START HERE
+- HANDOFF_NOTES, 13.187; who earns what: UNLOCKS.md. **Next:** a 21 match up to game 4 (fingers again), Not a Hero begun in two copies to see `this_episode_counts_as`, then alpha 115 on the owner's word.
+- Next free: 13.188, alpha 115 (ask), launcher message 65016. Script message kinds: 106 is free (96 has a second form now, "d|n").
+
+### 1 Jan 2027, Claude J: 13.185 pushed, NOT released (with 13.181 to 13.184): the owner's list of 1 Jan. Seen in two copies, no play session.
 - HANDOFF_NOTES, 13.185. **Next:** alpha 115 on the owner's word; the characters the owner picks; then `VR_BIORAND_IDEAS.md`.
 - 13.186 pushed too, NOT released: Mia's eyes and her picture (HANDOFF_NOTES, 13.186).
 - Next free: 13.187, alpha 115 (ask), launcher message 65016. Script message kinds: 105 is used, 106 is free (grep first).

@@ -497,10 +497,10 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
     const CharGroup group = char_group(key);
     if (key != "auto") part = part.empty() ? widen(char_group_name(group)) : widen(char_group_name(group)) + L"  /  " + part;
     else part = widen(char_group_name(group));
-    if (group == CharGroup::Molded && creator_here()) part = L"Molded";  // (13.148; the group is called "Locked")
     CharCard card = char_card(key, !network_mode_selected());
     if (all[at].locked && creator_here()) card.note = "Locked for everybody else. You are a creator: it is yours.";  // (13.148)
-    else if (all[at].locked) card.note = std::string("To be earned: ") + all[at].locked + ". Not in this version yet.";  // (13.116)
+    else if (all[at].locked && character_open_here(key)) card.note = "Unlocked. " + card.note;  // (13.187)
+    else if (all[at].locked) card.note = std::string("Locked. To unlock: ") + all[at].locked + ".";  // (13.116)
     static const BannerArt none;
     const BannerArt& art = key == "auto" ? none : portrait(key);
     draw_buffered(d, [&](HDC dc, int full, int h) {
@@ -717,7 +717,7 @@ void place_controls() {
     put(IDC_PIC_NOTE, kPagePics, kX + 260, 158, W - 260, 60, A_W);
     put(IDC_TAPE_USE3, kPagePics, kX + 260, 238, 170, 32);
     put(IDC_TAPE_SAVE3, kPagePics, kX + 438, 238, 170, 32);
-    for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 9) * (W + 6) / 9, 284 + (i / 9) * 118, (W + 6) / 9 - 6, 112);
+    for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 10) * (W + 6) / 10, 284 + (i / 10) * 91, (W + 6) / 10 - 6, 86);  // (13.187: 40 of them, was 25 in rows of 9)
     // (13.147) the cassette with room round it, the finishes beside it, all the stickers under it
     put(IDC_TAPE_BIG2, kPageExtras, kX - 8, 146, 402, 228);
     put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 152, W - 402, 50, A_W);
@@ -814,7 +814,7 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, static_cast<int>(d->itemID) == g_char_hot ? pal.border : pal.edit_bg);
         if (on) lay_red(dc, 0, 0, w, h);  // (13.144)
-        const bool locked = d->itemID < character_choices().size() && character_choices()[d->itemID].locked != nullptr && !creator_here();  // (13.116)
+        const bool locked = d->itemID < character_choices().size() && !character_open_here(character_choices()[d->itemID].key);  // (13.116)
         put_text(dc, g.font, on ? 0xFFFFFF : locked ? pal.muted : pal.edit_text, t, RECT{S(10), 0, w - S(locked ? 60 : 6), h}, DT_LEFT | DT_VCENTER);
         if (locked) put_text(dc, g_lf.tiny, on ? 0xFFFFFF : pal.muted, L"locked", RECT{w - S(56), 0, w - S(8), h}, DT_RIGHT | DT_VCENTER);
     });

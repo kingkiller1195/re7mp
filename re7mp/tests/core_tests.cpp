@@ -4821,7 +4821,8 @@ static void test_character(const fs::path& tmp) {
         CHECK((char_group(k) == CharGroup::Unknown) == (k == "worker"));
         CHECK(photo_cut(k, false) == 0.2 && photo_cut(k, true) == (k == "zoe_infected" ? 1.0 : 0.2));  // (13.139)
         // (13.116) the locked ones: known, shown, never written as a choice; everybody else is free
-        CHECK((c.locked != nullptr) == (char_group(k) == CharGroup::Molded) && character_locked(k) == (c.locked != nullptr));
+        CHECK(character_locked(k) == (c.locked != nullptr) && (char_group(k) != CharGroup::Molded || c.locked));
+        CHECK(write_character_choice(tmp / "earned", k, 7, false, "hoffman " + k) && !write_character_choice(tmp / "earned2", "hoffman", 7, false, "hoffman_x molded"));  // (13.187) who earned it
         CHECK(write_character_choice(tmp / "locked", k, 5) == (c.locked == nullptr));
         CHECK(write_character_choice(tmp / "opened", k, 6, true) && (read_text(tmp / "opened" / "re7mp_char.json").find("\"open\":true") != std::string::npos) == (c.locked != nullptr));  // (13.148) a creator
     }
@@ -4829,13 +4830,19 @@ static void test_character(const fs::path& tmp) {
     fs::remove_all(dir);
     // the list: the keys the script knows (lua/re7mp.lua CFG.who.LIST + "auto"), in the order of the window's drop-down
     const auto& list = character_choices();
-    CHECK(list.size() == 25 && std::string(list[22].key) == "molded" && std::string(list[13].key) == "lucas" && std::string(list[21].key) == "soldier");  // 13.999992
+    CHECK(list.size() == 40 && std::string(list[39].key) == "lucas_mutated" && std::string(list[22].key) == "molded" && std::string(list[13].key) == "lucas" && std::string(list[21].key) == "soldier");  // 13.999992
     CHECK(std::string(list[9].key) == "jack" && std::string(list[10].key) == "marguerite" && std::string(list[11].key) == "zoe_infected" && std::string(list[12].key) == "eveline");  // 13.997
     CHECK(std::string(list[0].key) == "auto" && std::string(list[1].key) == "ethan" && std::string(list[2].key) == "mia" &&
           std::string(list[3].key) == "clancy" && std::string(list[4].key) == "pete" && std::string(list[5].key) == "andre");  // 9.37: Pete, Andre
     CHECK(std::string(list[6].key) == "chris" && std::string(list[7].key) == "zoe" && std::string(list[8].key) == "joe");  // 10.5: the pack's Chris, Zoe and Joe
     for (const auto& c : list) CHECK(std::string(c.key) == "auto" || bot_character_ok(c.key));  // the friend can look like every one the window offers
     CHECK(character_index("clancy") == 3 && character_index("andre") == 5 && character_valid("pete") && character_index("auto") == 0 && character_index("batman") == -1 && character_index("") == -1);
+    {   // (13.187) what was earned since is written too, with the same choice; an unlocked one is no creator's
+        std::string k2, mine; uint64_t q = 0; bool wrote = false;
+        CHECK(sync_character_choice(tmp / "mine", "hoffman", &wrote, false, "hoffman") && wrote && read_character_choice(tmp / "mine", k2, q, &mine) && k2 == "hoffman" && mine == "hoffman");
+        CHECK(read_text(tmp / "mine" / "re7mp_char.json").find("open") == std::string::npos);
+        CHECK(sync_character_choice(tmp / "mine", "hoffman", &wrote, false, "hoffman") && !wrote && sync_character_choice(tmp / "mine", "hoffman", &wrote, false, "molded hoffman") && wrote);
+    }
     CHECK(character_valid("mia") && !character_valid("Mia") && !character_valid("mia ") && !character_valid("../mia"));
     // nothing there yet
     std::string key;

@@ -209,6 +209,27 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
     { Play p; p.go(1), p.f.helped = 1, p.go(1); CHECK(p.got == "rev " && p.c.helped == 1); for (int i = 0; i < 24; ++i) ++p.f.helped, p.go(1); CHECK(p.got == "rev rev25 " && p.c.helped == 25);
         RankCard r; CHECK(parse_card_file(card_file_text(p.c), r) && r.helped == 25 && r.earned == p.c.earned); }
     { Play p; p.go(1), p.f.won21 = 1, p.go(1); CHECK(p.got == "t21w "); p.f.exact21 = p.f.clean21 = 1, p.f.won21 = 2, p.go(1); CHECK(p.got == "t21w t21c t21x "); }
+    {   // (13.187) the characters
+        int locked = 0;
+        for (const auto& c : character_choices()) { bool found = false; for (const auto& u : character_unlocks()) found = found || std::string(u.character) == c.key; CHECK(found == (c.locked != nullptr)); locked += found; }
+        CHECK(locked == 13);
+        const auto dlc = [](const char* ep, int rank, int diff, int s, bool both = true) {
+            Play p; p.go(1), p.in(ep, true, 400);
+            p.f.eps.push_back({1, ep, both, rank, diff, s}), p.go(2);
+            RankCard r; CHECK(parse_card_file(card_file_text(p.c), r) && r.opened == p.c.opened && r.open_characters(false) == p.c.open_characters(false));
+            return p.c.open_characters(false);
+        };
+        CHECK(dlc("dau", 0, 0, 0) == "jack_before marguerite_before lucas_before");
+        CHECK(dlc("nah", 0, 0, 4000) == "lucas_nah" && dlc("nah", 1, 1, 4000) == "lucas_nah");
+        CHECK(dlc("nah", 1, 2, 4000) == "lucas_nah molded_white_fat" && dlc("nah", 2, 1, 4000) == "lucas_nah molded_white");
+        CHECK(dlc("nah", 2, 2, 4000) == "lucas_nah molded_white molded_white_fat" && dlc("nah", 3, 1, 4000) == "lucas_nah molded_white");
+        CHECK(dlc("nah", 3, 2, 4000) == "lucas_nah molded_white molded_white_fat lucas_mutated");
+        CHECK(dlc("nah", 3, 2, 300) == "lucas_nah");  // a save just before the end
+        CHECK(dlc("eoz", 1, 2, 4000) == "molded_swamp" && dlc("eoz", 2, 0, 4000) == "molded_swamp swamp_man" && dlc("eoz", 3, 2, 4000, false).empty());
+        Play p; p.f.rounds21 = 4, p.go(3); CHECK(p.c.opened.empty()); ++p.f.rounds21, p.go(1); CHECK(p.c.opens("hoffman") && p.got.empty() && !p.c.opens("mia") && !p.c.opens("molded"));
+        Play q; q.n.together = false, q.go(2), ++q.f.rounds21, q.go(1); CHECK(q.c.opened.empty());
+        RankCard old; old.earned["mad"] = old.earned["t21w"] = "x"; CHECK(old.open_characters(false) == "molded_fat hoffman" && old.open_characters(true).size() > 100);
+    }
     {   // the file of the script
         CardFacts f;
         read_script_facts(R"({"round":0,"runs":[{"id":"1-2","rank":3,"diff":2,"with":8,"together":true,"players":4,"seed":true,"falls":0},{"id":"1-3","falls":-1}],"live":{"ep":"bed","both":true},"eps":[{"n":1,"key":"bir","both":true},{"n":"x"},{"n":2,"key":"zzz"}],"helped":3,"duel":{"won":2,"clean":1,"exact":4}})", f);
