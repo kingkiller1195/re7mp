@@ -980,6 +980,23 @@ int my_re7_minutes() {
     return -1;
 }
 
+// (13.185) RE7's achievements of this player, from Steam's own file for its library page; `names`: what they are called, in the language of this Steam.
+std::map<int, std::string> g_trophy_names, g_trophy_icons;  // g_trophy_icons: the file of each picture
+Trophies my_trophies() {
+    const uint32_t account = steam_active_user();
+    if (account == 0) return {};
+    for (const fs::path& steam : re8_steam_roots()) {
+        std::ifstream f(steam / L"userdata" / std::to_wstring(account) / L"config" / L"librarycache" / (std::to_wstring(kSteamAppIdRe7) + L".json"), std::ios::binary);
+        if (!f) continue;
+        const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        const Trophies t = read_trophies(text, &g_trophy_names);
+        std::ifstream s(steam / L"appcache" / L"stats" / (L"UserGameStatsSchema_" + std::to_wstring(kSteamAppIdRe7) + L".bin"), std::ios::binary);
+        if (s) read_trophy_names(std::string((std::istreambuf_iterator<char>(s)), std::istreambuf_iterator<char>()), g_trophy_names, &g_trophy_icons);
+        if (t.got >= 0) return t;
+    }
+    return {};
+}
+
 // (12.35) The Steam name for the "Your name" box: the PersonaName (what friends see) of the account signed in now, or failing that the one signed in last, from Steam's
 // own config\loginusers.vdf. Never the login name. "" when Steam is not installed or the file has no such account.
 std::string steam_persona_now() {
@@ -4910,6 +4927,7 @@ void do_start(bool meet) {
 
     std::string err;
     g.engine.set_hours(my_re7_minutes());  // (13.88)
+    g.engine.set_trophies(my_trophies());  // (13.185)
     cfg.beat = &g_watch.engine;  // (13.103)
     if (!re7_running_for_steam()) keep_framework_log(game);  // (13.103) before RE7 throws it away
     if (!g_one_game.take(L"game", game)) {  // (13.136)
@@ -5953,6 +5971,7 @@ void refresh_status() {
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         g_slot_profiles = st.running ? st.lobby_profiles : std::vector<ShownProfile>{};  // (13.143)
         g_slot_minutes = st.running ? st.lobby_minutes : std::vector<int>{};
+        g_slot_trophies = st.running ? st.lobby_trophies : std::vector<Trophies>{};  // (13.185)
         for (const auto& p : g_slot_profiles) all += L"~" + widen(p.character + sticks_code(p.sticks));  // (13.147: the stickers)
         g_slot_creator.assign(g_slot_cards.size(), 0);  // (13.133)
         for (size_t i = 0; i < g_slot_creator.size() && i < st.lobby_passes.size() && i < st.lobby_who.size(); ++i)

@@ -877,6 +877,7 @@ Status demo_status() {
         if (i == 2) p.have = true, p.character = "mia", p.got = {{"h1", 2554, false}, {"rev", 2555, false}};
         if (i == 1) p.got.insert(p.got.end(), {{"rev", 2470, false}, {"rev25", 2532, false}, {"nob", 2511, true}, {"dbed", 2540, true}, {"dbir", 2544, false}, {"deoz", 2551, true}, {"t21w", 2553, false}, {"t21x", 2553, false}});  // (13.149)
         st.lobby_profiles.push_back(p);
+        st.lobby_trophies.push_back(i == 3 ? Trophies{} : Trophies{i == 1 ? 53 : 12, 58, i == 1 ? 0x3DFFFF7BFDFFFFFull : 0x1010482A3011ull});  // (13.185)
         st.lobby_minutes.push_back(i == 1 ? 312 * 60 : i == 2 ? 48 * 60 : i == 3 ? 7 * 60 : -1);
     }
     st.peer_active = here > 1;

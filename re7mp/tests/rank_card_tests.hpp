@@ -1,3 +1,4 @@
+#include "../src/steam_trophies.hpp"  // (13.185)
 #include "../src/title_tape.hpp"  // (13.185)
 // (13.129) The rank card (src/rank_card.hpp): each badge's condition, the file, the line for the others, and three launchers in a lobby, one of them without a card (as an older one is).
 // (13.130) A game played in front of the launcher, one look a second (`go`), as the window's timer does it.
@@ -146,6 +147,27 @@ static void test_creators() {  // (13.148) both have everything; what was earned
         CHECK(r.shown().worn == c.worn);
     }
 }
+static void test_trophies() {  // (13.185) RE7's achievements on Steam: Steam's own file, the line for the others
+    const std::string map = R"("[[418370,[[\"ACHIEVEMENT_01\",{\"strName\":\"One\"}],[\"ACHIEVEMENT_02\",{\"strName\":\"Two\"}],[\"ACHIEVEMENT_58\",{\"strName\":\"Last\"}]]]]")";
+    const auto file = [&](int got, int total, const char* open) {
+        return std::string(R"([["achievements",{"data":{"vecHighlight":[{"strID":"ACHIEVEMENT_02","strName":"Two","bAchieved":true}],"vecUnachieved":[)") + open + R"(],"vecAchievedHidden":[],"nTotal":)" + std::to_string(total) +
+               R"(,"nAchieved":)" + std::to_string(got) + R"(}}],["achievementmap",{"data":)" + map + R"(}],["other",{"x":1}]])";
+    };
+    std::map<int, std::string> names;
+    Trophies t = read_trophies(file(2, 3, R"({"strID":"ACHIEVEMENT_01","strName":"One","bAchieved":false})"), &names);
+    CHECK(t.got == 2 && t.total == 3 && t.mask == 6 && names.size() == 3 && names[58] == "Last");  // the open ones are all there: the rest is done
+    t = read_trophies(file(1, 3, R"({"strID":"ACHIEVEMENT_01","bAchieved":false})"));
+    CHECK(t.got == 1 && t.mask == 2);  // not all: only what is said
+    const std::string schema("x\1name\0ACHIEVEMENT_07\0\0display\0\0name\0\1english\0Seven\0\1german\0Sieben\0\1name\0ACHIEVEMENT_08\0\0display\0\0name\0\1english\0Eight\0", 118);
+    read_trophy_names(schema, names);
+    CHECK(names.size() == 5 && names[7] == "Seven" && names[8] == "Eight");
+    CHECK(read_trophies("").got == -1 && read_trophies("[1,2]").got == -1 && read_trophies(file(9, 3, "")).got == -1);
+    uint64_t id = 0;
+    Trophies q;
+    t = {53, 58, 0x3FFFFFFFFFFFFFFull};
+    CHECK(parse_trophies(trophies_text(18446744073709551615ull, t), id, q) && id == 18446744073709551615ull && q == t);
+    for (const char* bad : {"", "ach|1|", "ach|1|7|5|3|f", "ach|1|0|1|3|f", "ach|1|7|1|3|", "ach|1|7|1|3|xyz", "ach|2|7|1|3|f", "ach|1|7|1|3|11111111111111111"}) CHECK(!parse_trophies(bad, id, q));
+}
 static void test_title_tape() {  // (13.185) a picture as rectangles: whole, in its colours, never more than allowed
     std::vector<uint32_t> px(40 * 20, 0xFF102030u);
     for (int y = 5; y < 10; ++y) for (int x = 10; x < 20; ++x) px[static_cast<size_t>(y) * 40 + x] = 0xFFF0E0D0u;
@@ -213,6 +235,7 @@ static void test_more_badges() {  // (13.149) together, the DLCs, 21
 }
 static void test_sticks() {
     test_creators();
+    test_trophies();
     test_title_tape();
     test_more_badges();
     CHECK(stickers().size() == 33 && stickers()[9].badge == nullptr);

@@ -495,6 +495,14 @@ void Engine::run() {
         if (old == minutes.end()) hours_send_now = true;  // somebody new: they get ours (and the host passes theirs on)
         minutes[whose] = m;
     };
+    std::map<uint64_t, Trophies> trophies;  // (13.185) by the rules of the hours, and sent with them
+    auto trophies_heard = [&](uint64_t from, const std::string& payload) {
+        uint64_t whose = 0;
+        Trophies t;
+        if (!parse_trophies(payload, whose, t) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        if (!trophies.count(whose)) hours_send_now = true;
+        trophies[whose] = t;
+    };
     // (13.129) the rank cards (rank_card.hpp), by the rules of the hours: everybody tells the host, the host tells everybody all of them, only the host speaks for others. At most once a second,
     // else every 30 s (what goes to player 3 or 4 is not sent again when it is lost). An older launcher sends none and hands ours to its script, which knows no such kind and drops it.
     std::map<uint64_t, ShownCard> cards;
@@ -1403,6 +1411,8 @@ void Engine::run() {
                         seed_heard(from, xp);
                     } else if (xk == kMsgHours) {  // (13.88)
                         hours_heard(from, xp);
+                    } else if (xk == kMsgTrophies) {  // (13.185)
+                        trophies_heard(from, xp);
                     } else if (xk == kMsgCard) {  // (13.129)
                         card_heard(from, xp);
                     } else if (xk == kMsgProfile) {  // (13.143)
@@ -1578,6 +1588,7 @@ void Engine::run() {
                     {
                         std::lock_guard<std::mutex> g(mu_);
                         mine_m = my_minutes_;
+                        if (my_trophies_.got >= 0) trophies[lobby.self()] = my_trophies_;
                     }
                     if (mine_m >= 0) minutes[lobby.self()] = mine_m;
                     if (hours_send_now || now - hours_sent_at >= seconds(60)) {
@@ -1588,6 +1599,9 @@ void Engine::run() {
                         for (uint64_t id : to)
                             for (const auto& kv : minutes)
                                 if (kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgHours, hours_text(kv.first, kv.second));
+                        for (uint64_t id : to)  // (13.185)
+                            for (const auto& kv : trophies)
+                                if (kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgTrophies, trophies_text(kv.first, kv.second));
                     }
                 }
                 {   // (13.129) the rank cards
@@ -1655,12 +1669,13 @@ void Engine::run() {
             st.lobby_rows.clear();
             st.lobby_who.clear();
             st.lobby_cards.clear();  // (13.129)
-            st.lobby_profiles.clear(), st.lobby_minutes.clear();  // (13.143)
+            st.lobby_profiles.clear(), st.lobby_minutes.clear(), st.lobby_trophies.clear();  // (13.143)
             for (auto it = profiles.begin(); it != profiles.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? profiles.erase(it) : std::next(it);
             st.lobby_passes.clear();  // (13.133)
             for (auto it = passes.begin(); it != passes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? passes.erase(it) : std::next(it);
             for (auto it = cards.begin(); it != cards.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? cards.erase(it) : std::next(it);
             for (auto it = minutes.begin(); it != minutes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? minutes.erase(it) : std::next(it);  // (13.88)
+            for (auto it = trophies.begin(); it != trophies.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? trophies.erase(it) : std::next(it);
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
             st.seed_text.clear();  // (13.55)
             st.seed_clash = false;
@@ -1696,6 +1711,7 @@ void Engine::run() {
                     const auto prof = profiles.find(m.id);  // (13.143)
                     st.lobby_profiles.push_back(prof != profiles.end() ? prof->second : ShownProfile{});
                     st.lobby_minutes.push_back(minutes.count(m.id) ? minutes[m.id] : -1);
+                    st.lobby_trophies.push_back(trophies.count(m.id) ? trophies[m.id] : Trophies{});
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
@@ -2572,6 +2588,8 @@ void Engine::run() {
                                 seed_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgHours) {  // (13.88) exe to exe
                                 hours_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgTrophies) {  // (13.185) exe to exe
+                                trophies_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgCard) {  // (13.129) exe to exe
                                 card_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgProfile) {  // (13.143) exe to exe

@@ -18,6 +18,8 @@ ShownCard g_their;
 std::wstring g_their_name;
 std::vector<ShownProfile> g_slot_profiles;  // (13.143) the lobby's, in the order of its rows, and the minutes on RE7
 std::vector<int> g_slot_minutes;
+std::vector<Trophies> g_slot_trophies;  // (13.185)
+std::wstring trophies_words(const Trophies& t) { return t.got < 0 ? std::wstring() : std::to_wstring(t.got) + L" of " + std::to_wstring(t.total); }
 ShownProfile g_their_all;             // the profile that is shown
 int g_their_minutes = -1;
 size_t g_their_row = 0;
@@ -203,6 +205,7 @@ CassetteLook my_cassette(const Tape& t) {
 // (13.147) my card: the cassette as the others see it, the rank, the numbers
 void draw_card_top(const DRAWITEMSTRUCT* d) {
     if (g_re7_minutes == -2) g_re7_minutes = g_demo ? 313 * 60 : my_re7_minutes();
+    static const Trophies mine = my_trophies();  // (13.185)
     draw_buffered(d, [&](HDC dc, int w, int) {
         const ShownCard my = g_card.shown();
         const int points = g_card.shown_points(), rank = rank_of(points), pw = S(272);
@@ -211,7 +214,7 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {
         put_ink(dc, g_mf.rank, g_card.creator ? title_ink(g_card.creator) : 0xF1ECE2, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
         put_ink(dc, g.font, kMoldSoft, points_words(points, rank), RECT{x, S(35), w, S(53)});
         draw_rank_bar(dc, x, S(57), std::min(w - x, S(300)), points, rank);
-        const std::pair<std::wstring, std::wstring> rows[] = {{L"Played together", hours_words(static_cast<int>(g_card.together_s / 60))}, {L"On RE7", hours_words(g_re7_minutes)},
+        const std::pair<std::wstring, std::wstring> rows[] = {{L"Played together", hours_words(static_cast<int>(g_card.together_s / 60))}, {L"On RE7", hours_words(g_re7_minutes) + (mine.got < 0 ? L"" : L", " + trophies_words(mine) + L" done")},
             {L"Endless Nightmare", g_card.round ? L"round " + std::to_wstring(g_card.round) : L"not yet"}, {L"Best speedrun", clock_words(g_card.speedrun_s)}};
         for (int i = 0; i < 4; ++i) {
             const int rx = x + (i % 2) * S(160), ry = S(76) + (i / 2) * S(38);
@@ -275,8 +278,89 @@ void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
 }
 // (13.143, the owner: "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have") ANOTHER PLAYER: the photo, the numbers, the rank and every achievement
 bool g_their_more = false;  // (13.149)
+bool g_their_steam = false;  // (13.185) the third page: RE7's achievements on Steam
+Trophies g_their_trophies;
+// (13.185, the owner: "dont forget the achievement icons too") THE PICTURES OF RE7'S ACHIEVEMENTS. They are not on the PC (Steam fetches them when it shows its own page), so this does the same the first time the page is
+// opened: 58 small files from Steam's picture server, kept in "steam icons" beside the launcher. Nothing about the player is sent. Without the net there are names only.
+std::string user_agent();
+std::atomic<int> g_icon_fetch{0};  // 0 not begun, 1 under way, 2 over
+std::atomic<bool> g_icon_news{false};
+fs::path trophy_icon_file(int n) { const auto it = g_trophy_icons.find(n); return it == g_trophy_icons.end() ? fs::path() : fs::path(ini_path()).parent_path() / L"steam icons" / fs::u8path(it->second); }
+void fetch_trophy_icons() {
+    if (g_trophy_icons.empty() || g_icon_fetch.exchange(1) != 0) return;
+    std::vector<std::pair<fs::path, std::string>> todo;
+    std::error_code ec;
+    for (const auto& k : g_trophy_icons) if (const fs::path f = trophy_icon_file(k.first); !fs::exists(f, ec)) todo.emplace_back(f, "https://shared.steamstatic.com/community_assets/images/apps/" + std::to_string(kSteamAppIdRe7) + "/" + k.second);
+    std::thread([todo = std::move(todo), agent = user_agent()] {
+        std::error_code e;
+        auto http = make_winhttp_client(agent);
+        int failed = 0;
+        for (const auto& t : todo) {
+            std::vector<uint8_t> body;
+            std::string err;
+            if (failed >= 3) break;
+            if (!http || !http->get(t.second, body, err, {}) || body.size() < 200 || body.size() > 300000 || body[0] != 0xFF || body[1] != 0xD8) { ++failed; continue; }  // (a JPEG begins with FF D8)
+            fs::create_directories(t.first.parent_path(), e);
+            fs::path part = t.first;
+            part += L".part";
+            { std::ofstream f(part, std::ios::binary | std::ios::trunc); f.write(reinterpret_cast<const char*>(body.data()), static_cast<std::streamsize>(body.size())); }
+            fs::rename(part, t.first, e);
+            g_icon_news = true;
+        }
+        g_icon_fetch = 2, g_icon_news = true;
+    }).detach();
+}
+const Layer* trophy_icon(int n, int side, bool have) {
+    static std::map<std::tuple<int, int, bool>, Layer> made;
+    const auto id = std::make_tuple(n, side, have);
+    if (const auto it = made.find(id); it != made.end()) return &it->second;
+    const fs::path f = trophy_icon_file(n);
+    std::error_code ec;
+    if (f.empty() || !fs::exists(f, ec)) return nullptr;
+    const BannerArt a = load_banner_art(f);
+    if (!a.ok()) return nullptr;
+    Layer l = scaled(a, 0, a.h, side, side);
+    for (uint32_t& p : l.px) {
+        p |= 0xFF000000u;
+        if (have) continue;
+        const uint32_t g = ((p >> 16 & 255u) * 30 + (p >> 8 & 255u) * 59 + (p & 255u) * 11) / 100 * 45 / 100;
+        p = 0xFF000000u | g << 16 | g << 8 | g;
+    }
+    return &(made[id] = std::move(l));
+}
+void draw_their_steam(HDC dc, int w, int h) {  // the whole page: every one of RE7's, the ones they have in colour
+    const Trophies& t = g_their_trophies;
+    static bool read = false;
+    if (!read) read = true, my_trophies();
+    fetch_trophy_icons();
+    put_ink(dc, g_mf.name, 0xF1ECE2, L"Resident Evil 7 on Steam", RECT{0, 0, w, S(24)}, DT_LEFT | DT_VCENTER, 1);
+    put_ink(dc, g.font, kMoldSoft, t.got < 0 ? L"not known" : trophies_words(t), RECT{0, 0, w, S(24)}, DT_RIGHT | DT_VCENTER);
+    if (t.got < 0) { put_lines(dc, g.font, kMoldSoft, L"This player's launcher did not tell: it is older than build 13.185, or Steam has not shown RE7's page in their library yet.", RECT{0, S(34), w, h}); return; }
+    int done = 0;
+    for (uint64_t m = t.mask; m; m &= m - 1) ++done;
+    const int count = std::max(1, static_cast<int>(g_trophy_names.size())), cols = 5, rows = (count + cols - 1) / cols, step = w / cols, top = S(30);
+    const int high = std::min(S(44), (h - top - (done < t.got ? S(18) : 0)) / std::max(1, rows)), side = std::min(S(34), high - S(4));
+    int n = 0;
+    for (const auto& name : g_trophy_names) {
+        const int x = n % cols * step, y = top + n / cols * high;
+        const bool have = (t.mask >> (name.first - 1)) & 1u;
+        if (const Layer* l = trophy_icon(name.first, side, have)) lay(dc, x, y, *l);
+        else lay_shade(dc, x, y, side, side, have ? 0x7FC46B : 0xFFFFFF, have ? 90 : 24);
+        RECT rc{x + side + S(6), y, x + step - S(6), y + side};
+        HGDIOBJ of = SelectObject(dc, g_mf.tiny);
+        RECT m = rc;
+        const std::wstring words = widen(name.second);
+        DrawTextW(dc, words.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+        SelectObject(dc, of);
+        rc.top += std::max(0, (side - static_cast<int>(m.bottom - m.top)) / 2);
+        put_lines(dc, g_mf.tiny, have ? 0xEDE8DE : 0x7F796F, words, rc);
+        ++n;
+    }
+    if (done < t.got) put_ink(dc, g_mf.tiny, kMoldSoft, L"Steam names only " + std::to_wstring(done) + L" of the " + std::to_wstring(t.got) + L" they have.", RECT{0, top + rows * high, w, top + rows * high + S(18)});
+}
 void draw_their_card(const DRAWITEMSTRUCT* d) {
     draw_buffered(d, [&](HDC dc, int w, int h) {
+        if (g_their_steam) return draw_their_steam(dc, w, h);  // (13.185)
         const ShownCard& c = g_their;
         const ShownProfile& p = g_their_all;
         const int pw = S(386), x = pw + S(28);
@@ -289,7 +373,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         put_ink(dc, g_mf.rank, g_their_creator ? title_ink(g_their_creator) : 0xF1ECE2, !c.have ? L"No rank card" : g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : g_their_creator == kPassTester ? L"Tester of the mod" : L"Creator of the mod") : title, RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
         const int points = p.points();
         if (p.have) put_ink(dc, g.font, kMoldSoft, points_words(points, rank_of(points)), RECT{x, S(35), w, S(53)}), draw_rank_bar(dc, x, S(57), w - x, points, rank_of(points));
-        const std::pair<std::wstring, std::wstring> rows[] = {{L"On RE7", hours_words(g_their_minutes)}, {L"Played together", c.have ? hours_words(c.minutes) : L"not known"},
+        const std::pair<std::wstring, std::wstring> rows[] = {{L"On RE7", hours_words(g_their_minutes) + (g_their_trophies.got < 0 ? L"" : L", " + trophies_words(g_their_trophies) + L" achievements")}, {L"Played together", c.have ? hours_words(c.minutes) : L"not known"},
             {L"Endless Nightmare", !c.have ? L"not known" : c.round ? L"round " + std::to_wstring(c.round) : L"not yet"}, {L"Best speedrun", p.have ? clock_words(p.speedrun_s) : L"not known"}, {L"Character", who}};
         for (int i = 0; i < 5; ++i) {
             const int ry = S(75) + i * S(27);
@@ -432,13 +516,15 @@ void their_refresh() {  // (13.143) the profile's page stays up to date while it
     const int m = g_their_row < g_slot_minutes.size() ? g_slot_minutes[g_their_row] : -1;
     ShownCard c = g_slot_cards[g_their_row];
     c.tape = g_other_tapes ? their_tape(c, p, g_their_creator) : Tape{};
-    if (p == g_their_all && m == g_their_minutes && c == g_their) return;
-    g_their_all = p, g_their_minutes = m, g_their = c;
+    if (g_their_steam && g_icon_news.exchange(false)) InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
+    const Trophies t = g_their_row < g_slot_trophies.size() ? g_slot_trophies[g_their_row] : Trophies{};
+    if (p == g_their_all && m == g_their_minutes && c == g_their && t == g_their_trophies) return;
+    g_their_trophies = t, g_their_all = p, g_their_minutes = m, g_their = c;
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
 }
-void their_half(bool more) {  // (13.149) which badges their page shows
-    g_their_more = more;
-    SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEIR_MORE), more ? L"First achievements" : L"More achievements");
+void their_half(bool more, bool steam = false) {  // (13.149) which badges their page shows; (13.185) or Steam's
+    g_their_more = more, g_their_steam = steam;
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEIR_MORE), steam ? L"First achievements" : more ? L"RE7 on Steam" : L"More achievements");
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
 }
 void their_card(size_t row, const std::wstring& name) {
@@ -451,6 +537,7 @@ void their_card(size_t row, const std::wstring& name) {
     g_their.tape = g_other_tapes ? their_tape(g_their, g_their_all, g_their_creator) : Tape{};  // (13.147)
     if (!g_other_tapes) g_their_all.character.clear();
     g_their_minutes = row < g_slot_minutes.size() ? g_slot_minutes[row] : -1;
+    g_their_trophies = row < g_slot_trophies.size() ? g_slot_trophies[row] : Trophies{};
     their_half(false);
     show_page(kPageTheir, true);
 }
@@ -460,7 +547,7 @@ bool card_command(int id, int code) {  // true: it was one of these pages'
     if (id == IDC_CARD_TAB3) return show_page(kPageExtras, true), redraw_card(), true;
     if (id == IDC_CARD_TAB6) return show_page(kPageTeam, true), true;  // (13.149)
     if (id == IDC_CARD_TAB7) return show_page(kPageVersus, true), true;
-    if (id == IDC_THEIR_MORE) return their_half(!g_their_more), true;
+    if (id == IDC_THEIR_MORE) return their_half(!g_their_more && !g_their_steam, g_their_more), true;
     if (id == IDC_CARD_TAB4) return show_page(kPagePics, true), redraw_card(), true;  // (13.132)
     if (id >= IDC_PIC && id <= IDC_PIC + static_cast<int>(pictures().size())) {  // the first one: none
         const std::string key = id == IDC_PIC ? "" : pictures()[static_cast<size_t>(id - IDC_PIC - 1)].key;
