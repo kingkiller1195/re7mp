@@ -31,6 +31,7 @@ bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_i
 // the Load screen showed only the one RE7 had written itself, and Steam's list had only that one). Each data*.bin in `coop_dir` that Steam does not list is written through Steam,
 // with the content it already has. Runs as RE7, so it must be a process of its own (the launcher's connection is another app id) and RE7 must be closed.
 enum SaveListResult { kSavesListed = 0, kSavesNoSteam = 2, kSavesOtherAccount = 3, kSavesNotWritten = 4, kSavesChanged = 5, kSavesOtherFolder = 6 };
-int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account);
+// (13.182) remove: one file of that folder ("data003Slot.bin") that Steam is to delete, here and in the cloud, instead of listing anything: taken out by hand only, Steam would bring it back before RE7 starts.
+int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account, const std::string& remove = {});
 
 }  // namespace re7mp

@@ -28910,6 +28910,15 @@ function H.reset_down(why, silent)
 end
 pstat.reset_down = H.reset_down
 
+-- (13.182, 1 Jan, the owner's list: "Down happens during cutscene (Mia hallway cutscene, Jack cutting off leg, Jack grabbing you on fire)") DOWN WAITS FOR THE END OF THE SCENE. The report of 1 Jan 00:54: the host went down
+-- at 1087.1, in the middle of burning Jack's hold on them. While a scene or a hold has my player they stay at 1 health and cannot die (the death is refused as before); they go down when it lets go, or after DOWN_WAIT_S.
+H.DOWN_WAIT_S = 20
+function H.down_waits(now)
+    local ok, yes = pcall(function() return CFG.jack.mine(now) == true or CFG.guard.cutscene(now) == true end)
+    if not (ok and yes) then pstat.down_wait = nil return false end
+    pstat.down_wait = pstat.down_wait or now
+    return now - pstat.down_wait < H.DOWN_WAIT_S
+end
 function H.go_down(why)
     if pstat.downed then return end
     if CFG.dw.wanted() then return CFG.dw.go_dead(why) end -- (12.31) mode 3: dead and spectating, not down
@@ -30285,7 +30294,8 @@ function pstat.update(now)
             H.write_health(1)
             pstat.clamped = pstat.clamped + 1
         end
-        H.go_down(pstat.pending_down and "a hit that would have killed you" or "your health reached 0")
+        if H.down_waits(now) then pstat.pending_down = true -- (13.182)
+        else H.go_down(pstat.pending_down and "a hit that would have killed you" or "your health reached 0") end
     end
 
     if pstat.downed then
@@ -62431,8 +62441,8 @@ end -- do
 
 -- (13.182, 1 Jan, the owner: "put the rank cards of the players in the lobby in the bottom left of the main menu") THE LOBBY'S RANK CARDS ON RE7'S TITLE SCREEN. The launcher writes who is in the lobby
 -- (re7mp_cards.json, title_cards.hpp: name, host, rank, the worn badges, the four colours of the cassette); here they are only drawn, as small cassettes, one above the other, bottom left. Only on the title screen, and only
--- while the file is fresh: the launcher writes it again every 5 s, so cards of a closed launcher go away after OLD_S.
-CFG.titlecards = { on = true, FILE = "re7mp_cards.json", EVERY = 1, OLD_S = 15, W = 290, H = 62, GAP = 8, LEFT = 24, BOTTOM = 24, at = -100, list = {}, n = { read = 0, drawn = 0, errors = 0 } }
+-- while the file is fresh: the launcher writes it again every minute and takes it away at Stop, so cards of one that was ended go away after OLD_S.
+CFG.titlecards = { on = true, FILE = "re7mp_cards.json", EVERY = 1, OLD_S = 130, W = 290, H = 62, GAP = 8, LEFT = 24, BOTTOM = 24, at = -100, list = {}, n = { read = 0, drawn = 0, errors = 0 } }
 do
 local T = CFG.titlecards
 function T.colour(rgb, alpha) rgb = math.floor(tonumber(rgb) or 0) return (alpha or 0xFF) << 24 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | (rgb >> 16 & 0xFF) end -- (the file has RRGGBB, draw wants AABBGGRR)

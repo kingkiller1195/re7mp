@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude I | 1 Jan, 01:30 | 13.182: the owner's report of 1 Jan (autosave for both, hatch Jack, Mia's health, wall, spare nests, car seat) in re7mp.lua; deleting co-op saves and rank cards on the title screen in the launcher (kind 104) | 13.182 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 1 Jan 2027, Claude I: 13.182 pushed, NOT released (with 13.181): the report of 1 Jan, deleting co-op saves, rank cards on the title screen. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.182. **Next:** alpha 115 on the owner's word, then the files of BOTH: an autosave in the garage, the hatch set off by the joiner, Mia's last fight.
+- Next free: 13.183, alpha 115 (ask), launcher message 65015. Script message kinds: 101 to 104 are used, 105 is free (grep first).
 
 ### 1 Jan 2027, Claude I: 13.181 pushed, NOT released: the launcher keeps the co-op folder at 15 saves. START HERE
 - HANDOFF_NOTES, 13.181. **Next:** a look at the two windows; alpha 115 on the owner's word.

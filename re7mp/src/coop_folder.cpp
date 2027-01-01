@@ -175,6 +175,33 @@ CopyOutcome copy_to_coop(const fs::path& save_dir, int slot) {
     return r;
 }
 
+fs::path keep_before_delete(const fs::path& coop_dir, int slot, const fs::path& into, std::string& why) {
+    std::error_code ec;
+    if (coop_dir.filename().u8string().rfind("win64_save_coop", 0) != 0) return why = "this is not the co-op folder", fs::path();
+    const auto rows = save_rows(coop_dir);
+    const auto it = std::find_if(rows.begin(), rows.end(), [&](const SaveRow& r) { return r.slot == slot; });
+    if (it == rows.end()) return why = "it is not there any more", fs::path();
+    const auto read = [](const fs::path& p, std::string& out) {
+        std::ifstream f(p, std::ios::binary);
+        if (!f) return false;
+        out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        return !f.bad();
+    };
+    std::string a, b;
+    if (!read(coop_dir / it->file, a)) return why = "it could not be read", fs::path();
+    fs::create_directories(into, ec);
+    const fs::path to = into / it->file;
+    if (fs::exists(to, ec)) return why = "a copy of that name is there already", fs::path();
+    fs::copy_file(coop_dir / it->file, to, ec);
+    if (ec || !read(to, b) || a != b) {
+        std::error_code e2;
+        fs::remove(to, e2);
+        return why = "no copy of it could be kept", fs::path();
+    }
+    fs::last_write_time(to, it->when, ec);
+    return to;
+}
+
 std::vector<std::string> saves_steam_misses(const fs::path& coop_dir) {
     std::string list;
     read_all(coop_dir.parent_path().parent_path() / "remotecache.vdf", list);  // none: everything is missing

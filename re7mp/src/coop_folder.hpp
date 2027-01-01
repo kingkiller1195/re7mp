@@ -44,6 +44,10 @@ CopyOutcome prepare_saves_dir(const std::filesystem::path& from, const std::file
 // One more manual save: the same number if that is free in the co-op folder, else the lowest free one (the Load screen lists kMaxSlot).
 CopyOutcome copy_to_coop(const std::filesystem::path& save_dir, int slot);
 
+// (13.182, 1 Jan, the owner: "add a save delete option in the saves menu") Before a co-op save is deleted it is copied into `into` (a folder of its own, made here) and read back; its name there, or empty and `why` when that
+// did not work: then nothing may be deleted. Only a save of a folder called win64_save_coop (or a local player's, win64_save_coop...), never one of win64_save.
+std::filesystem::path keep_before_delete(const std::filesystem::path& coop_dir, int slot, const std::filesystem::path& into, std::string& why);
+
 // (12.159) The files in the co-op folder that are not in Steam's own list (remotecache.vdf beside "remote"). RE7 sees only what is in that list.
 std::vector<std::string> saves_steam_misses(const std::filesystem::path& coop_dir);
 

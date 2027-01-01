@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "title_cards.hpp"  // (13.182)
 #include "lobby.hpp"
 #include "bug_report.hpp"
 #include "player_name.hpp"
@@ -427,6 +428,12 @@ void Engine::run() {
         std::ofstream lf(lobby_file, std::ios::trunc);
         if (lf) lf << lobby_peer_ << " " << lobby.epoch() << " " << lobby.host() << "\n";
     };
+    struct TitleCards {  // (13.182) gone when Stop is pressed
+        std::filesystem::path file;
+        std::string list;
+        Clock::time_point at{};
+        ~TitleCards() { std::error_code ec; std::filesystem::remove(file, ec); }
+    } title_cards{cfg_.data_dir / "re7mp_cards.json", {}, {}};
     const bool loop_mode = cfg_.mode == Mode::Loopback;
     auto role_now = [&]() -> const char* { return (loop_mode || lobby.i_host()) ? "host" : "join"; };
     const char* role_name = role_now();
@@ -1721,6 +1728,13 @@ void Engine::run() {
                         const bool work = sm != SeedMatch::Same && (v.doing == SeedDoing::Checking || v.doing == SeedDoing::Arrived || v.doing == SeedDoing::Installing);
                         if (!t.empty()) st.seed_rows.push_back({t, sm != SeedMatch::Same && v.sending ? v.percent : -1, work});
                     }
+                }
+            }
+            {   // (13.182) the rank cards on RE7's title screen: written when something changed, and once a minute (the script takes a file older than two minutes for that of a closed launcher)
+                const std::string list = title_cards_list(st.lobby_rows, st.lobby_cards);
+                if (list != title_cards.list || now - title_cards.at >= seconds(60)) {
+                    title_cards.list = list, title_cards.at = now;
+                    write_title_cards(title_cards.file, list, static_cast<int64_t>(std::time(nullptr)));
                 }
             }
             st.host_steam_id = steam_ && !ip_lobby ? lobby.host() : 0;

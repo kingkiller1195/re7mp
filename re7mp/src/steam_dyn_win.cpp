@@ -543,7 +543,7 @@ bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_i
     return true;
 }
 
-int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account) {
+int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account, const std::string& remove) {
     namespace fs = std::filesystem;
     const std::string id = std::to_string(kSteamAppIdRe7);  // said before the DLL is loaded; the launcher's own 480 is inherited otherwise
     for (const char* n : {"SteamAppId", "SteamGameId"}) {
@@ -585,6 +585,13 @@ int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::
             if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, sp, &n) != ERROR_SUCCESS ||
                 !fs::equivalent(fs::path(sp) / "userdata" / std::to_string(account) / id / "remote" / coop_dir.filename(), coop_dir, e))
                 return kSavesOtherFolder;
+        }
+        if (!remove.empty()) {  // (13.182)
+            auto del = reinterpret_cast<bool(__cdecl*)(Ptr, const char*)>(get("SteamAPI_ISteamRemoteStorage_FileDelete"));
+            const std::string name = coop_dir.filename().u8string() + "/" + remove;
+            if (!del || remove.find_first_of("/\\:") != std::string::npos || name.rfind("win64_save_coop", 0) != 0) return kSavesNotWritten;
+            if (exists(rs, name.c_str())) del(rs, name.c_str());
+            return exists(rs, name.c_str()) ? kSavesNotWritten : kSavesListed;
         }
         auto read = [](const fs::path& p, std::string& out) {
             std::ifstream f(p, std::ios::binary);

@@ -49,6 +49,10 @@ J.execute("CFG.busy.busy = true run(13) CFG.busy.busy = false HEAR(M) GUARD = 'a
 J.execute("CFG.busy.busy = true run(32) CFG.busy.busy = false HEAR(M) BEHIND = 1 run(40)"); ok(J.eval("SAVED") == 2, "my story is still behind: it waits for it"); J.execute("BEHIND = 0 run(41)"); ok(J.eval("SAVED") == 3, "caught up: saved")
 J.execute("CFG.busy.busy = true run(42) CFG.busy.busy = false pstat.downed = true HEAR(M) run(110)"); ok(J.eval("SAVED == 3 and CFG.saveboth.todo == nil"), "never while I am down; given up after a minute")
 J.execute("pstat.downed = false CAN = false HEAR(M) run(115)"); ok(J.eval("SAVED == 3 and CFG.saveboth.n.refused == 1"), "the game cannot save now: respected")
+# --- down waits for the scene
+L = LuaRuntime(); L.execute("H, pstat, HOLD = {}, {}, true CFG = { jack = { mine = function() return HOLD end }, guard = { cutscene = function() return false end } }"); L.execute(cut("H.DOWN_WAIT_S = 20", "\nfunction H.go_down("))
+ok(L.eval("H.down_waits(0) and H.down_waits(19)") is True and L.eval("H.down_waits(21)") is False, "held by Jack: not down yet, 20 s at the most")
+L.execute("HOLD = false"); ok(L.eval("H.down_waits(30)") is False and L.eval("pstat.down_wait == nil"), "let go: down now")
 # --- the rest, as it stands in the script
 ok('s.to == "CheckEnemy") then return nil end' in src, "the hatch: the first half of the joiner's step counts")
 ok("79, 80, 83, 91, 101, 104 }" in src and src.count("MSG = 104") == 1, "kind 104 travels to players 3 and 4, and is used once")

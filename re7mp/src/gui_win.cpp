@@ -2669,7 +2669,8 @@ const wchar_t* const kCoopTitle = L"Co-op saves";
 
 struct SaveWindow {
     HWND wnd = nullptr, list = nullptr;
-    int done = 0;  // 1 = the first button, 2 = the second, -1 = closed
+    int done = 0;  // 1 = the first button, 2 = the second, 3 = the third (13.182), -1 = closed
+    int row = -1;  // (13.182) the line that was selected when it closed
 } g_sw;
 
 LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
@@ -2693,6 +2694,7 @@ LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_COMMAND:
             if (LOWORD(wp) == 301 || LOWORD(wp) == IDOK) { g_sw.done = 1; return 0; }
             if (LOWORD(wp) == 302) { g_sw.done = 2; return 0; }
+            if (LOWORD(wp) == 303) { g_sw.done = 3; return 0; }
             if (LOWORD(wp) == IDCANCEL) { g_sw.done = -1; return 0; }
             break;
         case WM_CLOSE:
@@ -2705,7 +2707,7 @@ LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 struct SaveLine { std::wstring name, with, when; bool ticked = false; std::wstring on; };  // (13.114) on: "Two players, Normal"
 
 // A window with a list of saves. `ticks`: every line has a box, and the boxes come back in `lines`. Returns 1 (first button), 2 (second) or -1 (closed).
-int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, const wchar_t* first, const wchar_t* second) {
+int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, const wchar_t* first, const wchar_t* second, const wchar_t* third = nullptr) {
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{};
@@ -2772,6 +2774,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
         if (ticks && lines[i].ticked) ListView_SetCheckState(g_sw.list, static_cast<int>(i), TRUE);
     }
     child(L"BUTTON", first, BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 426, 250, 30, 301);
+    if (third) child(L"BUTTON", third, BS_PUSHBUTTON | WS_TABSTOP, 0, 268, 426, 98, 30, 303);  // (13.182)
     child(L"BUTTON", second, BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 426, 116, 30, 302);
     dark_popup(g_sw.wnd, g_sw.list);  // (13.144)
     EnableWindow(g.hwnd, FALSE);
@@ -2788,6 +2791,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
     if (ticks) {
         for (size_t i = 0; i < lines.size(); ++i) lines[i].ticked = ListView_GetCheckState(g_sw.list, static_cast<int>(i)) != 0;
     }
+    g_sw.row = static_cast<int>(SendMessageW(g_sw.list, LVM_GETNEXTITEM, static_cast<WPARAM>(-1), LVNI_SELECTED));
     EnableWindow(g.hwnd, TRUE);
     DestroyWindow(g_sw.wnd);
     g_sw.wnd = nullptr;
@@ -2830,12 +2834,10 @@ bool re7_running_for_steam() {  // what Steam itself thinks (it needs a moment a
 }
 
 // (12.159) Copied saves are handed to Steam, or RE7 does not see them (steam_dyn.hpp, steam_list_saves). Done by a second copy of this program, for at most 60 s. RE7 must be closed.
-bool list_saves_in_steam(const fs::path& co) {
-    const auto missing = saves_steam_misses(co);
-    if (missing.empty()) return true;
+DWORD run_as_re7_for_steam(const fs::path& co, const std::string& remove = {}) {  // (13.182) remove: that save is deleted instead (steam_list_saves)
     wchar_t exe[MAX_PATH] = L"";
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
-    std::wstring cmd = L"\"" + std::wstring(exe) + L"\" --list-saves \"" + co.wstring() + L"\" " + std::to_wstring(account_of_save_dir(co.parent_path() / "win64_save"));
+    std::wstring cmd = L"\"" + std::wstring(exe) + (remove.empty() ? L"\" --list-saves \"" : L"\" --delete-save=" + widen(remove) + L" \"") + co.wstring() + L"\" " + std::to_wstring(account_of_save_dir(co.parent_path() / "win64_save"));
     for (const auto& d : steam_dll_dirs()) {
         std::wstring p = d.wstring();
         while (!p.empty() && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();  // a backslash before the quote would eat it
@@ -2854,6 +2856,12 @@ bool list_saves_in_steam(const fs::path& co) {
         for (int i = 0; i < 100 && re7_running_for_steam(); ++i) Sleep(100);  // or Steam says RE7 is running already
     }
     SetCursor(old);
+    return code;
+}
+bool list_saves_in_steam(const fs::path& co) {
+    const auto missing = saves_steam_misses(co);
+    if (missing.empty()) return true;
+    const DWORD code = run_as_re7_for_steam(co);
     if (code == kSavesListed) {
         log_line("Steam now lists the " + std::to_string(missing.size()) + " file(s) copied into your co-op saves.");
         return true;
@@ -3000,6 +3008,38 @@ bool choose_coop_folder(const fs::path& game, Config& cfg) {
     return true;
 }
 
+// (13.182, 1 Jan, the owner: "add a save delete option in the saves menu") One co-op save, after a question. A copy goes into re7mp_deleted_saves first; Steam deletes its own, or it would bring the save back.
+void delete_coop_save(const fs::path& data, const fs::path& co, const SaveRow& row, const SaveLine& line) {
+    std::wstring what = line.name + (line.with.empty() ? L"" : L", played with " + line.with) + (line.when.empty() ? L"" : L", " + line.when);
+    if (MessageBoxW(g.hwnd, (L"Delete this co-op save?\n\n" + what + L"\n\nRE7 will not show it any more. The launcher keeps a copy in the folder re7mp_deleted_saves. Your single-player saves are not touched, and the other player keeps theirs.").c_str(),
+                    kCoopTitle, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+        return;
+    SYSTEMTIME t{};
+    GetLocalTime(&t);
+    wchar_t stamp[32];
+    swprintf_s(stamp, L"%04d%02d%02d-%02d%02d%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    std::string why;
+    const fs::path kept = keep_before_delete(co, row.slot, data / "re7mp_deleted_saves" / stamp, why);
+    if (kept.empty()) {
+        MessageBoxW(g.hwnd, (L"Not deleted: " + widen(why) + L".").c_str(), kCoopTitle, MB_ICONWARNING);
+        return;
+    }
+    std::error_code ec;
+    const auto missing = saves_steam_misses(co);
+    const bool steam_has = std::find(missing.begin(), missing.end(), row.file) == missing.end();
+    if (steam_has && run_as_re7_for_steam(co, row.file) != kSavesListed) {
+        fs::remove(kept, ec), fs::remove(kept.parent_path(), ec);
+        MessageBoxW(g.hwnd, L"Not deleted: Steam did not answer, or it is signed in with another account. Is it running?\n\nNothing was changed.", kCoopTitle, MB_ICONWARNING);
+        return;
+    }
+    fs::remove(co / row.file, ec);
+    if (fs::exists(co / row.file, ec)) {
+        MessageBoxW(g.hwnd, L"The save could not be deleted: another program has it open.", kCoopTitle, MB_ICONWARNING);
+        return;
+    }
+    log_line("Deleted the co-op save \"" + narrow(line.name) + "\". A copy is in re7mp_deleted_saves.");
+}
+
 void on_coop_saves() {
     fs::path game;
     if (!game_dir_ok(game)) {
@@ -3020,19 +3060,26 @@ void on_coop_saves() {
             older.load();
             if (!g.ui_running && carry_partners(older, co, notes) > 0) notes.save("", true, {}, co.u8string());
         }
-        auto lines = save_lines(co, save_rows(co), notes);
-        if (save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
+        const auto here = save_rows(co);
+        auto lines = save_lines(co, here, notes);
+        const int answer = save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
                                       : (L"These are the saves RE7 shows in its Load screen when it is started with the Start button (" + std::to_wstring(manual_saves(co)) + L" of " + std::to_wstring(kMaxSlot) +
-                                         L" used). Started from Steam it shows your single-player saves.").c_str(),
-                        lines, false, L"Copy a single-player save here...", L"Close") != 1)
-            return;
+                                         L" used). Started from Steam it shows your single-player saves. To delete one, click on it first.").c_str(),
+                        lines, false, L"Copy a single-player save here...", L"Close", lines.empty() ? nullptr : L"Delete...");
+        if (answer != 1 && answer != 3) return;
         if (g.ui_running || find_running_re7()) {
             MessageBoxW(g.hwnd, L"Close RE7 and press Stop first: RE7 reads its list of saves only as it starts.", kCoopTitle, MB_ICONINFORMATION);
             continue;
         }
+        if (answer == 3) {  // (13.182)
+            const int i = g_sw.row;
+            if (i < 0 || i >= static_cast<int>(here.size()) || i >= static_cast<int>(lines.size())) MessageBoxW(g.hwnd, L"Click on a save in the list first, then on Delete.", kCoopTitle, MB_ICONINFORMATION);
+            else delete_coop_save(data, co, here[static_cast<size_t>(i)], lines[static_cast<size_t>(i)]);
+            continue;
+        }
         const int room = room_for_saves(co);
         if (room == 0) {  // (13.181)
-            MessageBoxW(g.hwnd, (L"Your co-op saves are full: RE7 shows at most " + std::to_wstring(kMaxSlot) + L".\n\nDelete a co-op save in the game first, then copy another one here. Nothing was changed.").c_str(), kCoopTitle, MB_ICONINFORMATION);
+            MessageBoxW(g.hwnd, (L"Your co-op saves are full: RE7 shows at most " + std::to_wstring(kMaxSlot) + L".\n\nDelete one of them first: click on it, then on Delete. Nothing was changed.").c_str(), kCoopTitle, MB_ICONINFORMATION);
             continue;
         }
         auto rows = save_rows(sp);
@@ -6621,7 +6668,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (id == IDC_COOP_SAVES) {  // (13.114) the list with made-up saves
                     std::vector<SaveLine> v = {{L"Autosave", L"Friend one", L"2026-12-28 14:05", false, L"Two players, Normal"}, {L"Save 1", L"Friend one", L"2026-12-27 21:40", false, L"Nightmare, Madhouse"},
                                                {L"Save 2", L"Friend two", L"2026-12-20 19:12", false, L"not tracked"}};
-                    save_window(L"Your co-op saves. This is only a preview: these saves are made up.", v, false, L"Copy a single-player save here...", L"Close");
+                    save_window(L"Your co-op saves. This is only a preview: these saves are made up.", v, false, L"Copy a single-player save here...", L"Close", L"Delete...");
                     return 0;
                 }
                 if (id == IDC_FUT_VR) { update_vr_link(); return 0; }  // (the switch and its link can be looked at; nothing is installed)
@@ -6994,6 +7041,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
             std::vector<fs::path> dirs;
             for (int i = 4; i < n; ++i) dirs.emplace_back(a[i]);
             return steam_list_saves(dirs, fs::path(a[2]), static_cast<uint32_t>(wcstoul(a[3], nullptr, 10)));
+        }
+        const std::wstring del = L"--delete-save=";  // (13.182)
+        if (a && n >= 5 && std::wstring(a[1]).rfind(del, 0) == 0) {
+            std::vector<fs::path> dirs;
+            for (int i = 4; i < n; ++i) dirs.emplace_back(a[i]);
+            return steam_list_saves(dirs, fs::path(a[2]), static_cast<uint32_t>(wcstoul(a[3], nullptr, 10)), narrow(std::wstring(a[1]).substr(del.size())));
         }
         if (a) LocalFree(a);
     }

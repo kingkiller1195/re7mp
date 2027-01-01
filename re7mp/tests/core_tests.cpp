@@ -58,6 +58,7 @@
 #include "other_mods.hpp"  // (13.999994)
 #include "invite.hpp"
 #include "version.hpp"
+#include "title_cards.hpp"  // (13.182)
 #include "update_ask.hpp"  // (13.136)
 #include "zip_extract.hpp"
 
@@ -2209,6 +2210,23 @@ static void test_local_saves(const fs::path& tmp) {  // (13.91) both local playe
     CHECK(!coop_dir_ready(one) && prepare_saves_dir(co, one, {"data003Slot.bin"}).ok && coop_dir_ready(one));
     CHECK(read_text(one / "data003Slot.bin") == "three" && !fs::exists(one / "data004Slot.bin") && !fs::exists(one / "data000.bin") && read_text(one / "data00-1.bin") == "theirs");
     CHECK(saves_steam_misses(one).size() == 2 && read_text(co / "data003Slot.bin") == "three" && !fs::exists(remote / "win64_save_local2"));
+}
+static void test_delete_save(const fs::path& tmp) {  // (13.182) a co-op save is copied away before it is deleted; never one of the single-player folder
+    const fs::path remote = tmp / "ds" / "remote", sp = remote / "win64_save", co = remote / "win64_save_coop", into = tmp / "ds" / "deleted" / "1";
+    write_text(sp / slot_filename(3), "single"), write_text(co / slot_filename(3), "coop"), write_text(co / "data000.bin", "auto");
+    std::string why;
+    CHECK(keep_before_delete(sp, 3, into, why).empty() && !why.empty() && !fs::exists(into));
+    CHECK(keep_before_delete(co, 5, into, why).empty() && !fs::exists(into));
+    const fs::path kept = keep_before_delete(co, 3, into, why);
+    CHECK(kept == into / slot_filename(3) && read_text(kept) == "coop" && read_text(co / slot_filename(3)) == "coop");
+    CHECK(keep_before_delete(co, 3, into, why).empty() && read_text(kept) == "coop");  // never over an older copy
+    CHECK(read_text(keep_before_delete(co, 0, into, why)) == "auto" && read_text(sp / slot_filename(3)) == "single");
+    // (13.182) the cards for the title screen
+    ShownCard c;
+    c.have = true, c.rank = 2, c.worn = {"fin"}, c.tape.body = 0x010203;
+    const std::string list = title_cards_list({"An\"na (you)\tHost\t3 h", "Bo\tJoined"}, {c, ShownCard{}});
+    CHECK(list.find("{\"name\":\"An\\\"na\",\"host\":true,\"rank\":\"Survivor, Out of the house\",\"body\":66051,") != std::string::npos && list.find("{\"name\":\"Bo\",\"host\":false,\"rank\":\"\"") != std::string::npos);
+    CHECK(write_title_cards(tmp / "ds" / "cards.json", list, 7) && write_title_cards(tmp / "ds" / "cards.json", list, 8) && read_text(tmp / "ds" / "cards.json") == "{\"time\":8,\"cards\":" + list + "}\n");
 }
 static void test_coop_limit(const fs::path& tmp) {  // (13.181) at most 15 saves in the co-op folder, the autosave on top
     const fs::path remote = tmp / "cl" / "userdata" / "444" / "418370" / "remote", sp = remote / "win64_save", co = remote / "win64_save_coop";
@@ -7671,7 +7689,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_SAVES")) {  // (13.119) quick run of the co-op save folder only
         test_save_backup(tmp);
-        test_coop_folder(tmp); test_coop_limit(tmp);
+        test_coop_folder(tmp); test_coop_limit(tmp); test_delete_save(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "save folder checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7842,7 +7860,7 @@ int main() {
     test_file_packets();
     test_save_sync_units(tmp);
     test_save_backup(tmp);
-    test_coop_folder(tmp); test_coop_limit(tmp);
+    test_coop_folder(tmp); test_coop_limit(tmp); test_delete_save(tmp);
     test_local_coop(tmp);
     test_local_report(tmp);
     test_local_saves(tmp);
