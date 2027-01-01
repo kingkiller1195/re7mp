@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 2 Jan 2027, Claude K: 13.197, old copies of the debug file, and whole logs in a report. NOT released, NOT RUN IN A GAME
+The owner: "debug logs should keep an old copy of the previous debug log the same way reframework does". Two things had cost the start of the End of Zoe run:
+- **debug.json was written over at every start** (the report had a later solo session's). `CFG.dbgf.keep`, once before the first write: `debug.prev.json` and `debug.older.json`. A "Reset scripts" is the same session (`debug_session.txt`). Both are in the bug report (`game_report_files`).
+- **REFramework's log was cut to its last 960 KB**, half of it "small actions: I play ...". A log over 4 MB loses those lines first (`without_chatter`), then its middle. The launcher's own older copy is stored whole: it was cut twice, which hid how much was gone.
+- **Zipped (the owner: "they should be zipped and then sent"):** `deflate.hpp` (our own writer; the reader was there), `make_zip`, `unpack_bug_zip` (limits: 64 files, 32 MB each, 128 MB). The tester's files: 2.3 MB to 238 KB, about 2 s across instead of 18. The report zip itself is compressed as well. "[zip] " at the start of the note says the asking launcher can read one; with an older launcher on either side the files go one by one as before.
+- **Needs the new launcher too**: script alone keeps the files, the launcher puts them into the report. An older launcher sends neither.
+- **Tests:** `lua_13197_debug_kept.py` (5, real files), new checks in `core_tests.cpp` (`RE7MP_ONLY_INSTALLER`), the three checks. The Windows launcher itself was not built here.
+- **Read next time:** the log line "the debug file before this one: ..."; "lines ... left out by the launcher" at a log's end; the launcher's "zipped for sending, x KB to y KB".
+
 ## 2 Jan 2027, Claude K: 13.196, End of Zoe: a tester's seven bugs. NOT released, NOT RUN IN A GAME
 Only the HOST's files came (13.190 in both games); the log of the first part of the episode (opening, Zoe to the boat) is cut off.
 - **7, the second player black for good after the cure (c09e43_00). Cause PROVEN.** The scene was played by name AND `700_Em6800UseMedicineEvent` was put to the step that asks for it (00:28:35); in the run before, by name only (00:18:46). The results belong to the script. Now `CFG.story.zoe_first` / `zoe_script`: every c09 scene with a row in `BY_SCRIPT` goes through the level's script, read live; by name only when that script is not in the level. `GS.serve_run` does not put a script into a scene that plays by name (`forced_by`).

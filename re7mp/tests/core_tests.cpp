@@ -4084,6 +4084,29 @@ static void test_installer(const fs::path& tmp) {
         const std::string big = framework_log_for_report("START" + std::string(5000, 'x') + "END", 100, 200);
         CHECK(big.size() < 400 && big.rfind("START", 0) == 0 && big.substr(big.size() - 3) == "END" && big.find("left out by the launcher") != std::string::npos);
         CHECK(framework_log_for_report("").empty());
+        // (13.197) too long: the chatter goes first, the story stays whole
+        std::string chat = "the opening\n";
+        for (int i = 0; i < 50; ++i) chat += "x small actions: I play something: sent\n";
+        const std::string kept = framework_log_for_report(chat + "the boat\n", 100, 200);
+        CHECK(kept.rfind("the opening\nthe boat\n", 0) == 0 && kept.find("I play something") == std::string::npos && kept.find("50 lines") != std::string::npos);
+        CHECK(framework_log_for_report(chat).size() == chat.size());
+        // (13.197) the files for the other launcher, zipped and unpacked again; what does not shrink, and nothing at all, too
+        std::string noise, all, text;
+        uint32_t x = 12345;
+        for (int i = 0; i < 70000; ++i) { x = x * 1664525u + 1013904223u; noise.push_back(static_cast<char>(x >> 24)); }
+        for (int i = 0; i < 256; ++i) all.append(static_cast<size_t>(i % 7 + 1), static_cast<char>(i));
+        for (int i = 0; i < 20000; ++i) text += "[2027-01-02 00:" + std::to_string(i % 60) + "] line " + std::to_string(i * 7919) + " of the log\r\n";
+        const std::vector<std::pair<std::string, std::string>> sent = {{"a.txt", text}, {"b.bin", noise}, {"none.txt", ""}, {"c", all}, {"d", std::string(100000, 'x')}, {"e", "q"}, {"other player/f.json", "{}"}};
+        const std::string z = make_zip(sent);
+        std::vector<std::pair<std::string, std::string>> got;
+        std::string zerr;
+        CHECK(z.size() < text.size() / 4 + noise.size() + 4000);
+        CHECK(unpack_bug_zip(z, got, zerr) && got == sent);
+        std::string hurt = z;
+        hurt[500] = static_cast<char>(hurt[500] ^ 0x55);
+        CHECK(!unpack_bug_zip(hurt, got, zerr) && got.empty() && !zerr.empty());
+        std::string bid, bnote;
+        CHECK(parse_bug_message(bug_message("1-2", kBugZipWord + std::string("it broke"), 900), bid, bnote) && take_zip_word(bnote) && bnote == "it broke" && !take_zip_word(bnote));
     }
     {   // (13.49) personal data out of the reports: they are posted on a public Discord. Every value here is made up.
         ReportCleaner c;

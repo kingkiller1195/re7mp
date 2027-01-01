@@ -2,7 +2,7 @@
 // (12.118) BUG REPORTS from the launcher: one zip per player with the note and the files the developer asks for, so nobody has to find
 // reframework\data\re7mp by hand. The player who files it writes a note; their launcher tells the other player's launcher (kMsgBug, exe to exe,
 // a short message: the report's id and the start of the note), and that launcher makes its own zip with the same id, so the two can be matched.
-// The zips are "stored" (not compressed): the format is simple enough to write here without a library, and every unzip tool reads it.
+// (13.197) The zips are compressed (deflate.hpp, no library): every unzip tool reads them.
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -13,8 +13,10 @@
 #include <utility>
 #include <vector>
 
+#include "deflate.hpp"
 #include "progress_bar.hpp"  // (13.66)
 #include "report_clean.hpp"
+#include "zip_extract.hpp"
 
 namespace re7mp {
 
@@ -37,23 +39,28 @@ inline uint32_t crc32_of(const std::string& data) {
     return c ^ 0xFFFFFFFFu;
 }
 
-// Writes a zip with the entries stored as they are. Names must be plain (no folders). Returns false if the file could not be written.
-inline bool write_stored_zip(const std::filesystem::path& out, const std::vector<std::pair<std::string, std::string>>& entries) {
+// A zip of these entries, in memory ("" if they are too much for one). What does not get smaller is stored as it is. Names with / in them are folders.
+inline std::string make_zip(const std::vector<std::pair<std::string, std::string>>& entries) {
     std::string zip, central;
     auto u16 = [](std::string& s, uint16_t v) { s.push_back(static_cast<char>(v & 0xFF)); s.push_back(static_cast<char>(v >> 8)); };
     auto u32 = [&](std::string& s, uint32_t v) { u16(s, static_cast<uint16_t>(v & 0xFFFF)); u16(s, static_cast<uint16_t>(v >> 16)); };
     uint16_t count = 0;
     for (const auto& e : entries) {
-        if (e.second.size() > 0x7FFFFFFFu || zip.size() > 0x7FFFFFFFu) return false;
+        if (e.second.size() > 0x7FFFFFFFu || zip.size() > 0x7FFFFFFFu) return {};
         const uint32_t crc = crc32_of(e.second);
         const uint32_t size = static_cast<uint32_t>(e.second.size());
         const uint32_t offset = static_cast<uint32_t>(zip.size());
-        u32(zip, 0x04034b50u); u16(zip, 20); u16(zip, 0x0800); u16(zip, 0); u16(zip, 0); u16(zip, 0x21);  // UTF-8 names, stored, 1980-01-01
-        u32(zip, crc); u32(zip, size); u32(zip, size); u16(zip, static_cast<uint16_t>(e.first.size())); u16(zip, 0);
+        const std::string squeezed = deflate_raw(e.second);
+        const bool packed = squeezed.size() < e.second.size();
+        const std::string& body = packed ? squeezed : e.second;
+        const uint32_t in_zip = static_cast<uint32_t>(body.size());
+        const uint16_t method = packed ? 8 : 0;
+        u32(zip, 0x04034b50u); u16(zip, 20); u16(zip, 0x0800); u16(zip, method); u16(zip, 0); u16(zip, 0x21);  // UTF-8 names, 1980-01-01
+        u32(zip, crc); u32(zip, in_zip); u32(zip, size); u16(zip, static_cast<uint16_t>(e.first.size())); u16(zip, 0);
         zip += e.first;
-        zip += e.second;
-        u32(central, 0x02014b50u); u16(central, 20); u16(central, 20); u16(central, 0x0800); u16(central, 0); u16(central, 0); u16(central, 0x21);
-        u32(central, crc); u32(central, size); u32(central, size); u16(central, static_cast<uint16_t>(e.first.size()));
+        zip += body;
+        u32(central, 0x02014b50u); u16(central, 20); u16(central, 20); u16(central, 0x0800); u16(central, method); u16(central, 0); u16(central, 0x21);
+        u32(central, crc); u32(central, in_zip); u32(central, size); u16(central, static_cast<uint16_t>(e.first.size()));
         u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0); u32(central, 0); u32(central, offset);
         central += e.first;
         ++count;
@@ -62,10 +69,43 @@ inline bool write_stored_zip(const std::filesystem::path& out, const std::vector
     zip += central;
     u32(zip, 0x06054b50u); u16(zip, 0); u16(zip, 0); u16(zip, count); u16(zip, count);
     u32(zip, static_cast<uint32_t>(central.size())); u32(zip, cd_at); u16(zip, 0);
+    return zip;
+}
+// Returns false if the file could not be written.
+inline bool write_zip(const std::filesystem::path& out, const std::vector<std::pair<std::string, std::string>>& entries) {
+    const std::string zip = make_zip(entries);
     std::ofstream f(out, std::ios::binary | std::ios::trunc);
-    if (!f) return false;
+    if (zip.empty() || !f) return false;
     f.write(zip.data(), static_cast<std::streamsize>(zip.size()));
     return static_cast<bool>(f);
+}
+
+// (13.197, 2 Jan, the owner: "to optimize the faster send time of the bug logs to the other player, they should be zipped and then sent") THE OTHER PLAYER'S FILES COME AS ONE ZIP. At 130 KB a second 5 MB of logs took 40 s.
+// A launcher that can unpack one says so at the start of its note (one message, so nothing can come in the wrong order); an older one is sent the files one by one as before, and only shows the word in the note.
+constexpr const char* kBugZipWord = "[zip] ";
+constexpr const char* kBugZipName = "re7mp_files.zip";
+inline bool take_zip_word(std::string& note) {  // true: they can read a zip (the word is taken off the note)
+    const std::string w = kBugZipWord;
+    if (note.compare(0, w.size(), w) != 0) return false;
+    note.erase(0, w.size());
+    return true;
+}
+// The files of a zip that came from another PC. Anything wrong with it = false and nothing. Limits, because whoever sent it may be anybody: 64 files, 32 MB each, 128 MB in all.
+inline bool unpack_bug_zip(const std::string& data, std::vector<std::pair<std::string, std::string>>& files, std::string& err) {
+    files.clear();
+    const std::vector<uint8_t> zip(data.begin(), data.end());
+    std::vector<ZipEntry> list;
+    if (!zip_list(zip, list, err)) return false;
+    if (list.size() > 64) { err = "too many files in it"; return false; }
+    uint64_t all = 0;
+    for (const auto& e : list) {
+        if (e.is_dir) continue;
+        std::vector<uint8_t> body;
+        if ((all += e.size) > (128u << 20)) { err = "it is too big"; files.clear(); return false; }
+        if (!zip_read(zip, e, body, 32u << 20, err)) { files.clear(); return false; }
+        files.push_back({e.name, std::string(body.begin(), body.end())});
+    }
+    return true;
 }
 
 // The note on one line, cut to fit a message ("bug|1|<id>|<note>"), never in the middle of a UTF-8 character.
@@ -255,8 +295,27 @@ inline std::string read_file_text(const std::filesystem::path& p, size_t max_byt
 // (13.15, 21 Dec, the owner: "re2frameworklog should be included in future bug reports from both players since they can detect crashes and deeper issues") REFramework's log, short enough to
 // send across (a two-hour log is 2 MB): its start (versions, the game's build, what was hooked) and its end (what happened last). The reports are posted on a public Discord, so the Windows user name
 // in the paths ("C:\Users\<name>\") is taken out.
-inline std::string framework_log_for_report(const std::string& log, size_t head = 64u << 10, size_t tail = 960u << 10) {
+// (13.197, 2 Jan) THE START OF AN EVENING WAS LOST: a tester's log of a whole End of Zoe run had 3,258 lines "small actions: I play ..." in its last megabyte, and the first 18 minutes, with two of the reported bugs, were cut
+// off for them. In a log that is too long those lines go first; only what is still too long is cut, and more is let through (4 MB, about 400 KB zipped).
+inline std::string without_chatter(const std::string& log) {
+    std::string out;
+    out.reserve(log.size());
+    size_t dropped = 0;
+    for (size_t at = 0; at < log.size();) {
+        size_t end = log.find('\n', at);
+        end = end == std::string::npos ? log.size() : end + 1;
+        const size_t hit = log.find("small actions: I play ", at);
+        if (hit != std::string::npos && hit < end) ++dropped;
+        else out.append(log, at, end - at);
+        if (hit == std::string::npos) { out.append(log, end, std::string::npos); break; }
+        at = end;
+    }
+    if (dropped) out += "[... " + std::to_string(dropped) + " lines \"small actions: I play\" left out by the launcher ...]\r\n";
+    return out;
+}
+inline std::string framework_log_for_report(const std::string& whole, size_t head = 256u << 10, size_t tail = 3840u << 10) {
     std::string s;
+    const std::string log = whole.size() <= head + tail ? whole : without_chatter(whole);
     if (log.size() <= head + tail) s = log;
     else s = log.substr(0, head) + "\r\n[... " + std::to_string((log.size() - head - tail) / 1024) + " KB left out by the launcher ...]\r\n" + log.substr(log.size() - tail);
     std::string out;

@@ -2322,7 +2322,7 @@ void keep_framework_log(const fs::path& game) {
     std::error_code ec;
     fs::create_directories(recordings_dir(), ec);
     report_cleaner(false).clean_files(f);
-    std::ofstream(recordings_dir() / f[0].first, std::ios::binary | std::ios::trunc) << framework_log_for_report(f[0].second);
+    std::ofstream(recordings_dir() / f[0].first, std::ios::binary | std::ios::trunc) << framework_log_for_report(f[0].second, 64u << 20);  // (13.197) whole: shortened once, in the report (it was cut twice, and the second cut took the note about the first)
 }
 bool written_lately(const fs::path& p, int hours) {
     std::error_code ec;
@@ -2360,7 +2360,7 @@ void add_recordings(std::vector<std::pair<std::string, std::string>>& out) {
 std::vector<std::pair<std::string, std::string>> game_report_files(const fs::path& game) {
     std::vector<std::pair<std::string, std::string>> out;
     const fs::path d = data_dir_for(game);
-    for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log", "re7mp_link.txt"}) {  // (13.138: the connection log)
+    for (const char* f : {"re7mp/debug.json", "re7mp/debug.prev.json", "re7mp/debug.older.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log", "re7mp_link.txt"}) {  // (13.138: the connection log)
         std::error_code ec;
         const fs::path fp = d / f;
         if (!fs::exists(fp, ec)) continue;
@@ -2450,7 +2450,7 @@ fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool
     const Status st = g.engine.status();
     const fs::path zip = dir / widen("bug report " + id + (!st.running ? "" : st.i_am_host ? " host" : " joiner") + ".zip");
     auto files = bug_report_files(note_text);
-    if (!write_stored_zip(zip, files)) return {};
+    if (!write_zip(zip, files)) return {};
     if (files_out) *files_out = std::move(files);
     if (show) {
         const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
@@ -2587,7 +2587,7 @@ void on_bug_button() {
     g_bug.zip = zip;
     g_bug.files = std::move(mine);
     g_bug.waiting = with_theirs;
-    g_bug.word = bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes);
+    g_bug.word = bug_message(id, kBugZipWord + report_cleaner(false).clean(n8, false), kMaxPayloadBytes);
     g_bug.account = copies ? 0 : g_last_peer;
     g_bug.when = GetTickCount64();
     if (zip.empty()) {
@@ -2613,25 +2613,40 @@ void take_bug_notes() {
     for (const auto& m : g.engine.drain_bug_notes()) {
         std::string id, note;
         if (!parse_bug_message(m, id, note)) continue;
+        const bool zipped = take_zip_word(note);  // (13.197)
         const std::string who = g.engine.status().remote_name.empty() ? std::string("the other player") : g.engine.status().remote_name;
         // (12.119) our files go to their launcher (into their zip); a copy stays here too, in case the sending fails
         std::vector<std::pair<std::string, std::string>> files;
         const fs::path zip = write_bug_zip(id, bug_header(id, "the other player") + "Their note (shortened): " + note + "\r\n", false, &files);
-        g.engine.send_bug_files(id, files);
+        std::string packed = zipped ? make_zip(files) : std::string();
+        if (packed.empty()) g.engine.send_bug_files(id, files);  // (a launcher from before 13.197)
+        else {
+            uint64_t whole = 0;
+            for (const auto& f : files) whole += f.second.size();
+            log_line("Report a bug: zipped for sending, " + std::to_string(whole / 1024) + " KB to " + std::to_string(packed.size() / 1024) + " KB.");
+            g.engine.send_bug_files(id, {{kBugZipName, std::move(packed)}});
+        }
         log_line("Report a bug: " + who + " filed a report; your debug files are being sent to them (" + std::to_string(files.size()) + " files)." +
                  (zip.empty() ? std::string() : " A copy is in the \"bug reports\" folder: " + zip.filename().u8string()));
     }
     // (12.119) the other player's files for the report filed here: added to its zip under "other player/". Cleaned here too: their launcher may be one from before 13.49, which sends everything as it is
     for (auto& f : g.engine.drain_bug_files()) {
         if (g_bug.id.empty() || f.id != g_bug.id || g_bug.zip.empty()) continue;
-        std::string nm = f.name;
-        for (auto& c : nm) if (c == '/' || c == '\\' || c == ':') c = '_';
-        std::vector<std::pair<std::string, std::string>> theirs = {{nm, std::move(f.data)}};
+        std::vector<std::pair<std::string, std::string>> theirs;
+        if (f.name == kBugZipName) {  // (13.197) all of them in one
+            std::string err;
+            if (!unpack_bug_zip(f.data, theirs, err)) { log_line("Report a bug: the other player's files could not be unpacked: " + err + "."); continue; }
+        } else theirs.push_back({f.name, std::move(f.data)});
+        for (auto& t : theirs) for (auto& c : t.first) if (c == '/' || c == '\\' || c == ':') c = '_';
         report_cleaner(false).clean_files(theirs);
-        g_bug.files.push_back({"other player/" + nm, std::move(theirs[0].second)});
-        ++g_bug.got;
-        if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added the other player's " + nm + " to " + g_bug.zip.filename().u8string() + ".");
-        else log_line("Report a bug: could not add the other player's " + nm + " to the zip.");
+        std::string names;
+        for (auto& t : theirs) {
+            names += (names.empty() ? "" : ", ") + t.first;
+            g_bug.files.push_back({"other player/" + t.first, std::move(t.second)});
+            ++g_bug.got;
+        }
+        if (write_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added the other player's " + names + " to " + g_bug.zip.filename().u8string() + ".");
+        else log_line("Report a bug: could not add the other player's " + names + " to the zip.");
     }
 }
 
@@ -3952,7 +3967,7 @@ void on_re8_bug_button() {
     const fs::path dir = exe_dir() / L"bug reports";
     fs::create_directories(dir, ec);
     const fs::path zip = dir / widen("RE8 bug report " + id + ".zip");
-    if (files.empty() || !write_stored_zip(zip, files)) {
+    if (files.empty() || !write_zip(zip, files)) {
         log_line("Report a bug (Resident Evil 8): could not write the zip" + (why.empty() ? std::string(" next to the launcher.") : ": " + why + "."));
         return;
     }

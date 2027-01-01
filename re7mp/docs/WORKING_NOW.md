@@ -4,15 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude K | 2 Jan 2027, 04:30 | The last two debug.json are kept, whole logs in reports (`lua/re7mp.lua`, `src/bug_report.hpp`, `src/gui_win.cpp`) | 13.197 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 2 Jan 2027, Claude K: 13.196, End of Zoe, seven bugs of a tester. On the branch `claude/funny-darwin-mgrf8q`, NOT released, NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.196. **Unfinished:** the stand-in stuck in the pose of carrying Zoe; the boat and the opening are guesses. Wanted: the files of BOTH players, from the start of the episode.
-- Next free: 13.197, alpha 119 (ask). Script message kind 107 is free (grep first).
+### 2 Jan 2027, Claude K: 13.197 (old copies of the debug file) and 13.196, End of Zoe, seven bugs of a tester. On the branch `claude/funny-darwin-mgrf8q`, NOT released, NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.197 and 13.196. **Unfinished:** the stand-in stuck in the pose of carrying Zoe; the boat and the opening are guesses. Wanted: the files of BOTH players, from the start of the episode.
+- Next free: 13.198, alpha 119 (ask). Script message kind 107 is free (grep first).
 
 ### 1 Jan 2027, Claude K: 13.191 to 13.195 (walls and buttons; throwing; torch and wrist; using, healing, feeling, ducking by hand) = v0.13 alpha 118 (the owner said to release it). NOT RUN IN A GAME. START HERE
 - **Unfinished:** darker edges, calmer grabs, hiding the ammunition display: need `vr_addon.play.names` of a report (HANDOFF_NOTES, 13.193).
