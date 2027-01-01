@@ -19302,7 +19302,9 @@ function I.watch_tick(now)
                     w.pushed = nextn
                     if shadow and CFG.puzzle then pcall(CFG.puzzle.theirs, key) end -- (13.54) opened for them: not told back as a puzzle that I solved
                     if st and cc(w.fsm, "hasState(System.String)", st) == true then
-                        local ok, err = pcall(function() return w.fsm:call("setCurrentState(System.String)", st) end)
+                        local swings = st == "Open_PauseEnd" and shadow and CFG.puzzle and CFG.puzzle.reveal(w.fsm, now) -- (13.201)
+                        local ok, err = true, nil
+                        if not swings then ok, err = pcall(function() return w.fsm:call("setCurrentState(System.String)", st) end) end
                         I.n.pushed = I.n.pushed + 1
                         I.event(string.format("%s: still in %s after %.0f s: pushed to %s%s", key, cur, age, st, ok and "" or (" (refused: " .. tostring(err):sub(1, 60) .. ")")))
                         w.next = now + 2
@@ -26691,7 +26693,7 @@ function P.is_twin(go)
     return false
 end
 -- a load puts the puzzles back as they were saved: nothing seen or heard before it counts (a puzzle opened by the other player's message was never told again when it was solved anew after a Retry)
-function P.forget() P.stands, P.order, P.heard, P.twin = {}, {}, {}, {} end
+function P.forget() P.stands, P.order, P.heard, P.twin, P.reveals = {}, {}, {}, {}, {} end
 function P.item_xz(key) -- the place in an item use's key: name<parent@x,y,z
     local x, z = tostring(key):match("@(-?[%d%.]+),-?[%d%.]+,(-?[%d%.]+)$")
     return tonumber(x), tonumber(z)
@@ -26934,6 +26936,36 @@ function P.on_message(payload, now)
     P.heard[key] = { state = st, at = now, tries = 0, next_try = 0 }
 end
 
+-- (13.201, 1 Jan, the owner's list: "Solving shadow puzzles should use door revealing animations like it used to instead of just snapping open") THE DOOR SWINGS. MEASURED at the hall's puzzle: Open_PauseEnd is only the
+-- picture of the open door (0 frames); the step Open swings it in 380 frames and comes to the same picture. The solver sees the swing on the stage below the room and their own door is then only put in the picture, and that last
+-- step was what I copied (since 13.54). Now Open first, when it is news and I am near; then Open_PauseEnd all the same, because only that one frees the way at the old house's wall (13.40).
+P.REVEAL_M, P.REVEAL_NEWS_S, P.REVEAL_S, P.reveals = 30, 20, 12, {}
+function P.reveal(fsm, now) -- true: it swings
+    local ok, yes = pcall(function()
+        if fsm:call("hasState(System.String)", "Open") ~= true or fsm:call("hasState(System.String)", "Open_PauseEnd") ~= true then return false end
+        local a, b = fsm:call("get_GameObject"):call("get_Transform"):call("get_Position"), player_object():call("get_Transform"):call("get_Position")
+        return (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2 < P.REVEAL_M ^ 2 and set_state(fsm, "Open")
+    end)
+    if not ok or yes ~= true then return false end
+    P.reveals[#P.reveals + 1] = { fsm = fsm, at = now }
+    P.n.reveals = (P.n.reveals or 0) + 1
+    return true
+end
+function P.reveal_tick(now)
+    for i = #P.reveals, 1, -1 do
+        local v = P.reveals[i]
+        local st = read_state(v.fsm)
+        if st == "StateCheck_Open" or now - v.at > P.REVEAL_S and st ~= nil and st:find("PauseEnd", 1, true) == nil then
+            table.remove(P.reveals, i)
+            set_state(v.fsm, "Open_PauseEnd")
+            P.event(string.format("the door swung open in %.1f s (%s)", now - v.at, st))
+        elseif st == nil or st:find("PauseEnd", 1, true) then -- (unloaded, or my own level's script was quicker)
+            table.remove(P.reveals, i)
+            P.event(string.format("the door's swing ended after %.1f s (%s)", now - v.at, tostring(st)))
+        end
+    end
+end
+
 function P.apply_heard(now)
     for key, h in pairs(P.heard) do
         local r = P.stands[key]
@@ -26966,7 +26998,8 @@ function P.apply_heard(now)
                     P.n.tries = P.n.tries + 1
                     r.heard_solved = true -- (it is about to read as solved here: that is not told back)
                     local to = P.state_for(r, h.state)
-                    local ok, sig = set_state(r.fsm, to)
+                    local ok, sig = to == "Open_PauseEnd" and now - h.at < P.REVEAL_NEWS_S and P.reveal(r.fsm, now), "it swings open"
+                    if not ok then ok, sig = set_state(r.fsm, to) end
                     P.event(string.format("%s: set to %s (%s), it was %s", r.name, to, ok and tostring(sig) or "the game refused both calls", tostring(cur)))
                     if ok then P.n.applied = P.n.applied + 1 end
                 end
@@ -27010,6 +27043,7 @@ function P.update(now)
             end
         end
         P.apply_heard(now)
+        P.reveal_tick(now)
     end)
     if not ok then P.n.errors, P.last_error = P.n.errors + 1, tostring(err):sub(1, 100) end
 end
@@ -51518,8 +51552,8 @@ function CFG.vsync.draw(now)
     if not V.on or not V.mine or V.go or now - (V.mine_at or now) < V.ASK_AFTER then return end
     local who, two = state.remote_name or CFG.DEFAULT_NAME, V.other and peer_present(now)
     local text = V.my_vote and ("You want to skip this film. Waiting for " .. who .. " (1 of 2)")
-        or V.their_vote and (who .. " wants to skip this film. Skip it?   Y or hold A = yes   (1 of 2)")
-        or ("Skip this film?   Y or hold A = yes" .. (two and "   (both must say yes)" or ""))
+        or V.their_vote and (who .. " wants to skip this film. Skip it?   " .. CFG.ask.words(true) .. "   (1 of 2)")
+        or ("Skip this film?   " .. CFG.ask.words(true) .. (two and "   (both must say yes)" or ""))
     CFG.tapejoin.mid_text(text, 110)
 end
 function CFG.vsync.receive(payload)
@@ -51627,8 +51661,8 @@ function C.draw(now) -- (13.99997) at 110, under the bar of a boss: at 44 it lay
     if not C.id or not C.ask or C.fast then return end
     local who = state.remote_name or CFG.DEFAULT_NAME
     local text = C.my_vote and ("You want to skip this scene. Waiting for " .. who .. " (1 of 2)")
-        or C.their_vote and C.their_vote.id == C.id and (who .. " wants to skip this scene. Skip it?   Y or hold A = yes   (1 of 2)")
-        or now - C.at < C.ASK_AFTER + 6 and ("Skip this scene?   Y or hold A = yes" .. (C.both and "   (both must press)" or "")) or nil
+        or C.their_vote and C.their_vote.id == C.id and (who .. " wants to skip this scene. Skip it?   " .. CFG.ask.words(true) .. "   (1 of 2)")
+        or now - C.at < C.ASK_AFTER + 6 and ("Skip this scene?   " .. CFG.ask.words(true) .. (C.both and "   (both must press)" or "")) or nil
     if text then CFG.tapejoin.mid_text(text, 110) end
 end
 function C.receive(payload)
@@ -63292,7 +63326,7 @@ function R.draw(now)
     if R.seat then if not R.other_question() then pcall(CFG.tapejoin.mid_text, "You ride along.   Space or hold B = get out", R.TEXT_Y) end return end
     if not q or R.other_question() then return end
     if q.yes_at then pcall(CFG.tapejoin.mid_text, "Getting in..." .. (q.waits and "  waiting: " .. q.waits or ""), R.TEXT_Y)
-    else pcall(CFG.tapejoin.mid_text, string.format("%s starts the car. Get in too?   Y or hold A = yes   N or hold B = no   (%d s)", R.who(), math.max(0, math.ceil(R.ASK_S - (now - q.at)))), R.TEXT_Y) end
+    else pcall(CFG.tapejoin.mid_text, string.format("%s starts the car. Get in too?   " .. CFG.ask.words() .. "   (%d s)", R.who(), math.max(0, math.ceil(R.ASK_S - (now - q.at)))), R.TEXT_Y) end
 end
 function R.receive(payload, now)
     local kind = tostring(payload):match("^%a")
@@ -65196,7 +65230,7 @@ end
 function CFG.tvask.draw(now)
     local T, q = CFG.tvask, CFG.tvask.q
     if q and q.answer == nil then
-        pcall(CFG.tapejoin.mid_text, string.format(q.second and "%s switches Lucas's TV on. Go and watch too?   Y or hold A = yes   N or hold B = no   (%d s)" or "%s sits down in front of the TV. Sit down too?   Y or hold A = yes   N or hold B = no   (%d s)", q.who, math.max(0, math.ceil(T.ASK_S - (now - q.at)))), 44)
+        pcall(CFG.tapejoin.mid_text, string.format(q.second and "%s switches Lucas's TV on. Go and watch too?   " .. CFG.ask.words() .. "   (%d s)" or "%s sits down in front of the TV. Sit down too?   " .. CFG.ask.words() .. "   (%d s)", q.who, math.max(0, math.ceil(T.ASK_S - (now - q.at)))), 44)
     end
 end
 function CFG.tvask.report() return { counts = CFG.tvask.n, last = CFG.tvask.last, asking = CFG.tvask.q ~= nil, last_error = CFG.tvask.last_error, video_off_s = CFG.tvask.off } end
@@ -65232,7 +65266,55 @@ function CFG.ask.buttons(now)
         A.held = held -- (13.185)
     end)
     if not ok then A.last_error = tostring(err):sub(1, 120) end
+    local ya, yb = A.keys()
+    A.a, A.b = A.a or ya, A.b or yb
     return A.a, A.b
+end
+-- (13.201, 1 Jan, the owner's list: "Make consent button for keyboard the confirm option for yes in controls (default is F), and the Back/Cancel option no in controls (default is right click)") THE GAME'S OWN CONFIRM AND CANCEL.
+-- app.HIDManager.isCommandDown / getCommandPrimaryKey (HIDCommandType Confirm, Cancel) follow the controls menu. Held like A and B: F also picks things up. The right button aims as well, so it is no "no" while I aim.
+-- Y and N still answer, they are only not written any more.
+function CFG.ask.keys() -- yes, no on the keyboard and mouse
+    local A = CFG.ask
+    local ok, a, b = pcall(function()
+        if not CFG.leave.keys_ok() then return false, false end -- (splitscreen: only the player with the keyboard)
+        if reframework:is_drawing_ui() then return false, false end
+        local h = sdk.get_managed_singleton("app.HIDManager")
+        if not A.CONFIRM then
+            local t = sdk.find_type_definition("app.Command.HIDCommandType")
+            A.CANCEL = t:get_field("Cancel"):get_data(nil)
+            A.CONFIRM = t:get_field("Confirm"):get_data(nil)
+        end
+        local yes, no = h:call("isCommandDown", A.CONFIRM) == true, h:call("isCommandDown", A.CANCEL) == true
+        if no and A.key_name(A.CANCEL) == "right click" then
+            local cam = sdk.get_primary_camera()
+            local pc = cam and cam:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.PlayerCamera"))
+            if pc and pc:call("get_IsGunAim") == true then no = false end
+        end
+        return yes, no
+    end)
+    if not ok then A.last_error = "keys: " .. tostring(a):sub(1, 110) return false, false end
+    return a, b
+end
+CFG.ask.NAMES = { RButton = "right click", LButton = "left click", MButton = "middle click", Return = "Enter", Space = "Space", LControl = "left Ctrl", LShift = "left Shift" }
+function CFG.ask.key_name(command)
+    local A = CFG.ask
+    if not A.key_names then
+        A.key_names = {}
+        for _, f in ipairs(sdk.find_type_definition("via.hid.KeyboardKey"):get_fields()) do if f:is_static() then A.key_names[tonumber(f:get_data(nil))] = f:get_name() end end
+    end
+    local n = A.key_names[tonumber(sdk.get_managed_singleton("app.HIDManager"):call("getCommandPrimaryKey", command))]
+    return n and n ~= "None" and (A.NAMES[n] or n:gsub("^Alpha", "")) or nil
+end
+function CFG.ask.words(yes_only) -- "hold F = yes   hold right click = no", or A and B: what was touched last
+    local A = CFG.ask
+    local yes, no = "A", "B"
+    pcall(function()
+        if CFG.padkeys.keyboard() and CFG.leave.keys_ok() then
+            A.keys() -- (the two commands are looked up in there)
+            yes, no = A.key_name(A.CONFIRM) or "Y", A.key_name(A.CANCEL) or "N"
+        end
+    end)
+    return "hold " .. yes .. " = yes" .. (yes_only and "" or "   hold " .. no .. " = no")
 end
 function CFG.ask.take(id, now, yes_only) -- true = yes, false = no, nil = nothing (asked every frame while the question stands)
     local A = CFG.ask
@@ -65739,7 +65821,7 @@ function CFG.tapejoin.draw(now)
     if O and T.quiet() then
         local text
         if O.accepted == nil then
-            text = string.format("%s put a tape in the video deck (%s). Join them?   Y or hold A = yes   N or hold B = no   (%d s)%s", O.who, CFG.chap.name(O.chapter),
+            text = string.format("%s put a tape in the video deck (%s). Join them?   " .. CFG.ask.words() .. "   (%d s)%s", O.who, CFG.chap.name(O.chapter),
                 math.max(0, math.ceil(T.ASK_S - (now - O.at))), T.watched[O.item] and "   (you have watched this one)" or "")
         else
             text = string.format("Joining %s's tape (%s)...%s", O.who, CFG.chap.name(O.chapter), O.waiting and ("  waiting: " .. tostring(O.waiting)) or "")
@@ -65810,9 +65892,9 @@ end
 function CFG.leave.keys_ok() local C = CFG.localcoop return not (C and C.on) or C.keyboard == true end
 function CFG.leave.key_words()
     local C = CFG.localcoop
-    if not (C and C.on) then return "Y or hold A = yes   N or hold B = no" end
+    if not (C and C.on) then return CFG.ask.words() end
     local who = "Player " .. tostring(C.player or "?") .. ": "
-    if C.keyboard then return who .. "Y = yes   N = no  (Alt+Tab to this game first)" end
+    if C.keyboard then return who .. CFG.ask.words() .. "  (Alt+Tab to this game first)" end
     return who .. "hold A = yes   hold B = no"
 end
 function CFG.leave.at_title(now) local ok, t = pcall(CFG.body.on_title, now) return ok and t == true end
