@@ -42,13 +42,18 @@ code = cut("CFG.saveboth = { on = true", "-- (13.182, 1 Jan, the owner: \"put th
 def game():
     L = LuaRuntime(); L.execute(A); L.execute(code); L.execute("run(1)"); return L
 H, J = game(), game()
-H.execute("sm:call('saveFileAutoRequest', WHO, WHERE) run(1.5)"); m = H.eval("SENT[1]"); ok(H.eval("#SENT") == 1 and m == "s|5|50_AutoSave:5.0:0.0:0.0|RetryPos:6.0:0.0:0.0", "my game saves: told once")
+H.execute("sm:call('saveFileAutoRequest', WHO, WHERE) run(1.5)"); m = H.eval("SENT[1]"); ok(H.eval("#SENT") == 1 and m == "s|5|50_AutoSave:5.0:0.0:0.0|RetryPos:6.0:0.0:0.0|1", "my game saves: told once")
 J.globals().M = m; J.execute("HEAR(M) run(3)"); ok(J.eval("SAVED") == 0, "the other game waits for the story steps"); J.execute("run(5)"); ok(J.eval("SAVED == 1 and LAST[1] == WHO and LAST[2] == WHERE and #SENT == 0"), "then saves too, at the same place, and does not tell it back")
 J.execute("HEAR(M) run(12)"); ok(J.eval("SAVED") == 1, "the same save again: it has that one")
 J.execute("CFG.busy.busy = true run(13) CFG.busy.busy = false HEAR(M) GUARD = 'a cutscene' run(30)"); ok(J.eval("SAVED") == 1, "after a load again, but not in a scene"); J.execute("GUARD = nil run(31)"); ok(J.eval("SAVED") == 2, "after the scene: now")
 J.execute("CFG.busy.busy = true run(32) CFG.busy.busy = false HEAR(M) BEHIND = 1 run(40)"); ok(J.eval("SAVED") == 2, "my story is still behind: it waits for it"); J.execute("BEHIND = 0 run(41)"); ok(J.eval("SAVED") == 3, "caught up: saved")
 J.execute("CFG.busy.busy = true run(42) CFG.busy.busy = false pstat.downed = true HEAR(M) run(110)"); ok(J.eval("SAVED == 3 and CFG.saveboth.todo == nil"), "never while I am down; given up after a minute")
 J.execute("pstat.downed = false CAN = false HEAR(M) run(115)"); ok(J.eval("SAVED == 3 and CFG.saveboth.n.refused == 1"), "the game cannot save now: respected")
+# --- (13.183) the same object saves again
+H, J = game(), game(); J.globals().O = "s|5|50_AutoSave:5.0:0.0:0.0|RetryPos:6.0:0.0:0.0"
+H.execute("sm:call('saveFileAutoRequest', WHO, WHERE) run(1.5) CAN = true sm:call('saveFileAutoRequest', WHO, WHERE) run(2)"); J.globals().M = H.eval("SENT[1]"); J.globals().M2 = H.eval("SENT[2]")
+ok(str(H.eval("SENT[2]")).endswith("|2"), "the same object saves again: told as its second")
+J.execute("HEAR(M) run(6) HEAR(M2) run(12)"); ok(J.eval("SAVED") == 2, "the other game makes both"); J.execute("HEAR(M) HEAR(O) run(18)"); ok(J.eval("SAVED") == 2, "an old trigger walked into late, or word from 13.182: it has that one")
 # --- down waits for the scene
 L = LuaRuntime(); L.execute("H, pstat, HOLD = {}, {}, true CFG = { jack = { mine = function() return HOLD end }, guard = { cutscene = function() return false end } }"); L.execute(cut("H.DOWN_WAIT_S = 20", "\nfunction H.go_down("))
 ok(L.eval("H.down_waits(0) and H.down_waits(19)") is True and L.eval("H.down_waits(21)") is False, "held by Jack: not down yet, 20 s at the most")
