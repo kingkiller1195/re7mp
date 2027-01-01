@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude J: 13.184, the launcher's save windows looked at (delete, 15 saves). NOT released
+- Looked at in the design preview (`demo=1`), at 100 and 150 %. "Co-op saves..." there now opens the real windows with made-up saves (`demo_coop_saves`): first time, list, question, full, more ticked than fit. It reads and writes no file and does not ask Steam.
+- **SEEN right:** Delete without a selection, the question (No is preselected), 15 of 15 = nothing more copied, 4 ticked with room for 2 = told, and the ticks are still there.
+- **Changed:** with a full list the last save was hidden and a scroll bar lay at the bottom; the last line of the first-time text was cut off. The text now gets the height it needs (local co-op's window too, not looked at), the list all 16 rows. Two texts said "delete one in the game": the launcher can do it.
+- **NOT tried:** deleting a real save, with Steam (`--delete-save=`), and a real copy. The script did not change, only its build number.
+
 ## 1 Jan 2027, Claude J: 13.183, 13.182 tried in two linked copies, one gap closed. NOT released, no play session
 - **SEEN: an autosave of one is one of both.** Save of the house, both moved to a new place, the host alone saved (asked by a level object, `em3000_MoveDave_PL`), host's pause menu Retry: both started again at that very place, "story points agree". **Control** with `CFG.saveboth.on = false`: host at 21.6 / 13.5, joiner at 25.0 / 3.0, the fault of the report. The joiner's save 3 s after the host's.
 - **Gap, changed:** a second save asked for by the SAME object was "had it" and not made. Kind 104 now says how often that object has saved (`n`, last field; 13.182 does not say it = 1). SEEN: two saves of one object, both made, both games at the second place. By the level files nearly every autosave has an object of its own (ship: `600_Autosave_in_EV_Repeat` repeats).

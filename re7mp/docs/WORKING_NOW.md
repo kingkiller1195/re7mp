@@ -4,15 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 1 Jan 2027, 08:40 | launcher: `src/gui_win.cpp`, `src/coop_folder.cpp`: the delete and 15-saves windows looked at | 13.184 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 1 Jan 2027, Claude J: 13.183 pushed, NOT released (with 13.181 and 13.182): shared autosave, hatch, hits on Mia and title cards SEEN in two copies. START HERE
-- HANDOFF_NOTES, 13.183 (what was seen, what was not). **Next:** alpha 115 on the owner's word, then the files of BOTH.
-- Next free: 13.184, alpha 115 (ask), launcher message 65015. Script message kinds: 105 is free (grep first).
+### 1 Jan 2027, Claude J: 13.184 pushed, NOT released (with 13.181 to 13.183): shared autosave, hatch, hits on Mia, title cards SEEN in two copies; the launcher's save windows looked at. START HERE
+- HANDOFF_NOTES, 13.184 and 13.183 (what was seen, what was not). **Next:** alpha 115 on the owner's word, then the files of BOTH.
+- Next free: 13.185, alpha 115 (ask), launcher message 65015. Script message kinds: 105 is free (grep first).
 
 ### 1 Jan 2027, Claude I: 13.182 pushed, NOT released (with 13.181): the report of 1 Jan, deleting co-op saves, rank cards on the title screen. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.182. **Next:** alpha 115 on the owner's word, then the files of BOTH: an autosave in the garage, the hatch set off by the joiner, Mia's last fight.

@@ -163,12 +163,12 @@ CopyOutcome copy_to_coop(const fs::path& save_dir, int slot) {
     if (slot < 1 || !fs::is_regular_file(from, ec)) { r.why = "that save is not there any more"; return r; }
     auto is_free = [&](int n) { std::error_code e; return !fs::exists(co / slot_filename(n), e); };
     if (room_for_saves(co) == 0) {  // (13.181) counted, not only looked for a free number: files put in by hand count too
-        r.why = "there are " + std::to_string(manual_saves(co)) + " co-op saves already, and RE7 shows at most " + std::to_string(kMaxSlot) + ": delete one in the game first";
+        r.why = "there are " + std::to_string(manual_saves(co)) + " co-op saves already, and RE7 shows at most " + std::to_string(kMaxSlot) + ": delete one first";
         return r;
     }
     int to = slot <= kMaxSlot && is_free(slot) ? slot : -1;
     for (int n = 1; to < 0 && n <= kMaxSlot; ++n) if (is_free(n)) to = n;
-    if (to < 0) { r.why = "all " + std::to_string(kMaxSlot) + " co-op slots are taken: delete one in the game first"; return r; }
+    if (to < 0) { r.why = "all " + std::to_string(kMaxSlot) + " co-op slots are taken: delete one first"; return r; }
     if (!copy_checked(from, co / slot_filename(to), r.why)) return r;
     r.ok = true;
     r.placed = to;
