@@ -30,7 +30,7 @@ ME = obj({ getJointByName = function(n) return n == "L_Hand" and JL or n == "R_H
 TL, TR2 = v3(9, 0, 9), v3(9, 0, 9) THEM = v3(0, 1.6, -1.0)
 local BL, BR = joint(function() return TL end), joint(function() return TR2 end)
 BODY = obj({ getJointByName = function(n) return n == "L_Hand" and BL or n == "R_Hand" and BR or theirb(n) end })
-GUN = obj({ get_GameObject = function() return obj({ get_Name = function() return "wp1010_Handgun" end }) end, get_hitController = function() return nil end })
+GUN = obj({ ["getWeaponGunSaveData()"] = function() return nil end, get_GameObject = function() return obj({ get_Name = function() return "wp1010_Handgun" end }) end, get_hitController = function() return nil end })
 re8vr = { transform = ME, weapon = GUN, is_in_cutscene = false, can_use_hands = true, was_gripping_weapon = false, last_muzzle_pos = v3(0.25, 1.1, -0.4), last_muzzle_forward = v3(0, 0, -1) }
 vrmod = { is_hmd_active = function() return true end, is_using_controllers = function() return true end, get_action_grip = function() return "g" end, get_action_trigger = function() return "t" end, get_action_a_button = function() return "a" end,
     get_action_b_button = function() return "b" end, get_action_joystick_click = function() return "c" end, get_left_joystick = function() return "L" end, get_right_joystick = function() return "R" end,
@@ -188,4 +188,42 @@ ok(L.eval("give.throw('B', 10, 1, 2, 3, 1.5) == true and BAG == 25"), "the bag i
 ok(L.eval("BAG == 15 and give.pending_drop.spot.y == 2 and math.abs(give.pending_drop.at - 2.3) < 1e-6"), "out of the bag in the game's turn, on the ground when it lands")
 ok(L.eval("(give.throw('B', 1, 1, 2, 3, 1)) == false"), "one at a time"); ok(L.eval("(function() give.pending_drop = nil return (give.throw('B', 15, 1, 2, 3, 1)) == false end)()"), "never the last ones")
 L.execute("TAKE = false give.throw('B', 5, 1, 2, 3, 1) job()"); ok(L.eval("give.pending_drop == nil and #NOTES == 1"), "did not leave the bag: nothing is put on the ground (no doubling)")
+# (13.192) the torch and the wrist
+LAMP = """
+local VH = CFG.vrhands
+CAMQ = { w = 1, x = 0, y = 0, z = 0 }
+CAMX = obj({ get_Rotation = function() return CAMQ end, get_Position = function() return HEAD end, get_Child = function() return LX end, get_Next = function() return nil end, get_GameObject = function() return CAMGO end })
+CAMGO = obj({ get_Transform = function() return CAMX end, get_Components = function() return { get_elements = function() return {} end } end, get_Name = function() return "cam" end })
+-- the torch hangs on the camera, its light goes along its +Z (so it is turned half round)
+LQ, LP = { w = 0, x = 0, y = 1, z = 0 }, { x = 0.1, y = 0, z = 0 }
+LX = obj({ get_LocalRotation = function() return LQ end, set_LocalRotation = function(q) LQ = q end, get_LocalPosition = function() return LP end, set_LocalPosition = function(p) LP = p end,
+  get_Rotation = function() return VH.mul(CAMQ, LQ) end, set_Rotation = function(q) LQ = VH.mul(VH.inv(CAMQ), q) end, get_Position = function() return { x = HEAD.x + LP.x, y = HEAD.y + LP.y, z = HEAD.z + LP.z } end,
+  set_Position = function(p) LP = { x = p.x - HEAD.x, y = p.y - HEAD.y, z = p.z - HEAD.z } end, get_Child = function() return nil end, get_Next = function() return nil end, get_GameObject = function() return LGO end })
+LAMPON = true
+local td = { get_full_name = function() return "via.render.SpotLight" end, get_method = function(_, n) return n:find("Intensity$") and not n:find("Vol") or n == "set_ShadowEnable" end }
+LC = obj({ get_Enabled = function() return LAMPON end, get_Intensity = function() return 7 end }) LC.get_type_definition = function() return td end
+LGO = obj({ get_Transform = function() return LX end, get_Components = function() return { get_elements = function() return { LC } end } end, get_DrawSelf = function() return true end, get_Name = function() return "HandLight" end })
+sdk.get_primary_camera = function() return obj({ get_GameObject = function() return CAMGO end }) end
+CFG.mold = { items = function(a) return a and a.get_elements(a) end }
+-- a made object whose component takes the torch's numbers
+local old = CFG.body.create
+CFG.body.create = function(n) if n ~= "re7mp_vr_light" then return old(n) end LIGHT = {} return obj({ get_Transform = function() return obj({ set_Position = function(p) LIGHT.p = p end, set_Rotation = function(q) LIGHT.q = q end }) end, set_DrawSelf = function(v) LIGHT.shown = v end,
+  createComponent = function() return obj({ set_Intensity = function(v) LIGHT.power = v end, set_ShadowEnable = function(v) LIGHT.shadow = v end }) end }) end
+function beam() local d = CFG.vrplay.turned(VH.mul(CAMQ, LQ), { x = 0, y = 0, z = 1 }) return string.format("%.1f %.1f %.1f", d.x + 0.001, d.y + 0.001, d.z + 0.001) end
+function home() return math.abs(LQ.y) > 0.9999 and math.abs(LP.x - 0.1) < 1e-6 and math.abs(LP.z) < 1e-6 end
+"""
+a, b = pair(); a.execute(LAMP + "THEM.z = -6 at(LH, -0.3, 1.1, -0.3) step(3)"); b.execute(LAMP)
+ok(a.eval("CFG.vrplay.lamp.c ~= nil and CFG.vrplay.lamp.c.axis.z == 1"), "the torch is found by where it shines, and its axis")
+ok(a.eval("beam()") == "1.0 0.0 0.0" and a.eval("math.abs(LP.z + 0.3) < 0.01 and OUT[#OUT] == 'l|h'"), "it shines along the left hand's fingers, from the hand: " + a.eval("beam()"))
+a.execute("CAMQ = { w = math.cos(0.3), x = 0, y = math.sin(0.3), z = 0 } step(0.1)"); ok(a.eval("beam()") == "1.0 0.0 0.0", "my head turns: the beam stays with the hand")
+a.execute("CAMQ = { w = 1, x = 0, y = 0, z = 0 } step(0.1)"); send(a, b); b.execute("step(3)"); send(a, b); b.execute("CFG.vrplay.receive('l|h') step(0.2)")
+ok(b.eval("LIGHT ~= nil and LIGHT.power == 7 and LIGHT.shadow == false and LIGHT.shown == true"), "the other game makes a light with its own torch's numbers"); b.execute("step(4)"); ok(b.eval("LIGHT.shown == false"), "nothing heard any more: it is out")
+a.execute("re8vr.was_gripping_weapon = true step(0.5)"); ok(a.eval("beam()") == "0.0 0.0 -1.0" and a.eval("OUT[#OUT] == 'l|g'"), "both hands on the gun: along the gun"); a.execute("re8vr.was_gripping_weapon = false step(0.1)")
+a.execute("CFG.vr.x.set.torch = false step(0.6)"); ok(a.eval("home() and OUT[#OUT] == 'l|0'"), "switched off: the game's own torch, exactly where it was")
+a.execute("step(12) pstat.hp, pstat.max = 500, 1000 GUN.m['getWeaponGunSaveData()'] = function() return obj({}, { BulletInfoList = { get_elements = function() return { obj({}, { LoadNum = 7 }) } end } }) end at(LH, 0, 1.55, -0.4) step(2)")
+ok(a.eval("MADE.re7mp_vr_tag_wrist ~= nil and MADE.re7mp_vr_tag_wrist.shown and MADE.re7mp_vr_tag_wrist.g.msg == 'You  [|||||.....]   7 + 25'"), "looking at the left wrist: health, loaded + spare: " + str(a.eval("MADE.re7mp_vr_tag_wrist and MADE.re7mp_vr_tag_wrist.g.msg")))
+ok(a.eval("MADE.re7mp_vr_tag_wrist2.shown and MADE.re7mp_vr_tag_wrist2.g.msg:sub(1, 3) == 'Zed'"), "and the other player above it")
+a.execute("at(LH, -0.3, 0.8, 0) step(0.6)"); ok(a.eval("MADE.re7mp_vr_tag_wrist.shown == false"), "hand down: gone")
+a.execute("CFG.busy.busy = true step(0.2) CFG.busy.busy = false step(1)")
+for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.light_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 raise SystemExit(bad)

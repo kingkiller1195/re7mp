@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.192, the torch in the left hand and a wrist display in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "Wrist and torch are a great idea, let's have that too".
+- **Torch** (`X.torch`, `X.torch_place`; `CFG.vrplay.find_lamp / steer / lamp_back`): nobody had written down which object the player's light is, so it is looked for: a `via.render...Light` under the camera or the player, or near the eyes, that is on and shines where the camera looks. It is turned to the left hand's fingers, along the gun when both hands hold it, back to the head when the hand hangs down. Its place in its parent is put back before each look.
+- **The other game** (`l|`, `make_light`, `their_light`): it showed no torch of the other player at all until now. One light is made with the numbers of that player's OWN torch (so theirs must have been on once), without shadows: frame rate first, so it shines through thin walls. Crumb `vrlight`: off for a session after a crash there. Only for a VR player's torch.
+- **Wrist** (`X.wrist`): the floating name's words, two lines. Loaded rounds from `getWeaponGunSaveData()` as the item box reads them, twice a second while looked at.
+- **Guesses:** that the light is found; that the picture uses the turn given just before PrepareRendering; the size of the words.
+- **Tests:** `lua_13189_vr_hands.py`, the older VR tests, the three checks. **Read next time:** `vr_play.torch` (`found`, `light`, `errors`), `vr_addon.play.counts.wrist`, `switched_off`.
+
 ## 1 Jan 2027, Claude K: 13.191, throwing a magazine or an item in VR. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
 The owner: "vr players could throw mags to the other player, the mag could drop to the ground for the other player as ammo on the ground wherever it lands".
 - **Changed:** `X.swing / speed / landing / throw` (add-on): the grip opens while the hand moves at 1.8 m/s or more, away from me and not at the other player (there it is a gift). `give.throw` (re7mp.lua): out of the bag in the game's own turn, counted before and after, then `give.pending_drop` with a place (`spot`), which is the discard's own way to both games. `CFG.vrplay` `a|`: the same arc drawn in both.

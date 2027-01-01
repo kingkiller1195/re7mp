@@ -1138,10 +1138,11 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
         { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
+        { "wrist", "Look at your left wrist: health, ammunition, the other player" }, { "torch", "The torch is in the left hand (hanging down: on the head)" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
     HOLSTERS = { { "right shoulder", "LUp", { 0.08, 0.35, -0.30, 0.02, -0.06, 0.14 } }, { "left shoulder", "LLeft", { -0.36, -0.06, -0.42, -0.10, 0.0, 0.28 } },
@@ -1264,24 +1265,26 @@ function X.to_gun(h) -- from my left hand to the gun: the line from the right ha
 end
 
 -- ---- passing an item (the offer, the answer and the 3 m are the mod's own: give.item, as F7)
+function X.ammo_kind(low)
+    return low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or (low:find("flame") or low:find("acid") or low:find("burner")) and "flame" or "handgun"
+end
 function X.items()
     local out, seen, G, I = {}, {}, api.give, api.items
     for _, e in ipairs(api.inventory_items() or {}) do
         local id, low = tostring(e.id), tostring(e.id):lower()
         local cat = I and I.cat_cache and I.cat_cache[e.id]
         local heal = cat == 3 or low:find("herb") or low:find("remedy") or low:find("medicine")
-        local flame = low:find("flame") or low:find("acid") or low:find("burner") -- (13.190)
         local ammo = cat == 2 or low:find("bullet") or low:find("ammo")
         if not seen[id] and (heal or ammo or cat == 7 or low:find("chem") or low:find("gunpowder")) then
             seen[id] = true
-            local n = ammo and X.AMMO or 1
+            local n = ammo and X.AMMO or 1 -- (kinds: X.ammo_kind)
             local _, least = G.would_empty_entry(e.id, 1)
             if type(least) == "number" and n >= least and not G.last_ok then n = ammo and least - 1 or 0 end -- (the last of a kind stays, unless the player ticked that box: see give.would_empty_entry)
             if type(least) == "number" then n = math.min(n, least) end
             if n >= 1 then
                 local label = id
                 pcall(function() label = CFG.ids and CFG.ids.item_label and CFG.ids.item_label(id) or id:gsub("(%l)(%u)", "%1 %2") end)
-                local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and (low:find("shotgun") and "shotgun" or low:find("magnum") and "magnum" or low:find("machine") and "machinegun" or flame and "flame" or "handgun") or "medicine"
+                local kind = heal and (low:find("herb") and "herb" or "medicine") or ammo and X.ammo_kind(low) or "medicine"
                 table.insert(out, heal and 1 or #out + 1, { id = e.id, n = n, label = label, kind = kind })
             end
         end
@@ -1416,6 +1419,79 @@ function X.take(h, l, r) -- a grip closing on the hand that holds something out 
     return near
 end
 X.OFFER_FAR_M, X.OFFER_OUT_M, X.OFFER_S, X.TAKE_M = 1.8, 0.35, 0.25, 0.24
+
+-- ---- (13.192, the owner: "Wrist and torch are a great idea") THE WRIST: the left hand raised and looked at. My health and the gun (loaded + in the bag), above it the other player. The words are the floating name's (X.tag).
+X.WRIST = { SEE = 0.95, KEEP = 0.88, FAR_M = 0.65, LOW_M = -0.45, WAIT_S = 0.25, UP_M = 0.09, LINE_M = 0.035, GUN_S = 0.5 }
+function X.count_gun() -- (in the game's turn) how many are loaded: the numbers the game would save for the gun (as the item box reads them, re7mp.lua X.gun_text)
+    local n, g = nil, re8vr.weapon:call("getWeaponGunSaveData()")
+    for _, b in ipairs(g and CFG.mold.items(g:get_field("BulletInfoList")) or {}) do n = (n or 0) + (tonumber(b:get_field("LoadNum")) or 0) end
+    X.loaded = n
+end
+function X.spare(kind)
+    local n = 0
+    for _, e in ipairs(api.inventory_items() or {}) do
+        local low = tostring(e.id):lower()
+        if (low:find("bullet") or low:find("ammo")) and X.ammo_kind(low) == kind then n = n + (tonumber(e.count) or 1) end
+    end
+    return n
+end
+function X.wrist(now, h, steady)
+    local W, see = X.WRIST, false
+    if X.set.wrist and not X.hold and not steady and not CFG.vrplay.offer then
+        local b, a, c = vrmod:get_transform(0)[2], vrmod:get_position(0), vrmod:get_position(vrmod:get_controllers()[1])
+        local x, y, z = c.x - a.x, c.y - a.y, c.z - a.z
+        local l = math.sqrt(x * x + y * y + z * z)
+        see = l > 0.1 and l < W.FAR_M and y > W.LOW_M and -(x * b.x + y * b.y + z * b.z) / l > (X.wrist_on and W.KEEP or W.SEE)
+    end
+    X.wrist_since = see and (X.wrist_since or now) or nil
+    local on = see and now - X.wrist_since >= W.WAIT_S
+    if on and not X.wrist_on then X.n.wrist = (X.n.wrist or 0) + 1 end
+    X.wrist_on = on
+    if not on then X.tag.want("wrist") X.tag.want("wrist2") return end
+    if now - (X.gun_at or -100) > W.GUN_S then
+        X.gun_at = now
+        X.my_ammo = nil
+        if V.is_gun then
+            X.job(function() X.run("gun count", X.count_gun) end)
+            X.my_ammo = string.format("%s + %d", X.loaded or "?", X.spare(X.gun_kind()))
+        else X.loaded = nil end
+    end
+    local hp, max = tonumber(pstat.hp), tonumber(pstat.max)
+    local me = "You  " .. (hp and max and max > 0 and X.tag.bar(hp, max) or "") .. (X.my_ammo and "   " .. X.my_ammo or "")
+    X.tag.want("wrist", h.l.x, h.l.y + W.UP_M, h.l.z, me, X.set.wrist_size)
+    if peer_present(now) then X.tag.want("wrist2", h.l.x, h.l.y + W.UP_M + W.LINE_M, h.l.z, X.tag.words(), X.set.wrist_size) else X.tag.want("wrist2") end
+end
+
+-- ---- (13.192) THE TORCH in the left hand; both hands on the gun: along the gun; the hand hanging down: where the game has it, on the head. Finding and turning it: CFG.vrplay (find_lamp, steer).
+function X.torch(now, steady) -- once a turn: the way it should go
+    local P = CFG.vrplay
+    if not P.find_lamp then return end
+    local c = X.set.torch and P.find_lamp(now) or nil
+    local d, way = nil, nil
+    if c and P.lamp_lit(c) then
+        if steady then pcall(function() local m = re8vr.last_muzzle_forward d = P.unit({ x = m.x, y = m.y, z = m.z }) end) way = d and "g" or nil end
+        if not d then
+            local q = V.joints and CFG.vrhands.read(V.joints.l, "get_Rotation")
+            d, way = q and P.turned(q, { x = 1, y = 0, z = 0 }) or nil, "h"
+            if not d or d.y < (X.torch_way and -0.85 or -0.75) then d, way = nil, nil end
+        end
+    end
+    X.torch_way, X.torch_dir, X.torch_at = way, d or X.torch_dir, now
+    P.beam(way)
+end
+function X.torch_place() -- just before the picture
+    local P, now = CFG.vrplay, os.clock()
+    local c = P and P.lamp and P.lamp.c
+    if not c then X.torch_k = 0 return end
+    if CFG.busy and CFG.busy.busy then P.lamp.c, X.torch_k = nil, 0 return end -- (it goes down with the level)
+    local on = X.torch_way and V.was_active and now - (X.torch_at or -100) < 0.3
+    X.torch_k = math.max(0, math.min(1, (X.torch_k or 0) + (on and 1 or -1) * math.min(0.1, now - (X.torch_t or now)) * 5))
+    X.torch_t = now
+    local h = V.hands
+    if not h or not X.torch_dir then P.lamp_back(c) return end
+    local d = X.torch_dir
+    P.steer(c, d, { x = h.l.x + d.x * 0.15, y = h.l.y + d.y * 0.15, z = h.l.z + d.z * 0.15 }, X.torch_k)
+end
 
 -- ---- (13.191) THROWING, the left hand lets go while it swings. Where it lands is worked out before anything leaves the bag, with the ray the mod uses for its drops (give.drop_spot): along the arc to the first
 -- thing in the way, then down to the floor. No floor, or one out of reach (a pit, a roof), or an answer the game does not give: nothing is thrown.
@@ -1674,11 +1750,11 @@ function T.ready(t) -- (in the game's turn) the file is loaded a moment later: t
     X.n.tags = X.n.tags + 1
     return true
 end
-function T.want(key, x, y, z, text) -- what a label should say and where; text nil = nothing
+function T.want(key, x, y, z, text, k) -- k: a size of its own (13.192: near my eyes); what a label should say and where; text nil = nothing
     local t = T.list[key]
     if text == nil then if t then t.want = nil end return end
     if not t then if not T.asked then T.asked = true if not X.job(function() T.asked = nil X.run("tag", T.make, key) end) then T.asked = nil end end return end
-    t.x, t.y, t.z, t.want = x, y, z, text
+    t.x, t.y, t.z, t.want, t.k = x, y, z, text, k
 end
 function T.work() -- (in the game's turn, 5 times a second)
     for _, t in pairs(T.list) do
@@ -1695,7 +1771,7 @@ function T.place() -- LockScene: upright, turned to my eyes, as large from afar 
     for _, t in pairs(T.list) do
         if t.xf and t.x and t.shown and not t.bad then
             local dx, dz, d = t.x - head.x, t.z - head.z, dist(head, t)
-            local half, s = math.atan(dx, dz) / 2, X.set.tag_size * math.max(1, d / 3)
+            local half, s = math.atan(dx, dz) / 2, X.set.tag_size * (t.k or math.max(1, d / 3))
             t.xf:call("set_Position", Vector3f.new(t.x, t.y, t.z))
             t.xf:call("set_Rotation", Quaternion.new(math.cos(half), 0, math.sin(half), 0))
             t.xf:call("set_LocalScale", Vector3f.new(s, s, s))
@@ -1708,13 +1784,16 @@ function T.words() -- the other player's name and health
     if r and r.dead then return name .. "  (dead)" elseif r and r.downed then return name .. "  DOWN: hold grip on them" end
     local hp, max = r and tonumber(r.hp), r and tonumber(r.max)
     if not hp or not max or max <= 0 then return name end
+    return name .. "  " .. T.bar(hp, max)
+end
+function T.bar(hp, max)
     local k = math.max(0, math.min(10, math.ceil(hp / max * 10)))
-    return name .. "  [" .. string.rep("|", k) .. string.rep(".", 10 - k) .. "]"
+    return "[" .. string.rep("|", k) .. string.rep(".", 10 - k) .. "]"
 end
 function T.tick(now)
     if api.tracer and api.tracer.vrtag_suspect then T.why = "off this time: the last session ended while it was made" return end
     if CFG.busy and CFG.busy.busy then T.list = {} X.spot = nil return end -- (the objects go down with the level: made anew after it)
-    if not X.set.tag and next(T.list) == nil then return end
+    if not X.set.tag and not X.set.wrist and next(T.list) == nil then return end
     if not (CFG.body and CFG.body.create and CFG.marg and CFG.marg.jobs) then T.why = "the main script cannot make objects" return end
     if not T.path then
         if not peer_present(now) then return end
@@ -1744,9 +1823,16 @@ function X.tick(now)
         if X.hold then X.hold = nil X.n.put_back = X.n.put_back + 1 CFG.vrplay.hold(nil) end
         X.over, X.out_since, X.last, X.took = nil, nil, nil, nil
         if CFG.vrplay.fingers then CFG.vrplay.fingers(nil, nil) end
+        X.wrist_on, X.wrist_since, X.torch_way = nil, nil, nil
+        T.want("wrist") T.want("wrist2")
+        if CFG.vrplay.beam then CFG.vrplay.beam(nil) end
         return
     end
     X.run("fingers", X.fingers, h, gl, gr) -- (13.190)
+    local steady = false
+    pcall(function() steady = re8vr.was_gripping_weapon == true end)
+    X.run("wrist", X.wrist, now, h, steady) -- (13.192)
+    X.run("torch", X.torch, now, steady)
     -- a hand that took something does nothing else until it opens again
     if not X.hold then X.took = X.run("take", X.take, h, el, er) or X.took end
     if X.took == "l" then if gl then gl, el = false, false else X.took = nil end elseif X.took == "r" then if gr then gr, er = false, false else X.took = nil end end
@@ -1756,7 +1842,7 @@ function X.tick(now)
 end
 function X.stop() -- the headset is off
     X.hold, X.press, X.was_l, X.was_r, X.last = nil, nil, false, false, nil
-    if CFG.vrplay then pcall(CFG.vrplay.hold, nil) pcall(CFG.vrplay.fingers, nil, nil) end
+    if CFG.vrplay then pcall(CFG.vrplay.hold, nil) pcall(CFG.vrplay.fingers, nil, nil) pcall(CFG.vrplay.beam, nil) end
     for _, t in pairs(T.list) do t.want = nil end
     X.job(function() X.run("tag", T.work) end)
 end
@@ -1777,6 +1863,8 @@ if re.on_draw_ui then re.on_draw_ui(function()
     end
     local c, v = imgui.slider_float("Size of the floating name", X.set.tag_size, 0.01, 1.0)
     if c then X.set.tag_size, any = v, true end
+    c, v = imgui.slider_float("Size of the words at the wrist", X.set.wrist_size, 0.02, 1.0)
+    if c then X.set.wrist_size, any = v, true end
     c, v = imgui.slider_float("Height of the floating name over their eyes (m)", X.set.tag_up, 0.1, 1.0)
     if c then X.set.tag_up, any = v, true end
     if X.other then imgui.text("VR Reloaded is running: holsters and reloading are its own") end
@@ -1816,7 +1904,7 @@ function V.frame()
     if not V.moments_on then
         V.moments_on = true
         pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
-        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) end)) end -- (13.190)
+        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("torch", V.x.torch_place) end)) end -- (13.190)
         for _, nm in ipairs(V.m.ORDER) do
             if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end
         end

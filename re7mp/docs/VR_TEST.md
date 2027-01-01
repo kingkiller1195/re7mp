@@ -11,6 +11,8 @@ Never run with a headset. Both players need build 13.189. VR player: **VR suppor
 | D2 | (13.190) Magazine from the hip, or item from the chest, in the left hand: reach out towards the other player, keep the grip held | They are offered it. Flat screen: a bar "Hold F / A to take ...". In VR: they close a hand on yours. Nobody has to let go |
 | G | (13.190) Hold a gun for 2 seconds first. Then, left hand: grip = pointing; grip + trigger = thumbs up; also a thumb on X, Y or the stick = fist | Your fingers do it, and your body in the other game too. Fingers bend backwards: tick "My fingers bend the wrong way" |
 | D3 | (13.191) Magazine or item in the left hand: swing it at the other player and let go of the grip in the swing | Both see it fly; it lies there as an ordinary pickup, for whoever takes it, and is gone in both games then. Let go slowly: it just goes back |
+| H | (13.192) Torch on, somewhere dark. Move the left hand; then hold the gun with both hands; then let the left hand hang down | The beam follows the hand; then the gun; then it is on the head again. The other player sees a beam from your hand (their own torch has to have been on once) |
+| I | (13.192) Raise the left hand and look at the wrist | Your health and "loaded + spare" ammunition, above it the other player. Too big or small: "Size of the words at the wrist" |
 | E | Slap the other player's hand; then with the grips held, touch fists | One "High five!" / "Fist bump!" in both games, both VR players' hands buzz |
 | F | Left arm stretched out, hold left grip a moment (trigger NOT held), point at something | The other player gets a ping there; in a headset "HERE" stands there |
 
