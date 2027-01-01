@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude J: 13.186, Mia had the evil Mia's eyes; her new picture. NOT released, no play session
+- **Cause, PROVEN:** her eyes are ONE layer for both Mias (`em2050_Eye_Blend`), mixed by its `BlendIntensity`. The game's `Em2000FaceModeController.getTargetBlendRate` gives 1 for the friendly Mia and 0 for the evil one; the file's own value is 0, and we only switched the skin.
+- **Changed:** `CFG.body.face.eyes` writes 1 wherever her skin layers are set (the other player's body, players 3 and 4). The enemy Mia keeps hers. SEEN on the other player's body: dark, pale and right eyes side by side, then set by the mod itself.
+- **Hair:** the six settings tried on the live chain (restart, presets, blend) make it no better, a lower `BlendRate` makes it stand out again: left as in 13.185. The loose strands over the face belong to the mesh.
+- **The launcher's picture of Mia** is new (trailer, real hair, right eyes).
+- **NOT tried:** her eyes on players 3 and 4. READ in a report: the face's `layers`, `eyes_now` (1 = friendly), `eyes_ok`.
+
 ## 1 Jan 2027, Claude J: 13.185, the owner's list of 1 Jan: joining without a save, couch, pads, Steam achievements, badges, bodies, hair, Molded hands, title tapes. NOT released, no play session
 Two linked copies on one PC, side by side. "SEEN" = there. Read first: `late_join`, `couch`, `controller_keys`, `body_bones`, `hair` in the report.
 - **Join a running game without a save** (`CFG.latejoin`, kind 105): New Game on the title while the host is in the story: the host's difficulty, counters and flags, then the jump to the chapter and to the host. SEEN: about 30 s, same step (600), 71 flags, beside the host; a save chapters behind goes the same way. An end mark says the flags are whole (without it 4 of 71 were taken). Scenes are not told while it runs: the newcomer's loading scene had pulled the host 44 m.
