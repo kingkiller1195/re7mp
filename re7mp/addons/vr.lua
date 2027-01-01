@@ -1144,7 +1144,7 @@ V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
         { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
-        { "hands_on", "Use things by hand: grip on items and drawers, push doors and buttons" }, { "heal", "Heal: bottle from the chest, tipped over the right arm (off: REFramework's over the shoulder)" },
+        { "hands_on", "Use things by hand: grip on items and drawers, push doors and buttons" }, { "heal", "Heal: left hand over the shoulder takes a bottle, tip it over the right arm (off: REFramework's own way)" },
         { "feel", "Feel shots, hits and a low heartbeat" }, { "duck", "Duck for real: Ethan crouches" },
         { "wrist", "Look at your left wrist: health, ammunition, the other player" }, { "torch", "The torch is in the left hand (hanging down: on the head)" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
@@ -1481,10 +1481,17 @@ function X.wrist(now, h, steady)
 end
 
 -- ---- (13.193, 1 Jan, the owner: "The bottle heal is over the right shoulder and left shoulder and then trigger to use so we can change that to yours"; "button pushes in vr would be great too"; grabbing and
--- feeling: "all of them are great") HEALING: a bottle from the chest in the left hand, held over the right arm for HEAL_S. It presses the game's own heal button (RTrigTop, as REFramework names it): the game picks
+-- feeling: "all of them are great") HEALING: a bottle in the left hand, held over the right arm for HEAL_S. It presses the game's own heal button (RTrigTop, as REFramework names it): the game picks
 -- the bottle, plays its animation and takes it out of the bag. REFramework's own gesture (right hand behind the head, grip, trigger) looks for a bottle in re8vr.inventory, once a turn in
 -- re8vr:update_player_gestures (READ: RE8VR.cpp, re8_vr.lua). That one call is wrapped and sees no inventory while mine is on; its block gesture goes on. His files are untouched; a wrap that fails leaves his as it is.
 X.HEAL_M, X.HEAL_S = 0.22, 0.5
+-- (13.194, the owner: "the health bottle should come from where praydogs had it") taken BEHIND THE HEAD, his own measure (READ in RE8VR.cpp: a fifth or more of the way backwards, 0.35 m at most). His was the right
+-- hand; mine is the left, over either shoulder: the gun stays in the right one. The chest is for giving only.
+function X.behind(p)
+    if not p or p[2] > 0.10 then return false end
+    local l = math.sqrt(p[1] * p[1] + p[2] * p[2] + p[3] * p[3])
+    return l > 0.05 and l <= 0.35 and -p[3] / l >= 0.2
+end
 function X.heal(now, h, H)
     local it = H.list[H.i]
     local over = X.set.heal and it.remedy and dist(h.l, h.r) < X.HEAL_M and h.l.y > h.r.y + 0.04
@@ -1517,7 +1524,10 @@ end
 -- ---- (13.193) USING THINGS BY HAND. The game says itself what can be used now: app.InteractObjectBase.isDispTargetKeyHelp answers yes for the one whose button help is shown. When my hand is AT that thing the
 -- game's own "use" is pressed: everything the other game is told, every lock and every rule stays as with the button, which goes on working. Items, drawers and the rest: grip. Doors and things with a button or
 -- a switch: a push. AT it: near its own place, or (a door's place is its hinge) the sight ray from my eyes ends at the hand. Should the help never say yes, a grip looks for the nearest usable thing once.
--- So one still has to look at a thing to take it. The hand with a weapon in it does nothing of this.
+-- So one still has to look at a thing to take it.
+-- (13.194, the owner: "instead of an empty hand it can be an offhand or with a gun in it") The hand with the weapon too. Its grip is the aim as well, so it takes only from ARMED_M; its push counts
+-- from the muzzle and has to be quicker; nothing for ARMED_SHOT_S after a shot. The off hand always could, unless it is on the gun: then the gun hand does it.
+X.ARMED_M, X.ARMED_MS, X.ARMED_SHOT_S = 0.16, 0.4, 0.6
 X.GRAB_M, X.PUSH_M, X.DOOR_M, X.PUSH_MS, X.USE_REST_S, X.LONG_S = 0.30, 0.15, 1.15, 0.25, 1.2, 6
 function X.seen_target(obj, now)
     local T, addr = X.target, obj:get_address()
@@ -1558,6 +1568,11 @@ function X.find_usable(p, now) -- only after a grip that met nothing, and only w
     if best then X.seen_target(best, now) X.n.found_by_hand = (X.n.found_by_hand or 0) + 1 return X.target end
     return nil
 end
+function X.tip(p) -- what gets there first: the muzzle of the gun in that hand, else the hand
+    local m = nil
+    pcall(function() local q = re8vr.last_muzzle_pos m = { x = q.x, y = q.y, z = q.z } end)
+    return m and dist(m, p) < 0.9 and m or p
+end
 function X.touching(p, now) -- is there something solid at the hand?
     local o, eye = state.local_pos, CFG.aim and CFG.aim.eye
     if not (o and eye) then return false end
@@ -1585,12 +1600,15 @@ function X.hands_on(now, h, edges, free) -- returns the hand that used something
             local door = t and t.type:find("Door") ~= nil
             local push = t and (door or t.type:find("SendF") ~= nil and not t.type:find("Auto"))
             local d = t and dist(p, t) or 99
-            local at = d < (push and not door and X.PUSH_M or X.GRAB_M) or push and d < (door and X.DOOR_M or 0.4) and X.touching(p, now)
+            local armed = free[m] == "armed"
+            local q = armed and push and X.tip(p) or p
+            if q ~= p then d = dist(q, t) end
+            local at = d < (push and not door and X.PUSH_M or armed and X.ARMED_M or X.GRAB_M) or push and d < (door and X.DOOR_M or 0.4) and X.touching(q, now)
             if at and not s.near then V.buzz(0.03, 0.25, m == "l") end
             if not at then s.done = nil end
             s.near = at
             if at and s.done == t.addr and t.type:find("LongPress") and now - s.since < X.LONG_S then X.push("Use", now) -- (kept pressed while the hand stays)
-            elseif at and s.done ~= t.addr and now - (X.used_at or -100) > X.USE_REST_S and (edges[m] or push and s.ms > X.PUSH_MS) and X.push("Use", now) then
+            elseif at and s.done ~= t.addr and now - (X.used_at or -100) > X.USE_REST_S and (edges[m] or push and s.ms > (armed and X.ARMED_MS or X.PUSH_MS)) and X.push("Use", now) then
                 s.done, s.since, X.used_at = t.addr, now, now
                 X.n.used = (X.n.used or 0) + 1
                 V.buzz(0.1, 0.8, m == "l")
@@ -1863,23 +1881,35 @@ function X.left(now, h, grip, edge)
         elseif H.clear and b then X.hold, X.n.put_back = nil, X.n.put_back + 1 CFG.vrplay.hold(nil) V.buzz(0.05, 0.3, true) end
         return
     end
-    if not grip then X.out_since, X.out_done = nil, false return end
     local p = X.from_head(1)
+    local back = S.heal and not X.other_mod(now) and X.behind(p)
+    if back and not X.was_back and not grip then V.buzz(0.05, 0.3, true) end
+    X.was_back = back
+    if not grip then X.out_since, X.out_done = nil, false return end
     if not p then return end
     local steady, r = false, pstat.remote
     pcall(function() steady = re8vr.was_gripping_weapon == true end)
     if edge and not steady then
         X.out_done = false
-        if S.reload and V.is_gun and not X.other_mod(now) and X.inside(p, X.BELT) then
+        if back then
+            local list = X.items()
+            for i = #list, 1, -1 do if not list[i].remedy then table.remove(list, i) end end
+            if #list == 0 then V.tell("No bottle in the bag", 4, true) return end
+            X.hold = { what = "item", list = list, i = 1 }
+            pcall(V.keep_buttons)
+            V.buzz(0.08, 0.7, true)
+            X.say_item()
+            return
+        elseif S.reload and V.is_gun and not X.other_mod(now) and X.inside(p, X.BELT) then
             X.hold = { what = "mag", kind = X.gun_kind() }
             X.n.mags = X.n.mags + 1
             CFG.vrplay.hold(X.hold.kind)
             V.buzz(0.08, 0.7, true)
             return
-        elseif (S.heal or S.pass and peer_present(now)) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
+        elseif S.pass and peer_present(now) and X.inside(p, X.CHEST) and dist(h.l, h.r) > 0.22 and not (r and r.downed) then
             local list = X.items()
-            if not (S.pass and peer_present(now)) then for i = #list, 1, -1 do if not list[i].remedy then table.remove(list, i) end end end -- (13.193: alone, only what heals me)
-            if #list == 0 then V.tell("Nothing here to heal with or to give (the last one of a kind stays with you)", 4, true) return end
+            for i = #list, 1, -1 do if list[i].mine then table.remove(list, i) end end -- (my last bottle: behind the head)
+            if #list == 0 then V.tell("Nothing here that can be given (the last one of a kind stays with you)", 4, true) return end
             X.hold = { what = "item", list = list, i = 1 }
             X.n.took_item = X.n.took_item + 1
             pcall(V.keep_buttons)
@@ -2073,10 +2103,11 @@ function X.tick(now)
     -- a hand that took something does nothing else until it opens again
     if not X.hold then X.took = X.run("take", X.take, h, el, er) or X.took end
     if X.set.hands_on and not X.hold and not X.took and not X.other_mod(now) then -- (13.193)
-        X.took = X.run("hands_on", X.hands_on, now, h, { l = el, r = er }, { l = not steady and not CFG.vrplay.offer, r = not X.weapon() and not CFG.vrplay.offer })
+        X.took = X.run("hands_on", X.hands_on, now, h, { l = el, r = er }, { l = not steady and not CFG.vrplay.offer, r = not CFG.vrplay.offer and (not X.weapon() or now - (state.gun_shot_at or -100) > X.ARMED_SHOT_S and "armed") })
     end
     if X.took == "l" then if gl then gl, el = false, false else X.took = nil end elseif X.took == "r" then if gr then gr, er = false, false else X.took = nil end end
     X.run("left hand", X.left, now, h, gl, el)
+    if er and X.set.heal and not X.other_mod(now) and X.behind(X.from_head(2)) then V.tell("The bottle: with the left hand, over either shoulder", 3, true) end -- (13.194)
     if X.set.holsters and not X.other_mod(now) then X.run("holsters", X.holsters, now, gr, er) end
     if X.set.touch and not CFG.vrplay.offer then X.run("touch", X.touch, now, h, gl, gr) end
 end

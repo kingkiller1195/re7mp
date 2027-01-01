@@ -1,5 +1,10 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude K: 13.194, VR: the hand with the gun uses things too. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "instead of an empty hand it can be an offhand or with a gun in it". The off hand could already. `X.hands_on`, `ARMED_*`: with a weapon in it a hand pushes doors and buttons (quicker, the muzzle counts) and takes with the grip from 16 cm (that grip is the aim too); nothing for 0.6 s after a shot.
+- The owner: "the health bottle should come from where praydogs had it": `X.behind`, his own measure, with the LEFT hand over either shoulder (his was the right one); then tipped over the right arm as in 13.193. The chest only gives.
+- **Guess:** the distances; a knife swung at a door one looks at may open it. **Tests:** `lua_13189_vr_hands.py` (100), the three checks. **Read next time:** the "used by hand" lines.
+
 ## 1 Jan 2027, Claude K: 13.193, VR by hand: using things, healing, feeling, ducking. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
 The owner (the only VR player: VR + VR matters little now): "The bottle heal is over the right shoulder and left shoulder and then trigger to use so we can change that to yours, yes all of them are great, button pushes in vr would be great too".
 - **Using things** (`X.hands_on`, `X.watch_target`): the thing whose button help the game shows (`InteractObjectBase.isDispTargetKeyHelp` answers yes) with my hand at it: the game's own "use" is pressed. Grip for all; doors and `SendFsm` things also by a push. So one still looks at it. Nothing of the co-op sync changes. A door is NOT swung by the hand.
