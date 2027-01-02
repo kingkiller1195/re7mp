@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 2 Jan 2027, Claude J: 13.209, the rest of the voice delay. NOT released
+The owner heard 13.208: "a little delayed but better" (no number given; nothing said about the direction). The long delay's cause is thereby confirmed; what was left was waiting by design.
+- **A friend's voice:** 30 ms of breath instead of 40, caught up when more than 10 ms too much waits (was 20). Still grows by 20 ms, up to 120, on a line that is late; less again after 60 s instead of 20.
+- **"Try it":** the microphone's sound is played as it comes (10 ms) instead of in whole pieces, with 10 ms of breath (`VoiceMixer::set_least`). So the test is now faster than a friend will hear you: for them add roughly 40 ms and the internet.
+- **Left alone on purpose:** the 25 ms given to the loudspeaker ahead; less could crackle while the game runs. If the number on the page is small but it still sounds late, look at Bluetooth headphones first.
+- **Tested:** RE7MP_ONLY_VOICE=1. NOT tried: a microphone, two PCs.
+
 ## 2 Jan 2027, Claude J: 13.208, voice chat: the delay, directional sound, microphone signs in the lobby. NOT released. The owner heard 13.207; nobody has heard 13.208
 The owner after "Hear yourself" in 13.207: "my voice is delayed when I speak into it by about a second, we should make it directional audio supported too and we should have a mic icon on the lobby over someone who is speaking and muted".
 - **The delay, likely cause (from the code, not measured with a microphone):** Steam's recording gives its sound late and in heaps; the mixer kept up to 0.4 s of a heap until the speaker paused; waveOut had 0.12 s more. **Now:** WASAPI directly (`Stream` in `voice_win.cpp`, woken by Windows, no sleep), 20 ms pieces, own packing (IMA ADPCM, 12 KB/s, `voice_pack`), 40 ms of breath (up to 120 on a line that keeps being late), and the mixer plays 8 % faster while too much waits. Loudspeaker part measured here with silence: 25 ms. The page shows the whole sum while "Try it" runs; about 100 is expected. Bluetooth headphones add their own, which the sum does not know.

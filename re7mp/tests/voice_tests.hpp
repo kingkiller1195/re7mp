@@ -88,7 +88,14 @@ static void test_voice_rules() {
         VoiceMixer x;
         for (int i = 0; i < 9; ++i) x.push(1, tone.data(), tone.size());
         for (int i = 0; i < 150; ++i) x.push(1, tone.data(), tone.size()), x.pull(out.data(), k20);  // 3 s
-        CHECK(x.waiting(1) <= static_cast<size_t>(kVoiceRate) * 80 / 1000 && loud() > 1000);
+        CHECK(x.waiting(1) <= static_cast<size_t>(kVoiceRate) * 60 / 1000 && loud() > 1000);
+        VoiceMixer t;  // (13.209) the test: 10 ms at a time, heard at once, and without a gap
+        t.set_least(1, 10);
+        const size_t k10 = kVoiceRate / 100;
+        for (int i = 0; i < 100; ++i) {
+            t.push(1, tone.data(), k10), t.pull(out.data(), k10);
+            if (i > 10) CHECK(std::abs(out[k10 * 2 - 1]) > 8000 && t.waiting(1) <= k10 * 2);
+        }
         // a line that is late again and again gets a longer breath, but never more than the most
         VoiceMixer y;
         for (int i = 0; i < 40; ++i) { y.push(1, tone.data(), tone.size()); y.push(1, tone.data(), tone.size()); for (int k = 0; k < 4; ++k) y.pull(out.data(), k20); }

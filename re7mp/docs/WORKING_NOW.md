@@ -4,15 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 2 Jan 2027 | Voice chat: the rest of the delay (`src/voice*`) | 13.209 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 2 Jan 2027, Claude J: 13.207 and 13.208 pushed, NOT released: proximity voice chat. START HERE
-- HANDOFF_NOTES, 13.208 and 13.207. **Next:** the owner tries the delay and the directional sound (page Voice chat, "Try it"), then their yes for alpha 123, then two people; after that the main house (cop at the window, open key doors, chainsaw fight).
-- Next free: 13.209, alpha 123 (ask). Script message kind 107, launcher packet type 15 are free.
+### 2 Jan 2027, Claude J: 13.207 to 13.209 pushed, NOT released: proximity voice chat. START HERE
+- HANDOFF_NOTES, 13.209 to 13.207. **Next:** the owner tries the delay and the directional sound (page Voice chat, "Try it"), then their yes for alpha 123, then two people; after that the main house (cop at the window, open key doors, chainsaw fight).
+- Next free: 13.210, alpha 123 (ask). Script message kind 107, launcher packet type 15 are free.
 
 ### 2 Jan 2027, Claude J: 13.206 = v0.13 alpha 122 (the owner said to release it): Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
 - HANDOFF_NOTES, 13.206. **Next:** the owner listens to them (Insert menu, "Hear" buttons), then the main house (cop at the window, open key doors, chainsaw fight).

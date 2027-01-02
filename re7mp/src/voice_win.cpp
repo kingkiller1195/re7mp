@@ -283,16 +283,17 @@ void VoiceChat::run() {
         }
         if (mic.is_open() && !mic.take(spoken, spoken_at)) mic.close(), mic_try = now - 1500;
         if (key) mine_until = now + kTailMs;
+        if (test && !spoken.empty()) {  // (13.209) as it comes: nothing is sent, so nothing has to fill a whole piece or wait for a late line
+            mixer.set_least(kMyself, 10);
+            mixer.push(kMyself, spoken.data(), spoken.size());
+            spoken.clear();
+            const float ms = static_cast<float>(now_100ns() - spoken_at) / 10000.0f + static_cast<float>(mixer.waiting(kMyself) * 1000 / kVoiceRate + static_cast<size_t>(speaker.waiting_ms + speaker.own_ms));
+            own += (ms - own) * (own == 0 ? 1.0f : 0.05f);
+        }
         while (spoken.size() >= kVoiceFrame) {
             const std::vector<int16_t> piece(spoken.begin(), spoken.begin() + static_cast<std::ptrdiff_t>(kVoiceFrame));
             spoken.erase(spoken.begin(), spoken.begin() + static_cast<std::ptrdiff_t>(kVoiceFrame));
             const bool voice = gate.open(piece.data(), piece.size());
-            if (test) {
-                mixer.push(kMyself, piece.data(), piece.size());
-                const float ms = static_cast<float>(now_100ns() - spoken_at) / 10000.0f + static_cast<float>((mixer.waiting(kMyself) + spoken.size()) * 1000 / kVoiceRate + static_cast<size_t>(speaker.waiting_ms + speaker.own_ms));
-                own += (ms - own) * (own == 0 ? 1.0f : 0.05f);
-                continue;
-            }
             const bool go = engine_ && talk && (set.open_mic ? voice : now < mine_until);
             if (go) {
                 if (!sending && set.open_mic && !before.empty()) engine_->send_voice(voice_pack(steps, before.data()));

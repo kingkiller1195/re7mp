@@ -23,7 +23,8 @@ namespace re7mp {
 constexpr int kVoiceRate = 24000;             // samples a second, one channel in, two out
 constexpr size_t kVoiceFrame = kVoiceRate / 50;  // one piece: 20 ms
 constexpr size_t kMaxVoiceBytes = 8192;
-constexpr int kVoiceStartMs = 40;             // so much is collected before somebody is heard: late packets do not tear the voice
+constexpr int kVoiceStartMs = 30;             // so much is collected before somebody is heard: late packets do not tear the voice
+constexpr int kVoiceSpareMs = 10;             // (13.209) more than this on top of it: caught up
 constexpr int kVoiceStartMostMs = 120;        // ... it grows up to this on a line that keeps being late
 constexpr int kVoiceMostMs = 200;             // more than this is waiting: cut down at once
 constexpr float kVoiceCatchUp = 1.08f;        // a little too much is waiting: played this much faster until it is used up (hardly heard)
@@ -208,6 +209,10 @@ public:
             s.ear[0].gain = s.ear[1].gain = 0;  // (faded in again: no click)
         }
     }
+    void set_least(uint64_t who, int m) {  // (13.209, the owner on 13.208: "a little delayed but better") my own test has no line that could be late
+        auto& s = from_[who];
+        if (s.least != ms(m)) s.least = s.hold = ms(m);
+    }
     void set_ear(uint64_t who, VoiceEar e) { from_[who].want = e; }
     // n frames, left and right in turn
     void pull(int16_t* out, size_t n) {
@@ -216,14 +221,14 @@ public:
             Speaker& s = kv.second;
             s.quiet += n;
             if (!s.playing && s.wait.size() >= s.hold) s.playing = true;
-            if (!s.playing && !s.wait.empty() && (s.idle += n) >= ms(kVoiceStartMs) * 2) s.playing = true;  // the short end of a sentence: nothing more comes
+            if (!s.playing && !s.wait.empty() && (s.idle += n) >= s.least * 2) s.playing = true;  // the short end of a sentence: nothing more comes
             if (!s.playing) { if (s.ran_dry) s.ran_dry += n; continue; }
             s.idle = 0;
-            if ((s.calm += n) > static_cast<size_t>(kVoiceRate) * 20) s.calm = 0, s.hold = std::max(ms(kVoiceStartMs), s.hold - ms(10));  // 20 s went well: less again
+            if ((s.calm += n) > static_cast<size_t>(kVoiceRate) * 60) s.calm = 0, s.hold = s.hold > s.least + ms(10) ? s.hold - ms(10) : s.least;  // 60 s went well: less again
             const float v = volume_ * volume_of(kv.first);
             const float want[2] = {s.want.left * v, s.want.right * v}, late[2] = {s.want.late_left * kVoiceRate, s.want.late_right * kVoiceRate};
             const float tone[2] = {soft(s.want.tone_left), soft(s.want.tone_right)};
-            const double speed = s.wait.size() > s.hold + ms(20) ? kVoiceCatchUp : 1.0;
+            const double speed = s.wait.size() > s.hold + ms(kVoiceSpareMs) ? kVoiceCatchUp : 1.0;
             for (size_t i = 0; i < n; ++i) {
                 while (s.part >= 1 && !s.wait.empty()) s.last = s.wait.front(), s.wait.pop_front(), s.part -= 1;
                 if (s.part >= 1) { s.playing = false; s.ran_dry = 1; s.last = 0; s.part = 1; break; }
@@ -274,7 +279,7 @@ private:
         VoiceEar want;
         Ear ear[2];
         float past[kPast] = {}, last = 0;
-        size_t now = 0, idle = 0, hold = ms(kVoiceStartMs), ran_dry = 0, calm = 0, quiet = static_cast<size_t>(kVoiceRate) * 10;
+        size_t now = 0, idle = 0, hold = ms(kVoiceStartMs), least = ms(kVoiceStartMs), ran_dry = 0, calm = 0, quiet = static_cast<size_t>(kVoiceRate) * 10;
         double part = 1;  // how far between two samples
         bool playing = false, had = false;
         uint16_t seq = 0;
