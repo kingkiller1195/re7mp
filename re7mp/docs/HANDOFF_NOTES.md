@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 2 Jan 2027, Claude J: 13.205, the lift's door waits in Mia's tape too, a whole ride SEEN; a skipped scene's voices are stopped. NOT released
+## 2 Jan 2027, Claude J: 13.205, the lift's door waits in Mia's tape too, a whole ride SEEN; a skipped scene's voices are stopped. = v0.13 alpha 121, with 13.202 to 13.204 (the owner said to release it)
 Test: `tools/lua_13205.py`.
 - **The lift (the owner, 2 Jan: the doors stay open for both, shut when both are inside, both ride), SEEN in two games in Mia's tape:** the rule that keeps the other one's door open (`X.cage_tick`) ran in chapter 6 only; also in 12 now (`X.CAGE_CH`). Rule off: the door shuts on the one outside after about 4 s; on: open again, and it stays. Then a ride from 2F to 1F with one outside: put in (`X.ride`), both doors shut, both cages within 0.2 m, both arrive and open together. Not tried: the mine's lift, the ship itself (chapter 6), the switches outside.
 - **Skipped scenes that go on sounding, cause READ, the cure NOT HEARD (the rig is silent):** the sound was only muted (WwiseManager) and given back 1.5 s after the scene, a long line still running. `C.hush` stops the sound objects of the people in it (Pl.., Em.., cNN..). OPEN: what the level's own box plays (`snd_container_*`); stopping that could end a loop of the level. READ: "its voices are stopped: ...". Ask the owner which scene still sounds.

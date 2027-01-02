@@ -2,6 +2,30 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 121
+
+**The red dog's head, the ship's lift, and End of Zoe voices.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 121.
+
+**Some of this was tried in two linked games on one PC, with scripted button presses. Nobody has played it normally yet.** Please send a report from **both** players.
+
+**Tried in two linked games**
+- **Red dog's head:** only the player who picks it up has it. If that player leaves, the other one can still finish the door: stand in front of it for a few seconds.
+- **The door with the three dog heads** could not take its first head this way before. Fixed.
+- **Lift on Mia's ship tape:** the door stays open while only one of you is inside. When someone presses a floor, the other is brought in, the doors shut and you ride together.
+- **Fuse cupboard in the guest house:** the chain falls to the floor for the other player too, instead of vanishing.
+- **Phone call after the D-series arm:** only the player who answers takes it.
+
+**Not tried in a game yet**
+- **End of Zoe:** you should hear your friend's character when they are hurt or heal. That never played before. The black screen after the cure was fixed in alpha 119, please check it.
+- **Garage shutter:** its noise should stop once it is open. That was a fault of alpha 120.
+- **Skipped cutscenes:** the characters' voices should stop. If a scene still makes noise, tell us which one.
+- **A bar** fills up under every question you answer by holding a button.
+- **Small orange boxes, drawers and lockers** should hold the same for both players. If you both grab the same ammo, healing item, material or lockpick at once, one of you gets it. One lockpick is for both.
+- **Leaving Mia at the gate** is each player's own choice again.
+- **The two texts on the body in the dissection room** only show for the player who looks.
+- **Daughters:** Lucas's computer password and the shutter button count for both, and the trophy no longer opens both inventories.
+- Fewer short hitches after a load or a death.
+
 ## v0.13 alpha 120
 
 **Props, shadow puzzles, splitscreen and VR hands.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 120.
