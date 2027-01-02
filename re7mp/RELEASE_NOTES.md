@@ -2,6 +2,32 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 120
+
+**Props, shadow puzzles, splitscreen and VR hands.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 120.
+
+**Most of this was tried in two linked games on one PC, with scripted button presses. Nobody has played it normally yet.** What was not tried says so. Please send a report from **both** players.
+
+**Both players**
+- **Props** moved by one player stay where they were put. They used to jump back, or look as if they had. New and not tried: props knocked over by enemies.
+- **Shadow puzzles:** the door swings open for the other player instead of snapping. Tried at the main hall puzzle only.
+- **Yes and no questions** use your own Confirm and Cancel keys: hold F for yes, right click for no, unless you changed them. Right click does not count while you aim. Y and N still work.
+- **Maps** found by one player are there for both.
+- **Garage shutter** rises at its normal speed for the other player.
+- **Guest house fridge** opens and closes for both.
+- **Mia's ship tape:** Eveline no longer blocks the door when only one player walks round the pillar.
+- **Not tried:** in Daughters, the small component, the rope and the red dog relief go to both players; the burns at the 21 table heal after the electricity; some of Pete's, Andre's and Eveline's lines that only one player heard.
+
+**Splitscreen**
+- **One shared picture for cutscenes** while every player is in the same scene. Switch: "One picture for cutscenes". Not tried with 3 or 4 players.
+- **A character for each player**, on the Character page.
+- The dark frame of the first tape fills a tall window.
+- The keyboard player sees keyboard keys in the questions.
+
+**VR** (tried with a simulated headset only)
+- **Hands stop at walls.** This was in alpha 118 but never worked.
+- **Healing over the shoulder** had the same fault. It is switched on properly now, but the healing itself was not tried.
+
 ## v0.13 alpha 119
 
 **End of Zoe fixes, and better bug reports.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 119.

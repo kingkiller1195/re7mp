@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 1 Jan 2027, Claude J: 13.201 pushed, NOT released (with 13.198 to 13.200): props, shadow puzzle doors, yes / no keys, VR hands at walls. START HERE
-- HANDOFF_NOTES, 13.201. **Next:** the owner's yes for alpha 120. Most of the bug list is still untried: chapters 1 to 6 beyond what is named there, Nightmare, Bedroom, 21, Daughters.
-- Next free: 13.202, alpha 120 (ask). Script message kind 107 is free (grep first).
+### 1 Jan 2027, Claude J: 13.201 = v0.13 alpha 120, with 13.198 to 13.200 (the owner said to release it): props, shadow puzzle doors, yes / no keys, VR hands at walls. START HERE
+- HANDOFF_NOTES, 13.201. **Next:** the first reports of alpha 120 from BOTH players. Most of the bug list is still untried: chapters 1 to 6 beyond what is named there, Nightmare, Bedroom, 21, Daughters.
+- Next free: 13.202, alpha 121 (ask). Script message kind 107 is free (grep first).
 
 ### 1 Jan 2027, Claude J: 13.200 pushed, NOT released (with 13.198 and 13.199): one picture for cutscenes in splitscreen; shutter, VHS picture, Eveline, fridge SEEN working. START HERE
 - The owner's PC may be used for RE7 again. HANDOFF_NOTES, 13.200. **Next:** the owner's yes for alpha 120; then what was not tried: top/bottom split and 3 to 4 players for the shared picture, characters per splitscreen player, props from afar, 13.198.
