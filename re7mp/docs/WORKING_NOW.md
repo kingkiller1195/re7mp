@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude J | 2 Jan 2027 | The bigger features, as guesses, nothing released: voting in the story 21, trump cards seen sliding, crawling while down, enemies, transitions (`re7mp.lua`); message kinds 107 and 108 | 13.212 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
