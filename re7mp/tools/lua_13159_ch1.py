@@ -27,7 +27,7 @@ new(); L.execute("CFG.gmot.cur = { bank = 30, id = 2 } CFG.jack.remote = { path 
 ok(a and not waits(103.2), "the body cuts: at the frame where the cutters snap")
 new("ItemReaction<Item@11.3,-6.8,8.0"); ok(not waits(100.1), "the cell door in the basement goes at once, as before")
 new(item="Fuse"); ok(not waits(100.1), "another item: at once")
-a = src.index("if I.cut_wait(e, now) then return false end"); ok(src.index("function I.apply_one(e, now)") < a < src.index("CFG.prop.recent_set(lx, lz, now) end -- (12.18)"), "asked before the lock is marked as done")
+a = src.index("if I.cut_wait(e, now, c) then return false end"); ok(src.index("function I.apply_one(e, now)") < a < src.index("CFG.prop.recent_set(lx, lz, now) end -- (12.18)"), "asked before the lock is marked as done")
 
 # Mia's first leg, begun before the first look
 L = LuaRuntime(); L.execute('''NOW, ST, LV, SENT, FORCED = 0, "Walk11", "newstate46851B8", {}, {} MF = { call = function() end } CFG = { gsync = { mia = { fsm = 1, hist = {} }, state = function(f) return f == 1 and LV or ST end } }
