@@ -24,7 +24,7 @@
 | # | Bug | Next step | Needs |
 |---|---|---|---|
 | 8 | DONE for the axe kill in 13.199, `HIT.apply` left on purpose (see there). Writing to `getHealthInfo()` is lost (it returns a copy): "the axe kill" and the last fallback of `HIT.apply` | The fault is known from the door insects (13.159): write through the controller there too | Code only |
-| 9 | Players 3 and 4 do not hear character voices | The speaker into the message, then pass it on | Code only; 3 players to see it |
+| 9 | **[alpha] BUILT in 13.206**, only in the test. Players 3 and 4 do not hear character voices | The speaker into the message, then pass it on | Code only; 3 players to see it |
 | 10 | Players 3 and 4 miss Mia's stair throw | Show it on the stand-ins, no throw each | Code only; 3 players to see it |
 | 11 | Left in 13.199. `N.force` sets Mia's steps by short names: probably does nothing | Read, then correct or remove | Code only |
 | 12 | LIKELY the enemy list just after a level goes, harmless (13.199). "InvalidOperationException" in bursts (about 500 lines in a tester's evening) | Find who asks objects that are gone; ask `get_Valid` first. Same family as 1 | Code only, from a log |
