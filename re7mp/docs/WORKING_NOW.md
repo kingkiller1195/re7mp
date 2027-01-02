@@ -4,7 +4,6 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 2 Jan 2027 | The lifts, then skipped scenes: `lua/re7mp.lua`, tests, notes | 13.205 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
@@ -12,7 +11,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 2 Jan 2027, Claude J: 13.202 pushed, NOT released: the cupboard's chain, a bar under answers, the shutter's noise, Daughters' buttons, points the owner decided. START HERE
 - HANDOFF_NOTES, 13.202. **Next:** the rest of the list: chapters 1 to 6 beyond what is named in 13.201 and 13.202, Nightmare, Bedroom, 21, Daughters by the menu; the red dog's head.
-- 13.203 and 13.204 (the branch claude/funny-darwin-mgrf8q merged) pushed too, NOT released (HANDOFF_NOTES, `docs/BUG_PLAN.md`). Next free: 13.206, alpha 121 (ask). Script message kind 107 is free (grep first).
+- 13.203, 13.204 (the branch claude/funny-darwin-mgrf8q merged) and 13.205 (lift, skipped scenes) pushed too, NOT released (HANDOFF_NOTES, `docs/BUG_PLAN.md`). Next free: 13.206, alpha 121 (ask). Script message kind 107 is free (grep first).
 
 ### 1 Jan 2027, Claude J: 13.201 = v0.13 alpha 120, with 13.198 to 13.200 (the owner said to release it): props, shadow puzzle doors, yes / no keys, VR hands at walls. START HERE
 - HANDOFF_NOTES, 13.201. **Next:** the first reports of alpha 120 from BOTH players. Most of the bug list is still untried: chapters 1 to 6 beyond what is named there, Nightmare, Bedroom, 21, Daughters.

@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 2 Jan 2027, Claude J: 13.205, the lift's door waits in Mia's tape too, a whole ride SEEN; a skipped scene's voices are stopped. NOT released
+Test: `tools/lua_13205.py`.
+- **The lift (the owner, 2 Jan: the doors stay open for both, shut when both are inside, both ride), SEEN in two games in Mia's tape:** the rule that keeps the other one's door open (`X.cage_tick`) ran in chapter 6 only; also in 12 now (`X.CAGE_CH`). Rule off: the door shuts on the one outside after about 4 s; on: open again, and it stays. Then a ride from 2F to 1F with one outside: put in (`X.ride`), both doors shut, both cages within 0.2 m, both arrive and open together. Not tried: the mine's lift, the ship itself (chapter 6), the switches outside.
+- **Skipped scenes that go on sounding, cause READ, the cure NOT HEARD (the rig is silent):** the sound was only muted (WwiseManager) and given back 1.5 s after the scene, a long line still running. `C.hush` stops the sound objects of the people in it (Pl.., Em.., cNN..). OPEN: what the level's own box plays (`snd_container_*`); stopping that could end a loop of the level. READ: "its voices are stopped: ...". Ask the owner which scene still sounds.
+- **Rig:** `successInteract` alone only counts a lift button; a real press also runs `FsmExecute()` (13.45). The rig's launcher asks when the script is newer than it: answered No by `go.sh`.
+
 ## 2 Jan 2027, Claude J: 13.204, the branch `claude/funny-darwin-mgrf8q` merged (its 13.198 and 13.199, the two entries below). NOT released
 - **Numbers:** `alpha` has other builds 13.198 and 13.199. In the script the branch's comments say 13.204 now; its two tests keep their names (`lua_13198_gone.py`, `lua_13199_box.py`), both pass with the merged script, and so do the tests of 13.198 to 13.203.
 - **Conflicts:** only the build label and the notes. Both sides had changed `trigger_at`: both changes stay.
