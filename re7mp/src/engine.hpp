@@ -109,6 +109,7 @@ struct Status {
     std::string give_to;         // their name, for the button
     // (13.24) the lobby for up to 4, and Kick (for everyone)
     std::vector<uint64_t> lobby_who;  // (13.88) the same order as lobby_rows: each player's Steam ID, for their picture; 0 over TCP
+    std::vector<uint64_t> lobby_voice;  // (13.208) the same order: who it is for the voice chat, by IP address too
     std::vector<ShownCard> lobby_cards;  // (13.129) the same order as lobby_rows: each player's rank card; have = false: an older launcher
     std::vector<ShownProfile> lobby_profiles;  // (13.143) the same order: every achievement, for the player's own page; have = false: an older launcher
     std::vector<int> lobby_minutes;            // ... and the minutes on RE7, -1 = not known

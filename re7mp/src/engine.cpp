@@ -1696,7 +1696,7 @@ void Engine::run() {
             st.lobby_line = line;
             // (12.117) the launcher lists the players one per row (the host first)
             st.lobby_rows.clear();
-            st.lobby_who.clear();
+            st.lobby_who.clear(), st.lobby_voice.clear();
             st.lobby_cards.clear();  // (13.129)
             st.lobby_profiles.clear(), st.lobby_minutes.clear(), st.lobby_trophies.clear();  // (13.143)
             for (auto it = profiles.begin(); it != profiles.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? profiles.erase(it) : std::next(it);
@@ -1732,6 +1732,7 @@ void Engine::run() {
                     }
                     if (const auto h = minutes.find(m.id); h != minutes.end()) row += "\t" + hours_shown(h->second);  // (13.88) the third column
                     st.lobby_rows.push_back(row);
+                    st.lobby_voice.push_back(m.id);  // (13.208)
                     st.lobby_who.push_back(steam_ && !ip_lobby ? m.id : 0);
                     const auto card = cards.find(m.id);  // (13.129)
                     const auto pass = passes.find(m.id);  // (13.133)

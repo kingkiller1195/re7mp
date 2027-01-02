@@ -18,20 +18,52 @@ static void test_voice_rules() {
     VoicePlace me, them;
     me.known = them.known = true;
     const auto at = [&](float x, float z) { them.x = x; them.z = z; return voice_ear(me, them, 25); };
-    CHECK(at(0, 1).left == 1 && at(0, 1).right == 1);
-    const float l5 = at(0, 5).left, l12 = at(0, 12).left, l20 = at(0, 20).left;
+    CHECK(at(0, -1).left == 1 && at(0, -1).right == 1);  // (ahead is -z)
+    const float l5 = at(0, -5).left, l12 = at(0, -12).left, l20 = at(0, -20).left;
     CHECK(1 > l5 && l5 > l12 && l12 > l20 && l20 > 0 && at(0, 25).left == 0 && at(0, 300).right == 0);
-    them.x = 0, them.z = 300;
+    them.x = 0, them.z = -300;
     CHECK(voice_ear(me, them, 0).left == 1);                         // "everywhere the same"
     them.known = false;
     CHECK(voice_ear(me, them, 25).left == 1);                        // in a menu or loading: the plain voice
     them.known = true;
-    // which side: looking ahead (no turn) the camera's right is +x
-    CHECK(at(6, 0).right > at(6, 0).left * 2 && at(-6, 0).left > at(-6, 0).right * 2 && at(6, 0).left > 0);
-    me.qy = 1, me.qw = 0;                                            // turned round: the other ear
-    CHECK(at(6, 0).left > at(6, 0).right * 2);
+    // which side: looking ahead (no turn) the camera's right is +x, and ahead is -z
+    const auto by = [&](float x, float z, VoiceWay w) { them.x = x; them.z = z; return voice_ear(me, them, 0, w); };
+    for (const auto w : {VoiceWay::Headphones, VoiceWay::Loudspeakers}) {
+        CHECK(by(6, 0, w).right > by(6, 0, w).left * 1.5f && by(-6, 0, w).left > by(-6, 0, w).right * 1.5f && by(6, 0, w).left > 0);
+        me.qy = 1, me.qw = 0;                                        // turned round: the other ear
+        CHECK(by(6, 0, w).left > by(6, 0, w).right * 1.5f);
+        me.qy = 0, me.qw = 1;
+        CHECK(std::fabs(by(0.1f, 0, w).left - by(0.1f, 0, w).right) < 0.15f);  // standing in each other: both ears
+    }
+    const auto hp = VoiceWay::Headphones;
+    CHECK(by(6, 0, hp).late_left > 0.0006f && by(6, 0, hp).late_left < 0.0007f && by(6, 0, hp).late_right == 0 && by(6, 0, hp).tone_left < by(6, 0, hp).tone_right / 3);
+    CHECK(by(0, 6, hp).tone_left < by(0, -6, hp).tone_left / 2 && by(0, 6, hp).tone_left == by(0, 6, hp).tone_right && by(0, -6, hp).late_left < 0.00001f);  // behind: dull, ahead: clear
+    me.qy = me.qw = 0.70710678f;                                     // a quarter to the left: ahead is now -x
+    CHECK(by(-6, 0, hp).tone_left > by(6, 0, hp).tone_left * 2 && by(0, -6, hp).right > by(0, -6, hp).left * 1.5f);
     me.qy = 0, me.qw = 1;
-    CHECK(std::fabs(at(0.1f, 0).left - at(0.1f, 0).right) < 0.1f);   // standing in each other: both ears
+    CHECK(by(6, 0, VoiceWay::Plain).left == 1 && by(6, 0, VoiceWay::Plain).right == 1);
+
+    // packed and unpacked: the same voice, and a lost piece harms no other
+    VoiceSteps st;
+    std::vector<int16_t> talk(kVoiceFrame * 10), back, one;
+    for (size_t i = 0; i < talk.size(); ++i) talk[i] = static_cast<int16_t>(6000 * std::sin(static_cast<double>(i) * 0.08) + 3000 * std::sin(static_cast<double>(i) * 0.31));
+    double wrong = 0, all = 0;
+    for (size_t k = 0; k < 10; ++k) {
+        const auto piece = voice_pack(st, talk.data() + k * kVoiceFrame);
+        CHECK(piece.size() == 244 && voice_unpack(piece, one) && one.size() == kVoiceFrame);
+        for (size_t i = 0; k > 0 && i < kVoiceFrame; ++i) { const double w = one[i] - talk[k * kVoiceFrame + i]; wrong += w * w, all += static_cast<double>(talk[k * kVoiceFrame + i]) * talk[k * kVoiceFrame + i]; }
+    }
+    CHECK(wrong < all / 300);                                        // (25 dB)
+    CHECK(!voice_unpack({kVoiceSound, 0, 0, 99}, one) && !voice_unpack({}, one) && !voice_unpack({kVoiceState, 1}, one));
+
+    // "Always": the quiet room stays out, a voice comes in and its end is kept
+    VoiceGate gate;
+    std::vector<int16_t> hum(kVoiceFrame, 60), word(kVoiceFrame, 3000);
+    for (int i = 0; i < 50; ++i) CHECK(!gate.open(hum.data(), hum.size()));
+    CHECK(gate.open(word.data(), word.size()) && gate.open(hum.data(), hum.size()));
+    int still = 0;
+    while (still < 100 && gate.open(hum.data(), hum.size())) ++still;
+    CHECK(still > 5 && still < 40);
 
     // the mixer
     const size_t k20 = kVoiceRate / 50;
@@ -42,10 +74,9 @@ static void test_voice_rules() {
     m.pull(out.data(), k20);
     CHECK(loud() == 0);                                              // 20 ms: it waits for a little more
     m.push(1, tone.data(), tone.size());
-    m.push(1, tone.data(), tone.size());
     m.pull(out.data(), k20);
     CHECK(loud() > 1000 && m.talking(1) && !m.talking(2));
-    m.pull(out.data(), k20), m.pull(out.data(), k20), m.pull(out.data(), k20);
+    for (int i = 0; i < 5; ++i) m.pull(out.data(), k20);
     CHECK(loud() == 0);                                              // used up: silence, not noise
     m.push(1, tone.data(), tone.size());                             // the short end of a sentence is not swallowed
     double heard = 0;
@@ -53,6 +84,17 @@ static void test_voice_rules() {
     CHECK(heard > 1000 && m.waiting(1) == 0);
     for (int i = 0; i < 100; ++i) m.push(1, tone.data(), tone.size());
     CHECK(m.waiting(1) <= static_cast<size_t>(kVoiceRate) * kVoiceMostMs / 1000);  // after a hang nobody is heard seconds late
+    {   // (13.208) THE DELAY: a heap at the start of a sentence (as Steam's recording gave it) is used up while the speaker goes on, and does not stay until they pause
+        VoiceMixer x;
+        for (int i = 0; i < 9; ++i) x.push(1, tone.data(), tone.size());
+        for (int i = 0; i < 150; ++i) x.push(1, tone.data(), tone.size()), x.pull(out.data(), k20);  // 3 s
+        CHECK(x.waiting(1) <= static_cast<size_t>(kVoiceRate) * 80 / 1000 && loud() > 1000);
+        // a line that is late again and again gets a longer breath, but never more than the most
+        VoiceMixer y;
+        for (int i = 0; i < 40; ++i) { y.push(1, tone.data(), tone.size()); y.push(1, tone.data(), tone.size()); for (int k = 0; k < 4; ++k) y.pull(out.data(), k20); }
+        y.push(1, tone.data(), tone.size()), y.push(1, tone.data(), tone.size());
+        CHECK(y.waiting(1) <= static_cast<size_t>(kVoiceRate) * kVoiceStartMostMs / 1000 + k20 * 2);
+    }
     m.clear();
     const auto steady = [&](VoiceMixer& x, uint64_t id) { for (int i = 0; i < 20; ++i) x.push(id, tone.data(), tone.size()), x.pull(out.data(), k20); return loud(); };
     const double full = steady(m, 1);
@@ -95,6 +137,7 @@ static void test_voice_engines(const fs::path& tmp) {
     CHECK(h.start(ch, err) && j1.start(c1, err));
     CHECK(wait_for([&] { return h.status().lobby_rows.size() == 2; }));
     CHECK(j2.start(c2, err));
+    CHECK(wait_for([&] { return j1.status().lobby_voice.size() == 3 && j1.status().lobby_rows.size() == 3; }));
     FakeGames games;
     games.add(ch.data_dir, 10.0, 10.0);
     games.add(c1.data_dir, -50.0, 70.0);

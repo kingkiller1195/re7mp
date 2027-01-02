@@ -530,69 +530,6 @@ bool steam_avatar_now(uint64_t id, SteamFriendInfo& out) {  // (13.88)
     return read_avatar(c, id, out);
 }
 
-// (13.207) ISteamUser's voice calls. Steam takes the microphone chosen in Steam's own settings, leaves out silence and packs it; each piece can be unpacked by itself.
-namespace {
-struct VoiceCalls {
-    void(__cdecl* start)(Ptr) = nullptr;
-    void(__cdecl* stop)(Ptr) = nullptr;
-    int(__cdecl* available)(Ptr, uint32_t*, uint32_t*, uint32_t) = nullptr;
-    int(__cdecl* get)(Ptr, bool, void*, uint32_t, uint32_t*, bool, void*, uint32_t, uint32_t*, uint32_t) = nullptr;
-    int(__cdecl* unpack)(Ptr, const void*, uint32_t, void*, uint32_t, uint32_t*, uint32_t) = nullptr;
-    bool all() const { return start && stop && available && get && unpack; }
-};
-const VoiceCalls& voice_calls(Core& c) {  // (Core::mu is held)
-    static VoiceCalls v;
-    if (!v.all() && c.lib) {
-        const auto get = [&](auto& f, const char* n) { f = reinterpret_cast<std::remove_reference_t<decltype(f)>>(GetProcAddress(c.lib, n)); };
-        get(v.start, "SteamAPI_ISteamUser_StartVoiceRecording");
-        get(v.stop, "SteamAPI_ISteamUser_StopVoiceRecording");
-        get(v.available, "SteamAPI_ISteamUser_GetAvailableVoice");
-        get(v.get, "SteamAPI_ISteamUser_GetVoice");
-        get(v.unpack, "SteamAPI_ISteamUser_DecompressVoice");
-    }
-    return v;
-}
-}  // namespace
-bool steam_voice_ready() {
-    Core& c = core();
-    std::lock_guard<std::mutex> g(c.mu);
-    return c.ready && c.user;
-}
-bool steam_voice_record(bool on, std::string& err) {
-    Core& c = core();
-    std::lock_guard<std::mutex> g(c.mu);
-    if (!c.ready || !c.user) { err = "Steam is not reachable"; return false; }
-    const auto& v = voice_calls(c);
-    if (!v.all()) { err = "this steam_api64.dll has no voice"; return false; }
-    if (on) v.start(c.user); else v.stop(c.user);
-    return true;
-}
-bool steam_voice_read(std::vector<uint8_t>& out) {
-    Core& c = core();
-    std::lock_guard<std::mutex> g(c.mu);
-    if (!c.ready || !c.user) return false;
-    const auto& v = voice_calls(c);
-    uint32_t n = 0;
-    if (!v.all() || v.available(c.user, &n, nullptr, 0) != 0 || n == 0) return false;  // 0 = k_EVoiceResultOK
-    out.resize(std::max<uint32_t>(n, 8192));
-    uint32_t got = 0;
-    if (v.get(c.user, true, out.data(), static_cast<uint32_t>(out.size()), &got, false, nullptr, 0, nullptr, 0) != 0 || got == 0) { out.clear(); return false; }
-    out.resize(got);
-    return true;
-}
-bool steam_voice_unpack(const std::vector<uint8_t>& packed, int rate, std::vector<int16_t>& pcm) {
-    Core& c = core();
-    std::lock_guard<std::mutex> g(c.mu);
-    if (!c.ready || !c.user || packed.empty()) return false;
-    const auto& v = voice_calls(c);
-    if (!v.all()) return false;
-    pcm.resize(static_cast<size_t>(rate));  // one second is far more than a piece holds
-    uint32_t bytes = 0;
-    if (v.unpack(c.user, packed.data(), static_cast<uint32_t>(packed.size()), pcm.data(), static_cast<uint32_t>(pcm.size() * 2), &bytes, static_cast<uint32_t>(rate)) != 0) { pcm.clear(); return false; }
-    pcm.resize(bytes / 2);
-    return !pcm.empty();
-}
-
 // (12.120) Sends Steam's game invite to a friend with this program's own Steam connection (started for the call, or the one already open).
 bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err) {
     auto api = make_steam_api_dynamic(dirs, app_id);

@@ -294,9 +294,10 @@ enum : int {
     IDC_LOC_FPS = 1104,
     IDC_LOC_LIGHT = 1105,
     IDC_NAV_VOICE = 2000,    // (13.207) the page Voice chat (gui_voice.inl)
-    IDC_VO_ON = 2001, IDC_VO_NOTE, IDC_VO_MODE_L, IDC_VO_MODE, IDC_VO_KEY_L, IDC_VO_KEY, IDC_VO_REACH_L, IDC_VO_REACH, IDC_VO_VOLUME_L, IDC_VO_VOLUME, IDC_VO_TEST, IDC_VO_SAYS, IDC_VO_MIC,
+    IDC_VO_ON = 2001, IDC_VO_NOTE, IDC_VO_MODE_L, IDC_VO_MODE, IDC_VO_KEY_L, IDC_VO_KEY, IDC_VO_REACH_L, IDC_VO_REACH, IDC_VO_VOLUME_L, IDC_VO_VOLUME, IDC_VO_TEST, IDC_VO_SAYS, IDC_VO_TEST_L,
     IDC_VO_WHO = 2020,       // ... 2020 to 2022
     IDC_VO_WHO_VOL = 2025,   // ... 2025 to 2027
+    IDC_VO_MIC_L = 2030, IDC_VO_MIC, IDC_VO_WAY_L, IDC_VO_WAY,  // (13.208)
     IDC_LOC_SHARE = 1332,    // (13.200) one picture for a cutscene everybody is in
     IDC_RE8_NEWS_LBL = 1290, // (13.9991) the newest release's notes in the empty space of the Resident Evil 8 page: the line above, and the box
     IDC_RE8_NEWS = 1291,
@@ -1240,6 +1241,10 @@ void fp_fill() {
 }
 
 // ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
+RECT lobby_mic_rect(const RECT& item) {  // (13.208) the microphone sign: in the middle at the top, between the hours and the sticker
+    const int x = (item.left + item.right - S(10)) / 2;
+    return RECT{x - S(15), item.top + S(5), x + S(15), item.top + S(35)};
+}
 RECT lobby_kick_rect(const RECT& item) {
     return RECT{item.right - S(68), item.bottom - S(38), item.right - S(20), item.bottom - S(16)};  // (13.108) in the slot's corner
 }
@@ -1248,6 +1253,7 @@ RECT lobby_kick_rect(const RECT& item) {
 // Steam loads it when it is first asked for, so the timer asks once a second until it is here (every 30 s after a minute without one). Until then, and over TCP: their first letter.
 struct LobbyPic { SteamFriendInfo f; int tries = 0; ULONGLONG at = 0; };
 std::map<uint64_t, LobbyPic> g_lobby_pics;
+std::vector<uint64_t> g_slot_voice;  // (13.208) who each row is, for the voice chat
 std::vector<uint64_t> g_lobby_who;  // whose picture each row shows (0 = none)
 
 void lobby_pics_tick() {
@@ -1297,6 +1303,7 @@ void draw_avatar(HDC dc, const RECT& ar, const SteamFriendInfo* f, const std::ws
 // (13.108) the rows are drawn by draw_slot (gui_look.inl). A row is "<name>\t<state>[\t<hours>]" (13.88)
 // A click on a row: only a click inside its Kick box does something, and only after a yes
 void their_card(size_t row, const std::wstring& name);
+bool voice_row_clicked(size_t row);  // (13.208) gui_voice.inl
 void lobby_row_clicked() {
     const LRESULT i = SendMessageW(g.st_remote, LB_GETCURSEL, 0, 0);
     const bool empty_slot = i >= 0 && SendMessageW(g.st_remote, LB_GETITEMDATA, static_cast<WPARAM>(i), 0) == 1;
@@ -1312,6 +1319,8 @@ void lobby_row_clicked() {
     ScreenToClient(g.st_remote, &pt);
     RECT ir{};
     SendMessageW(g.st_remote, LB_GETITEMRECT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&ir));
+    const RECT mr = lobby_mic_rect(ir);
+    if (PtInRect(&mr, pt) && voice_row_clicked(static_cast<size_t>(i))) return;  // (13.208)
     const RECT kr = lobby_kick_rect(ir);
     wchar_t text[256] = {0};
     if (SendMessageW(g.st_remote, LB_GETTEXTLEN, static_cast<WPARAM>(i), 0) < 255) SendMessageW(g.st_remote, LB_GETTEXT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(text));
@@ -2142,6 +2151,9 @@ std::wstring re8_dir_text();  // (13.142) for card_tick
 void voice_place_page();  // (13.207) gui_voice.inl
 void voice_tick();
 void voice_end();
+bool voice_row_clicked(size_t row);
+enum class MicSign : char { None, Quiet, Talks, Muted, Absent };  // (13.208) on a place in the lobby
+std::vector<MicSign> g_slot_mic;
 #include "gui_look.inl"
 
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
@@ -6068,6 +6080,7 @@ void refresh_status() {
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     local_tick();  // (13.91)
     recording_tick(st);  // (13.9998)
+    g_slot_voice = st.running ? st.lobby_voice : std::vector<uint64_t>{};  // (13.208)
     voice_tick();  // (13.207)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)

@@ -25,11 +25,6 @@ std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesyste
 // (13.88) The medium (64 x 64) Steam picture of any player, friend or not (a lobby has friends of the host too), read with the connection that is already open: never starts Steam.
 // false = not here yet (Steam was asked for it: try again a second later), or no Steam connection.
 bool steam_avatar_now(uint64_t id, SteamFriendInfo& out);
-// (13.207) Steam's voice calls for the proximity voice chat (voice_win.cpp), on the connection that is already open. record: err says why not. read: one packed piece, false = nothing now.
-bool steam_voice_ready();
-bool steam_voice_record(bool on, std::string& err);
-bool steam_voice_read(std::vector<uint8_t>& out);
-bool steam_voice_unpack(const std::vector<uint8_t>& packed, int rate, std::vector<int16_t>& pcm);
 bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err);  // (12.120)
 
 // (12.159) TELLS STEAM ABOUT SAVES THAT WERE COPIED INTO A FOLDER. RE7 does not look in its save folder: it asks Steam which files there are (17 Dec: 11 copied saves in the folder,

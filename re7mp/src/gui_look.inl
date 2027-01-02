@@ -332,6 +332,25 @@ bool motion_wanted() {  // "Show animations in Windows"
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0);
     return on != FALSE;
 }
+// (13.208, the owner: "we should have a mic icon on the lobby over someone who is speaking and muted") Green and bright: speaking. Red and crossed out: muted, by themself or by
+// me. Small and grey: voice chat is on, nobody speaks; crossed out: this player has no voice chat on.
+void draw_mic_sign(HDC dc, const RECT& r, MicSign m) {
+    if (m == MicSign::None) return;
+    const bool off = m == MicSign::Muted || m == MicSign::Absent;
+    const uint32_t disc = m == MicSign::Talks ? 0x2E9E4B : m == MicSign::Muted ? 0x9A1E18 : 0x26221F, ink = m == MicSign::Talks || m == MicSign::Muted ? 0xFFFFFF : 0xA8A196;
+    const int w = r.right - r.left;
+    draw_smooth(dc, r.left, r.top, w, w, kSeeThrough, [&](HDC big, int k) {
+        const auto u = [&](int v) { return v * w * k / 30; };  // the picture is 30 wide
+        if (m == MicSign::Talks) fill_ellipse(big, 0, 0, u(30), u(30), 0xA6F0B4);
+        fill_ellipse(big, u(2), u(2), u(28), u(28), disc);
+        fill_round(big, u(10), u(11), u(20), u(20), u(9), ink);   // the holder: a bigger pill, cut open at the top
+        fill_round(big, u(11), u(10), u(19), u(19), u(8), disc);
+        fill_round(big, u(12), u(6), u(18), u(17), u(6), ink);    // the microphone
+        stroke_line(big, u(15), u(20), u(15), u(22), u(2), ink);
+        stroke_line(big, u(12), u(23), u(18), u(23), u(2), ink);
+        if (off) stroke_line(big, u(8), u(8), u(22), u(23), u(5), disc), stroke_line(big, u(8), u(8), u(22), u(23), u(2), ink);
+    });
+}
 void draw_slot(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = pal_now();
     if (d->itemID == static_cast<UINT>(-1)) return;
@@ -359,6 +378,7 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const std::string character = mine ? own_character() : d->itemID < g_slot_profiles.size() && g_other_tapes ? g_slot_profiles[d->itemID].character : std::string();
     draw_buffered(d, [&](HDC dc, int w, int h) {
         draw_slot_mold(dc, w - S(10), h - S(2), t, card.have ? card.rank : 0, character);  // (13.143; was draw_tape)
+        if (!empty && d->itemID < g_slot_mic.size()) draw_mic_sign(dc, lobby_mic_rect(RECT{0, 0, w, h}), g_slot_mic[d->itemID]);
         if (kick) {
             const RECT kr = lobby_kick_rect(RECT{0, 0, w, h});
             draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, kSeeThrough, [&](HDC big, int k) { fill_round(big, 0, 0, (kr.right - kr.left) * k, (kr.bottom - kr.top) * k, S(3) * k, 0x8E1F16); });
@@ -872,6 +892,7 @@ Status demo_status() {
     for (int i = 0; i < here; ++i) {
         st.lobby_rows.push_back(rows[i]);
         st.lobby_who.push_back(0);
+        st.lobby_voice.push_back(static_cast<uint64_t>(i) + 1);  // (13.208)
         st.lobby_ids.push_back(i ? 1u : 0u);
         // (13.129) two with cassettes of their own, the last one with an older launcher
         ShownCard c;
