@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 2 Jan 2027, Claude J: 13.210, VR: the torch is back on the head. NOT released, NOT RUN IN A GAME OR WITH A HEADSET
+The owner: "the vr arm torch is a bad idea and we should revert it". Out again: 13.192's torch in the left hand (and along the gun), the beam a flat player saw from a VR player's hand, its box, its crumb `vrlight`. The mod no longer looks for, turns or copies the game's light at all.
+- **Stays:** the wrist display of the same build, and `P.turned` / `unit` / `arc`, which the hands at walls use. A word "l|..." from an older build is ignored.
+- **Before 13.192 nothing showed a VR player's torch to the other player; so it is again.** Not asked for.
+- **Tested:** `tools/lua_13189_vr_hands.py` (the torch stays put, nothing is told, nothing is made) and the other three VR tests. The launcher's text is changed, the launcher was not built again.
+
 ## 2 Jan 2027, Claude J: 13.209, the rest of the voice delay. = v0.13 alpha 123 (with 13.207 and 13.208)
 The owner heard 13.208: "a little delayed but better" (no number given; nothing said about the direction). The long delay's cause is thereby confirmed; what was left was waiting by design.
 - **A friend's voice:** 30 ms of breath instead of 40, caught up when more than 10 ms too much waits (was 20). Still grows by 20 ms, up to 120, on a line that is late; less again after 60 s instead of 20.

@@ -188,7 +188,7 @@ ok(L.eval("give.throw('B', 10, 1, 2, 3, 1.5) == true and BAG == 25"), "the bag i
 ok(L.eval("BAG == 15 and give.pending_drop.spot.y == 2 and math.abs(give.pending_drop.at - 2.3) < 1e-6"), "out of the bag in the game's turn, on the ground when it lands")
 ok(L.eval("(give.throw('B', 1, 1, 2, 3, 1)) == false"), "one at a time"); ok(L.eval("(function() give.pending_drop = nil return (give.throw('B', 15, 1, 2, 3, 1)) == false end)()"), "never the last ones")
 L.execute("TAKE = false give.throw('B', 5, 1, 2, 3, 1) job()"); ok(L.eval("give.pending_drop == nil and #NOTES == 1"), "did not leave the bag: nothing is put on the ground (no doubling)")
-# (13.192) the torch and the wrist
+# (13.192) the wrist; (13.210) the torch stays where the game has it
 LAMP = """
 local VH = CFG.vrhands
 CAMQ = { w = 1, x = 0, y = 0, z = 0 }
@@ -213,19 +213,16 @@ function beam() local d = CFG.vrplay.turned(VH.mul(CAMQ, LQ), { x = 0, y = 0, z 
 function home() return math.abs(LQ.y) > 0.9999 and math.abs(LP.x - 0.1) < 1e-6 and math.abs(LP.z) < 1e-6 end
 """
 a, b = pair(); a.execute(LAMP + "THEM.z = -6 at(LH, -0.3, 1.1, -0.3) step(3)"); b.execute(LAMP)
-ok(a.eval("CFG.vrplay.lamp.c ~= nil and CFG.vrplay.lamp.c.axis.z == 1"), "the torch is found by where it shines, and its axis")
-ok(a.eval("beam()") == "1.0 0.0 0.0" and a.eval("math.abs(LP.z + 0.3) < 0.01 and OUT[#OUT] == 'l|h'"), "it shines along the left hand's fingers, from the hand: " + a.eval("beam()"))
-a.execute("CAMQ = { w = math.cos(0.3), x = 0, y = math.sin(0.3), z = 0 } step(0.1)"); ok(a.eval("beam()") == "1.0 0.0 0.0", "my head turns: the beam stays with the hand")
-a.execute("CAMQ = { w = 1, x = 0, y = 0, z = 0 } step(0.1)"); send(a, b); b.execute("step(3)"); send(a, b); b.execute("CFG.vrplay.receive('l|h') step(0.2)")
-ok(b.eval("LIGHT ~= nil and LIGHT.power == 7 and LIGHT.shadow == false and LIGHT.shown == true"), "the other game makes a light with its own torch's numbers"); b.execute("step(4)"); ok(b.eval("LIGHT.shown == false"), "nothing heard any more: it is out")
-a.execute("re8vr.was_gripping_weapon = true step(0.5)"); ok(a.eval("beam()") == "0.0 0.0 -1.0" and a.eval("OUT[#OUT] == 'l|g'"), "both hands on the gun: along the gun"); a.execute("re8vr.was_gripping_weapon = false step(0.1)")
-a.execute("CFG.vr.x.set.torch = false step(0.6)"); ok(a.eval("home() and OUT[#OUT] == 'l|0'"), "switched off: the game's own torch, exactly where it was")
+ok(a.eval("home() and beam()") == "0.0 0.0 -1.0", "the torch stays on the head while the hand moves")
+a.execute("re8vr.was_gripping_weapon = true step(0.5)"); ok(a.eval("home()"), "... and with both hands on the gun"); a.execute("re8vr.was_gripping_weapon = false step(0.1)")
+ok(a.eval("(function() for _, t in ipairs(OUT) do if t:sub(1, 2) == 'l|' then return false end end return true end)()"), "nothing about it is told to the other game")
+n = b.eval("CFG.vrplay.n.bad"); b.execute("CFG.vrplay.receive('l|h') step(1)"); ok(b.eval("LIGHT == nil") and b.eval("CFG.vrplay.n.bad") == n, "an older build's hand torch: no light is made, no error")
 a.execute("step(12) pstat.hp, pstat.max = 500, 1000 GUN.m['getWeaponGunSaveData()'] = function() return obj({}, { BulletInfoList = { get_elements = function() return { obj({}, { LoadNum = 7 }) } end } }) end at(LH, 0, 1.55, -0.4) step(2)")
 ok(a.eval("MADE.re7mp_vr_tag_wrist ~= nil and MADE.re7mp_vr_tag_wrist.shown and MADE.re7mp_vr_tag_wrist.g.msg == 'You  [|||||.....]   7 + 25'"), "looking at the left wrist: health, loaded + spare: " + str(a.eval("MADE.re7mp_vr_tag_wrist and MADE.re7mp_vr_tag_wrist.g.msg")))
 ok(a.eval("MADE.re7mp_vr_tag_wrist2.shown and MADE.re7mp_vr_tag_wrist2.g.msg:sub(1, 3) == 'Zed'"), "and the other player above it")
 a.execute("at(LH, -0.3, 0.8, 0) step(0.6)"); ok(a.eval("MADE.re7mp_vr_tag_wrist.shown == false"), "hand down: gone")
 a.execute("CFG.busy.busy = true step(0.2) CFG.busy.busy = false step(1)")
-for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0 and CFG.vrplay.light_errors == nil"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
+for w in (a, b): ok(w.eval("next(CFG.vr.x.err) == nil and CFG.vr.errors == 0 and CFG.vrplay.errors == 0"), "no errors " + str(w.eval("CFG.vr.x.last_error or CFG.vr.last_error or CFG.vrplay.last_error")))
 # (13.193) used by hand, healing, feeling
 HANDS = """
 HIS = { update_player_gestures = function(self) SAW = self.inventory end } RE8VR = {} setmetatable(re8vr, { __index = function(_, k) return HIS[k] end }) --[[ as measured in the game on 1 Jan: what is put into the table RE8VR is never looked at ]] re8vr.inventory = "bag"

@@ -51,7 +51,7 @@ inline std::string future_tick_text(FutureFeature) {
            " - melee swings in VR count in co-op: the other player hears and sees them, and a joiner's VR swings damage the host's enemies;\n"
            " - reviving in VR: hold the grip button with your hand on the player who is down for 3 seconds, or, when they are in VR too, hold hands (both grips) for 1 second;\n"
            " - with your hands (new and untested): their name and health float over them; left hip + grip, then to the gun = reload; right hand to a hip or shoulder + grip = "
-           "another weapon; chest + grip = an item to give: hold it out, or throw it; left hand behind the head + grip = a bottle, over the right arm = heal; grip on items, push doors and buttons; torch in the left hand; health on the wrist; duck = crouch; left arm out + grip = ping. Each has its own switch in REFramework's window (Insert);\n"
+           "another weapon; chest + grip = an item to give: hold it out, or throw it; left hand behind the head + grip = a bottle, over the right arm = heal; grip on items, push doors and buttons; health on the wrist; duck = crouch; left arm out + grip = ping. Each has its own switch in REFramework's window (Insert);\n"
            " - the other player sees your real hands and head move;\n"
            " - the keys, without a keyboard: LEFT HAND OVER YOUR HEAD and hold the LEFT GRIP, then: left trigger = show where we are (F9), left trigger held 2 seconds = go to them (F4), "
            "left stick pressed in for 3 seconds = we are stuck, last checkpoint (F2);\n"

@@ -4,15 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 2 Jan 2027 | VR: the torch in the hand goes out again (`addons/vr.lua`, `CFG.vrplay` in `re7mp.lua`) | 13.210 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 2 Jan 2027, Claude J: 13.210 pushed, NOT released: the VR torch is back on the head. START HERE
+- **The owner's PC is not to be used for RE7 until they say so** (2 Jan). Files and script tests only.
+- **Suggested to the owner from the bug list, wait for their pick:** the five "unnecessary teleport" rows as one rule; the spoken lines only one player hears; Bedroom's pickups; a checklist for testers in the launcher.
+- Next free: 13.211, alpha 124 (ask). Script message kind 107, launcher packet type 15 are free.
+
 ### 2 Jan 2027, Claude J: 13.207 to 13.209 = v0.13 alpha 123: proximity voice chat. START HERE
 - HANDOFF_NOTES, 13.209 to 13.207. **Next:** two people try it (delay, sides, crackling); read their reports first; then the main house (cop at the window, open key doors, chainsaw fight).
-- Next free: 13.210, alpha 124 (ask). Script message kind 107, launcher packet type 15 are free.
+- Next free: see above. Script message kind 107, launcher packet type 15 are free.
 
 ### 2 Jan 2027, Claude J: 13.206 = v0.13 alpha 122 (the owner said to release it): Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
 - HANDOFF_NOTES, 13.206. **Next:** the owner listens to them (Insert menu, "Hear" buttons), then the main house (cop at the window, open key doors, chainsaw fight).

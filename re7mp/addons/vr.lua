@@ -1141,14 +1141,14 @@ end
 -- PLACES are measured from the headset, in metres: right, up, forward of where the head looks (flat). The heal gesture of REFramework (right hand BEHIND) and its block (both hands up in front) keep their room.
 -- NOT RUN WITH A HEADSET. Report: vr_addon.play.
 V.x = { FILE = "re7mp/vr_features.json", ERRORS_MAX = 10,
-    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, torch = true, hands_on = true, heal = true, feel = true, duck = true, wall = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
+    set = { tag = true, touch = true, point = true, pass = true, holsters = true, reload = true, throw = true, wrist = true, hands_on = true, heal = true, feel = true, duck = true, wall = true, wrist_size = 0.2, fingers = true, finger_flip = false, tag_size = 0.12, tag_up = 0.35 },
     LABELS = { { "tag", "Name and health over the other player" }, { "touch", "High five and fist bump" }, { "point", "Point with the left hand + grip = ping that place" },
         { "pass", "Pass an item: left hand to the chest + grip, let go at the other player" }, { "holsters", "Holsters: right hand to a hip or shoulder + grip" }, { "reload", "Reload by hand: left hip + grip, then to the gun" },
         { "throw", "Throw a magazine or an item: swing the left hand and let go of the grip" },
         { "hands_on", "Use things by hand: grip on items and drawers, push doors and buttons" }, { "heal", "Heal: left hand over the shoulder takes a bottle, tip it over the right arm (off: REFramework's own way)" },
         { "feel", "Feel shots, hits and a low heartbeat" }, { "duck", "Duck for real: Ethan crouches" },
         { "wall", "Hands stop at walls (open hand: palm flat on it), buttons give way" },
-        { "wrist", "Look at your left wrist: health, ammunition, the other player" }, { "torch", "The torch is in the left hand (hanging down: on the head)" },
+        { "wrist", "Look at your left wrist: health, ammunition, the other player" },
         { "fingers", "Fingers: grip = point, grip + trigger = thumbs up, and a thumb on a button = fist" }, { "finger_flip", "My fingers bend the wrong way (backwards)" } },
     -- { right from, to, up from, to, forward from, to }
     HOLSTERS = { { "right shoulder", "LUp", { 0.08, 0.35, -0.30, 0.02, -0.06, 0.14 } }, { "left shoulder", "LLeft", { -0.36, -0.06, -0.42, -0.10, 0.0, 0.28 } },
@@ -1942,37 +1942,6 @@ function X.names()
     return { displays_on = on, dark_edges = dark }
 end
 
--- ---- (13.192) THE TORCH in the left hand; both hands on the gun: along the gun; the hand hanging down: where the game has it, on the head. Finding and turning it: CFG.vrplay (find_lamp, steer).
-function X.torch(now, steady) -- once a turn: the way it should go
-    local P = CFG.vrplay
-    if not P.find_lamp then return end
-    local c = X.set.torch and P.find_lamp(now) or nil
-    local d, way = nil, nil
-    if c and P.lamp_lit(c) then
-        if steady then pcall(function() local m = re8vr.last_muzzle_forward d = P.unit({ x = m.x, y = m.y, z = m.z }) end) way = d and "g" or nil end
-        if not d then
-            local q = V.joints and CFG.vrhands.read(V.joints.l, "get_Rotation")
-            d, way = q and P.turned(q, { x = 1, y = 0, z = 0 }) or nil, "h"
-            if not d or d.y < (X.torch_way and -0.85 or -0.75) then d, way = nil, nil end
-        end
-    end
-    X.torch_way, X.torch_dir, X.torch_at = way, d or X.torch_dir, now
-    P.beam(way)
-end
-function X.torch_place() -- just before the picture
-    local P, now = CFG.vrplay, os.clock()
-    local c = P and P.lamp and P.lamp.c
-    if not c then X.torch_k = 0 return end
-    if CFG.busy and CFG.busy.busy then P.lamp.c, X.torch_k = nil, 0 return end -- (it goes down with the level)
-    local on = X.torch_way and V.was_active and now - (X.torch_at or -100) < 0.3
-    X.torch_k = math.max(0, math.min(1, (X.torch_k or 0) + (on and 1 or -1) * math.min(0.1, now - (X.torch_t or now)) * 5))
-    X.torch_t = now
-    local h = V.hands
-    if not h or not X.torch_dir then P.lamp_back(c) return end
-    local d = X.torch_dir
-    P.steer(c, d, { x = h.l.x + d.x * 0.15, y = h.l.y + d.y * 0.15, z = h.l.z + d.z * 0.15 }, X.torch_k)
-end
-
 -- ---- (13.191) THROWING, the left hand lets go while it swings. Where it lands is worked out before anything leaves the bag, with the ray the mod uses for its drops (give.drop_spot): along the arc to the first
 -- thing in the way, then down to the floor. No floor, or one out of reach (a pit, a roof), or an answer the game does not give: nothing is thrown.
 X.THROW_MS, X.THROW_MAX, X.THROW_GAIN, X.THROW_S, X.UP_M, X.DOWN_M = 1.8, 9, 1.2, 3, 1.3, 2.0
@@ -2322,7 +2291,7 @@ function X.tick(now)
         if X.ducked and X.ducked.lifted and CFG.busy and CFG.busy.busy then X.run("duck", X.lift, -X.DUCK_M) end -- (13.193)
         X.over, X.out_since, X.last, X.took = nil, nil, nil, nil
         if CFG.vrplay.fingers then CFG.vrplay.fingers(nil, nil) end
-        X.wrist_on, X.wrist_since, X.torch_way = nil, nil, nil
+        X.wrist_on, X.wrist_since = nil, nil
         X.wall = {} -- (13.195)
         if CFG.busy and CFG.busy.busy then X.sink, X.parts, X.palms = nil, nil, nil elseif X.sink then X.run("buttons", X.press_in, now) end
         T.want("wrist") T.want("wrist2")
@@ -2340,7 +2309,6 @@ function X.tick(now)
     local steady = false
     pcall(function() steady = re8vr.was_gripping_weapon == true end)
     X.run("wrist", X.wrist, now, h, steady) -- (13.192)
-    X.run("torch", X.torch, now, steady)
     -- a hand that took something does nothing else until it opens again
     if not X.hold then X.took = X.run("take", X.take, h, el, er) or X.took end
     if X.set.hands_on and not X.hold and not X.took and not X.other_mod(now) then -- (13.193)
@@ -2416,7 +2384,7 @@ function V.frame()
     if not V.moments_on then
         V.moments_on = true
         pcall(re.on_application_entry, "LockScene", V.guarded(function() if V.was_active then V.x.run("tag", V.x.tag.place) end end)) -- (13.189) the floating words' place
-        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("buttons", V.x.sink_draw) V.x.run("torch", V.x.torch_place) end)) end
+        if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", V.guarded(function() V.x.run("fingers", V.x.pose_mine) V.x.run("buttons", V.x.sink_draw) end)) end
         V.x.run("heal", V.x.own_heal) -- (13.193)
         V.x.run("hands_on", V.x.watch_target)
         V.x.run("walls", V.x.own_arms) -- (13.195)
