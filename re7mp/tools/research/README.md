@@ -21,4 +21,6 @@ set RE7_INDEX=<folder with lev.pkl>
 py -3.15 check_states.py index        once (needs the installed game)
 py -3.12 check_states.py -v RUN_ON    only the rows that match; no words: all rows
 ```
+`pakread/evmap.py REGEX` (13.211): which script of a level starts which scene; `trigs.py SCENE REGEX` and `findobj.py REGEX`: objects with all their components (a script with `TriggerInAction` waits for its own game's player); `acts.py`: what each step does, with its numbers; `dshow.py LEV REGEX`: the same for a DLC's objects.
+
 "ok" says that the names are right, not that the row does what is wanted: read what is jumped over, and what the state that is set does with the values of its scene (an `AdvancedEnd` can be empty, as in `200_Corpse_Appear`).

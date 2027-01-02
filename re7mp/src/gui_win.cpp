@@ -1243,7 +1243,7 @@ void fp_fill() {
 // ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
 RECT lobby_mic_rect(const RECT& item) {  // (13.208) the microphone sign: in the middle at the top, between the hours and the sticker
     const int x = (item.left + item.right - S(10)) / 2;
-    return RECT{x - S(15), item.top + S(5), x + S(15), item.top + S(35)};
+    return RECT{x - S(9), item.top + S(5), x + S(9), item.top + S(23)};  // (13.211, the owner: "make the microphone icons for the launcher smaller": 18, was 30)
 }
 RECT lobby_kick_rect(const RECT& item) {
     return RECT{item.right - S(68), item.bottom - S(38), item.right - S(20), item.bottom - S(16)};  // (13.108) in the slot's corner
@@ -4857,6 +4857,21 @@ void shared_scene_tick(ULONGLONG now) {
     }
     showing = want;
 }
+// (13.211, 2 Jan, the owner: "When a player loads a manual save instead of continue, the other player automatically gets loaded in the continue save instead") When each copy's saves were made, for its script: the others load
+// their own save of the same moment (CFG.couch). Only when something changed.
+void write_local_labels() {
+    static std::array<std::string, 8> last;
+    for (int p = 1; p <= g.local_n && p < static_cast<int>(last.size()); ++p) {
+        const fs::path dir = fs::path(get_text(g.savedir)).parent_path() / local_save_name(p);
+        std::error_code ec;
+        if (!fs::is_directory(dir, ec)) continue;
+        std::string now = dir.u8string();
+        for (const auto& r : save_rows(dir)) now += ";" + std::to_string(r.slot) + "=" + std::to_string(r.when.time_since_epoch().count());
+        if (now == last[static_cast<size_t>(p)]) continue;
+        const fs::path data = data_dir_for(local_copy_dir(g.local_game, p));
+        if (write_coop_labels(data, dir, CoopManifest(data / "re7mp_coop_saves.json"))) last[static_cast<size_t>(p)] = now;
+    }
+}
 void local_tick() {
     static ULONGLONG pads_at = 0, slow_at = 0, flag_at = 0;
     const ULONGLONG now = GetTickCount64();
@@ -4873,6 +4888,7 @@ void local_tick() {
     if (now - flag_at >= 5000) {
         flag_at = now;
         write_local_flags();
+        write_local_labels();  // (13.211)
         for (int p = 1; p <= g.local_n; ++p) refresh_local_options(g.local_game, p);
         apply_local_characters(true);  // (13.199)
     }

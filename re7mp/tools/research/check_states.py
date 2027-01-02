@@ -63,7 +63,7 @@ class Machine:
         s.cond={k:v.replace('via.fsm.Condition','') for k,v in cond.items()}
         s.name={h:seen_as(n) for h,(n,a) in s.nodes.items()}; s.ids=collections.defaultdict(list)
         for h,n in s.name.items(): s.ids[n].append(h)
-    def has(s,st): return seen_as(st) in s.ids
+    def has(s,st): return isinstance(st,str) and seen_as(st) in s.ids # (13.211: a row's set can be a table, one step for each of theirs)
     def settable(s,st): # GS.full + setCurrentState: "newstateF17B18DE" is turned into the real name, anything else must be the real name
         m=re.fullmatch('newstate([0-9A-Fa-f]+)',st); real={n for n,a in s.nodes.values()}
         return any(x in real for x in (['new state '+m[1],'new state '+m[1].upper()] if m else [st]))
