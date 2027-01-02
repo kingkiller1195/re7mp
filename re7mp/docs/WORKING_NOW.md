@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 2 Jan 2027, Claude J: 13.206 pushed, NOT released: Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
+### 2 Jan 2027, Claude J: 13.206 = v0.13 alpha 122 (the owner said to release it): Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
 - HANDOFF_NOTES, 13.206. **Next:** the owner listens to them (Insert menu, "Hear" buttons), then the main house (cop at the window, open key doors, chainsaw fight).
-- Next free: 13.207, alpha 122 (ask). Script message kind 107 is free (grep first).
+- Next free: 13.207, alpha 123 (ask). Script message kind 107 is free (grep first).
 
 ### 2 Jan 2027, Claude J: 13.202 to 13.205 = v0.13 alpha 121 (the owner said to release it): the cupboard's chain, a bar under answers, the shutter's noise, Daughters' buttons, points the owner decided. START HERE
 - HANDOFF_NOTES, 13.202. **Next:** the rest of the list: chapters 1 to 6 beyond what is named in 13.201 and 13.202, Nightmare, Bedroom, 21, Daughters by the menu; the red dog's head.

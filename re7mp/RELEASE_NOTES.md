@@ -2,6 +2,20 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 122
+
+**Character voices.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 122.
+
+**Nobody has heard these voices yet.** They played in two linked games on one PC, but those games have no sound. Please listen, and tell us what sounds wrong, too loud or too often.
+
+- **Lucas has a voice.** He has no grunts in the game, so he speaks short lines when he is hurt, heals or kills something. Most of them come from Banned Footage Vol. 2. Without it you only hear him after a kill.
+- **The mutated Lucas** has his own pain sounds. They need Not a Hero. Not tried at all yet.
+- **Your own hurt sound** is now your character's, not Ethan's. You may still hear the very start of Ethan. In Mia's own chapters nothing changes.
+- **Players 3 and 4** hear the voices too, from where each player stands. Not tried with four real games.
+- A voice is no longer lost when its sound files are still loading.
+
+To listen: press Insert in the game and use the "Hear" buttons for your character.
+
 ## v0.13 alpha 121
 
 **The red dog's head, the ship's lift, and End of Zoe voices.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 121.

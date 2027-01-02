@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 2 Jan 2027, Claude J: 13.206, the characters' voices: Lucas, my own hurt sound, players 3 and 4. NOT released. Seen playing in two linked games, NOT HEARD (the test games have no sound)
+## 2 Jan 2027, Claude J: 13.206, the characters' voices: Lucas, my own hurt sound, players 3 and 4. = v0.13 alpha 122 (the owner said to release it). Seen playing in two linked games, NOT HEARD (the test games have no sound)
 The owner: "Lucas's voice, your own hurt sound, then players 3 and 4; main house waits". Test: `tools/lua_13206.py` (two and four games). `tools/lua_1399996_voices.py` has been stale since 13.201 (its stand-in has no `CFG.ask.words`).
 - **Lucas:** the game has no grunts of him, only sentences (SND_MSG_.._EM3250_..); the subtitles of the same name (msg entries 2545, 7174, 9151, 9599, 10833 of the main pak) say which is what. Short ones of the tape "21" (`snd_eventlist_DLC1_sm1468_v_dialogue`, Banned Footage 2), one by chance, 4 to 10 s apart (`gap`). Without that DLC only two lines for a kill, from the main game. Also for lucas_before and lucas_nah. SEEN: all his numbers are known to the files, hurt, healing and a kill played in the friend's game and in his own, no exception.
 - **The mutated Lucas:** real sounds, `snd_eventlist_chp8_em4500_v` and `_v_2` (Not a Hero). READ only: the rig has no Not a Hero. "2 of 2 voice files loaded" is said for missing files too: `exists` decides.
