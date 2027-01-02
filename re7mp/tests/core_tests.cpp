@@ -6463,6 +6463,7 @@ static void test_seed_lobby(const fs::path& tmp) {
 }
 #include "seed_share_tests.hpp"  // (13.66)
 #include "rank_card_tests.hpp"  // (13.129)
+#include "voice_tests.hpp"  // (13.207)
 
 // ---- (10.25) the top of the window: the VR box and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
 // the checks are on what they SAY (the warning must be there, and must not promise anything), how the ini is read, and the arithmetic of the window.
@@ -7799,6 +7800,14 @@ int main() {
         std::printf(g_failed ? "%d check(s) FAILED\n" : "balancing checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
+    if (std::getenv("RE7MP_ONLY_VOICE")) {  // (13.207) quick run of the voice chat only
+        test_voice_rules();
+        test_voice_engines(tmp);
+        test_voice_tcp(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "voice checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
     if (std::getenv("RE7MP_ONLY_LOCAL")) {  // (13.91) quick run of the local co-op checks only
         test_local_coop(tmp);
         test_local_report(tmp);
@@ -7955,6 +7964,7 @@ int main() {
     test_steam_engines(tmp);
     test_ip_lobby(tmp);
     test_order_after_reconnect(tmp);  // (13.9996)
+    test_voice_rules(), test_voice_engines(tmp), test_voice_tcp(tmp);  // (13.207)
     test_lobby4_engines(tmp);
     test_model_pack(tmp);
     test_update_package(tmp);

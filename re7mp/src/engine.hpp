@@ -21,6 +21,7 @@
 #include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
+#include "voice_chat.hpp"  // (13.207)
 #include "link_log.hpp"  // (13.138)
 #include "watchdog.hpp"  // (13.103)
 
@@ -219,6 +220,18 @@ public:
     // (13.9998) the black box (recorder.hpp): the last 10 minutes of this session, also after Stop and until the next start. As it is: whoever writes it to a file cleans it first (ReportCleaner)
     std::string recording_text() const { return rec_.box_text(); }
 
+    // (13.207) proximity voice chat (voice_chat.hpp): a packed piece from this player's microphone goes out; the others' come in, with the places of everyone
+    struct VoiceIn { uint64_t who = 0; uint16_t seq = 0; std::vector<uint8_t> sound; };
+    struct VoiceWho { uint64_t id = 0; std::string name; VoicePlace at; };
+    struct VoiceRoom { uint64_t self = 0; VoicePlace me; std::vector<VoiceWho> others; };
+    void voice_listen(bool on) { voice_on_ = on; }  // off: what comes is not kept (the host passes it on all the same)
+    void send_voice(std::vector<uint8_t> sound) {
+        std::lock_guard<std::mutex> g(voice_mu_);
+        if (voice_out_.size() < 64) voice_out_.push_back(std::move(sound));
+    }
+    std::vector<VoiceIn> drain_voice() { std::lock_guard<std::mutex> g(voice_mu_); std::vector<VoiceIn> o; o.swap(voice_in_); return o; }
+    VoiceRoom voice_room() const { std::lock_guard<std::mutex> g(voice_mu_); return voice_room_; }
+
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
 
@@ -243,6 +256,11 @@ private:
     class TcpTransport* tcp_ = nullptr;      // (13.24) net_ when it is a TCP link (Kick)
     std::vector<uint64_t> kick_req_;         // (13.24) under mu_
     std::string name_;
+    mutable std::mutex voice_mu_;            // (13.207) its own: the loudspeaker asks 50 times a second
+    std::atomic<bool> voice_on_{false};
+    std::vector<std::vector<uint8_t>> voice_out_;
+    std::vector<VoiceIn> voice_in_;
+    VoiceRoom voice_room_;
     mutable std::mutex mu_;
     Status status_;
     std::vector<std::string> log_;

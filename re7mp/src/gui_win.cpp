@@ -76,6 +76,7 @@
 #include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
 #include "json_mini.hpp"
 #include "steam_dyn.hpp"
+#include "voice_win.hpp"  // (13.207)
 #include "updater.hpp"
 #include "version.hpp"
 
@@ -292,6 +293,10 @@ enum : int {
     // 1103 was the frame limit's label. (13.994) splitscreen: the frame limit of every copy, and Light mode
     IDC_LOC_FPS = 1104,
     IDC_LOC_LIGHT = 1105,
+    IDC_NAV_VOICE = 2000,    // (13.207) the page Voice chat (gui_voice.inl)
+    IDC_VO_ON = 2001, IDC_VO_NOTE, IDC_VO_MODE_L, IDC_VO_MODE, IDC_VO_KEY_L, IDC_VO_KEY, IDC_VO_REACH_L, IDC_VO_REACH, IDC_VO_VOLUME_L, IDC_VO_VOLUME, IDC_VO_TEST, IDC_VO_SAYS, IDC_VO_MIC,
+    IDC_VO_WHO = 2020,       // ... 2020 to 2022
+    IDC_VO_WHO_VOL = 2025,   // ... 2025 to 2027
     IDC_LOC_SHARE = 1332,    // (13.200) one picture for a cutscene everybody is in
     IDC_RE8_NEWS_LBL = 1290, // (13.9991) the newest release's notes in the empty space of the Resident Evil 8 page: the line above, and the box
     IDC_RE8_NEWS = 1291,
@@ -2134,6 +2139,9 @@ void apply_theme() {
 std::vector<fs::path> re8_steam_roots();
 
 std::wstring re8_dir_text();  // (13.142) for card_tick
+void voice_place_page();  // (13.207) gui_voice.inl
+void voice_tick();
+void voice_end();
 #include "gui_look.inl"
 
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
@@ -5108,6 +5116,7 @@ void do_start(bool meet) {
 
 void do_stop() {
     if (g_demo) return set_running_ui(false);  // (13.108)
+    voice_end();  // (13.207)
     g.engine.stop();
     stop_local();  // (13.91)
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
@@ -6059,6 +6068,7 @@ void refresh_status() {
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     local_tick();  // (13.91)
     recording_tick(st);  // (13.9998)
+    voice_tick();  // (13.207)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)
     ask_bug_again(st);      // (13.103)
@@ -6227,6 +6237,9 @@ HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x,
     }
     return hw;
 }
+
+void show_page(int page, bool refresh);
+#include "gui_voice.inl"  // (13.207)
 
 BOOL CALLBACK set_font_proc(HWND child, LPARAM) {
     SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
@@ -6592,6 +6605,7 @@ void create_controls() {
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_CHAR_PIC);  // (13.111)
     make(L"BUTTON", L"Add your own pictures...", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHAR_DIR);
     make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 0, 0, 10, 200, IDC_CHAR_WHO);  // (13.199)
+    voice_make_page();  // (13.207)
 
     // (13.129) the rank card
     make(L"BUTTON", L"Rank card", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_NAV_CARD);
@@ -6908,6 +6922,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_COMMAND: {
             const int id = LOWORD(wp);
+            if (voice_command(id, HIWORD(wp))) return 0;  // (13.207)
             if (g_demo && HIWORD(wp) == BN_CLICKED && demo_blocks(id)) {  // (13.108)
                 if (id == IDC_COOP_SAVES) {  // (13.114) the list with made-up saves; (13.184) and what its buttons open
                     demo_coop_saves();
@@ -7256,6 +7271,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_DESTROY:
+            voice_end();  // (13.207) before the engine goes, and the microphone is let go
             if (g.br_window) DeleteObject(g.br_window);
             if (g.br_edit) DeleteObject(g.br_edit);
             if (g.br_border) DeleteObject(g.br_border);

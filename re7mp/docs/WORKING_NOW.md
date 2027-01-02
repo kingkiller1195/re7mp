@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 2 Jan 2027 | Proximity voice chat: launcher (`src/voice*`, engine, Steam link, the Play or Settings page), tests, notes | 13.207 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 2 Jan 2027, Claude J: 13.207 pushed, NOT released: proximity voice chat, first version. NOBODY HAS HEARD IT. START HERE
+- HANDOFF_NOTES, 13.207. **Next:** the owner tries "Hear yourself" (page Voice chat), then their yes for alpha 123, then two people; after that the main house (cop at the window, open key doors, chainsaw fight).
+- Next free: 13.208, alpha 123 (ask). Script message kind 107, launcher packet type 15 are free.
+
 ### 2 Jan 2027, Claude J: 13.206 = v0.13 alpha 122 (the owner said to release it): Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
 - HANDOFF_NOTES, 13.206. **Next:** the owner listens to them (Insert menu, "Hear" buttons), then the main house (cop at the window, open key doors, chainsaw fight).
-- Next free: 13.207, alpha 123 (ask). Script message kind 107 is free (grep first).
+- Next free: see above. Script message kind 107 is free (grep first).
 
 ### 2 Jan 2027, Claude J: 13.202 to 13.205 = v0.13 alpha 121 (the owner said to release it): the cupboard's chain, a bar under answers, the shutter's noise, Daughters' buttons, points the owner decided. START HERE
 - HANDOFF_NOTES, 13.202. **Next:** the rest of the list: chapters 1 to 6 beyond what is named in 13.201 and 13.202, Nightmare, Bedroom, 21, Daughters by the menu; the red dog's head.

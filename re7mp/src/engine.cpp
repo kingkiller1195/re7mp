@@ -789,6 +789,30 @@ void Engine::run() {
             team_keep(t.id, t.slot, fair_name(t.id, std::string(t.name, t.len)), t);
         }
     };
+    // (13.207) proximity voice chat. Nothing here is repeated or confirmed
+    uint16_t voice_seq = 0;
+    LocalPose voice_me{};
+    Clock::time_point voice_room_at{};
+    auto voice_to = [&](uint64_t to, const std::vector<uint8_t>& p) {
+        if (to == lobby_peer_) net_->send_fast(p.data(), p.size());
+        else if (steam_) steam_->send_fast_to(to, p.data(), p.size());
+    };
+    auto voice_heard = [&](uint64_t from, const void* data, size_t len) {
+        uint64_t who = 0;
+        uint16_t seq = 0;
+        std::vector<uint8_t> sound;
+        if (!decode_voice(data, len, who, seq, sound)) return;
+        if (lobby.i_host()) who = from;  // whatever it says: nobody speaks as somebody else
+        else if (who == 0) who = from;
+        else if (who == lobby.self() || !(lobby.has(who) || peers_seen.count(who))) return;
+        if (lobby.i_host()) {
+            const auto p = encode_voice(session, from, seq, sound.data(), sound.size());
+            for (const auto& m : lobby.members()) if (m.id != lobby.self() && m.id != from) voice_to(m.id, p);
+        }
+        if (!voice_on_) return;
+        std::lock_guard<std::mutex> g(voice_mu_);
+        if (voice_in_.size() < 256) voice_in_.push_back({who, seq, std::move(sound)});
+    };
     auto lobby_changed = [&](const std::string& why) {
         role_name = role_now();
         save_lobby();
@@ -967,6 +991,7 @@ void Engine::run() {
             st.ly = lp.y;
             st.lz = lp.z;
             last_local = now;
+            voice_me = lp;  // (13.207)
             const auto pkt =
                 make_position(session, ++send_seq, lp.x, lp.y, lp.z, lp.qx, lp.qy, lp.qz, lp.qw, lp.flags);
             const bool pose_out = net_->send(&pkt, sizeof(pkt));
@@ -1387,6 +1412,10 @@ void Engine::run() {
                     }
                     if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Seed)) {  // (13.66)
                         seed_packet(from, d.data(), d.size());
+                        continue;
+                    }
+                    if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Voice)) {  // (13.207)
+                        voice_heard(from, d.data(), d.size());
                         continue;
                     }
                     uint32_t xs = 0, xid = 0;
@@ -2397,6 +2426,44 @@ void Engine::run() {
             }
         }
 
+        watch_step("voices");
+        {   // (13.207) mine go out; where everybody is, for the loudspeaker
+            std::vector<std::vector<uint8_t>> mine;
+            { std::lock_guard<std::mutex> g(voice_mu_); mine.swap(voice_out_); }
+            for (const auto& v : mine) {
+                const auto p = encode_voice(session, 0, ++voice_seq, v.data(), v.size());
+                if (p.empty()) continue;
+                net_->send_fast(p.data(), p.size());
+                if (hub_with_extras()) for (uint64_t x : steam_->extra_ids()) steam_->send_fast_to(x, p.data(), p.size());
+            }
+            const auto vt = Clock::now();
+            if (voice_on_ && vt - voice_room_at >= milliseconds(30)) {
+                voice_room_at = vt;
+                VoiceRoom r;
+                r.self = lobby.self();
+                r.me.known = st.have_local && vt - last_local < milliseconds(1500) && !(voice_me.flags & kFlagNoPose);
+                r.me.x = voice_me.x, r.me.y = voice_me.y, r.me.z = voice_me.z;
+                r.me.qx = voice_me.qx, r.me.qy = voice_me.qy, r.me.qz = voice_me.qz, r.me.qw = voice_me.qw;
+                VoiceWho w;
+                w.id = lobby_peer_;
+                w.name = st.remote_name.empty() ? std::string("The other player") : st.remote_name;
+                w.at.known = st.have_remote && vt - last_remote < milliseconds(3000) && !(remote_flags & kFlagNoPose);
+                w.at.x = st.rx, w.at.y = st.ry, w.at.z = st.rz;
+                if (w.id != 0) r.others.push_back(w);
+                for (const auto& kv : peers_seen) {
+                    if (kv.first == lobby_peer_ || kv.first == lobby.self()) continue;
+                    VoiceWho x;
+                    x.id = kv.first;
+                    x.name = kv.second.name;
+                    x.at.known = vt - kv.second.at < milliseconds(3000) && !(kv.second.pose.flags & kFlagNoPose);
+                    x.at.x = kv.second.pose.x, x.at.y = kv.second.pose.y, x.at.z = kv.second.pose.z;
+                    r.others.push_back(std::move(x));
+                }
+                std::lock_guard<std::mutex> g(voice_mu_);
+                voice_room_ = std::move(r);
+            }
+        }
+
         watch_step("receiving from the other player");
         // 3. Peer -> pose/name/events/messages for the Lua script.
         // (13.187, 1 Jan, MEASURED in two copies at the 21 table) EVERYTHING THAT WAITS IS READ IN ONE PASS. It was one packet a pass, and a pass has all the files to look after: about 60 packets a second. A PC that was busy for a
@@ -2482,6 +2549,7 @@ void Engine::run() {
                         }
                     }
                     break;
+                case static_cast<int>(PacketType::Voice): voice_heard(lobby_peer_, buf, len); break;  // (13.207)
                 case static_cast<int>(PacketType::PeerState): {  // (13.28) the team's health and state
                     PeerStatePacket tp;
                     if (decode_peer_state(buf, len, tp)) team_heard(lobby_peer_, tp);
@@ -2899,6 +2967,7 @@ void Engine::run() {
         }
     }
 
+    { std::lock_guard<std::mutex> g(voice_mu_); voice_room_ = VoiceRoom{}; voice_out_.clear(); voice_in_.clear(); }  // (13.207) nobody is here any more
     link_log.stop(watch_ms());
     link_write();
     if (coop_on) look_at_coop(true);  // a save made just before Stop

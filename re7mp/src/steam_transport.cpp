@@ -324,6 +324,13 @@ bool SteamTransport::send_to(uint64_t id, const void* data, size_t len) {
     return false;
 }
 
+bool SteamTransport::send_fast_to(uint64_t id, const void* data, size_t len) {  // (13.207)
+    if (!api_ || len == 0 || id == 0 || queued() >= kFastRoom) return false;
+    bool here = id == peer_ && connected_;
+    for (const auto& x : extras_) here = here || (x.id == id && x.connected);
+    return here && api_->send(id, data, len, false) == 1;  // (a refusal is not worth a line: the next piece comes in a moment)
+}
+
 bool SteamTransport::recv_extra(uint64_t& from, std::vector<uint8_t>& out) {
     if (extra_inbox_.empty()) return false;
     from = extra_inbox_.front().first;

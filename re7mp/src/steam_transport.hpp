@@ -33,6 +33,8 @@ public:
     bool send(const void* data, size_t len) override;
     int recv(void* buf, size_t cap, int timeout_ms) override;
     bool take_status(std::string& msg) override;
+    bool send_fast(const void* data, size_t len) override { return send_fast_to(peer_, data, len); }  // (13.207) Steam's unreliable way: a lost one is not sent again
+    bool send_fast_to(uint64_t id, const void* data, size_t len);
     size_t queued() const override { return api_ ? api_->queued() : 0; }  // (13.9996)
 
     bool connected() const { return connected_; }

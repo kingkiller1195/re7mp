@@ -26,6 +26,10 @@ public:
     // (13.66) Bytes that were taken by send() and still wait here (TCP; Steam keeps its own queue): a seed only goes out while little does, so a game packet never waits behind it here.
     virtual size_t queued() const { return 0; }
 
+    // (13.207) One datagram that may be lost and must not wait (a piece of a voice). Here: only while nothing much else waits, so it never stands in front of the game's packets.
+    virtual bool send_fast(const void* data, size_t len) { return queued() < kFastRoom && send(data, len); }
+    static constexpr size_t kFastRoom = 16384;
+
     // (13.110) How often the link to the other player has been made: one more after every reconnect. What was on its way then is lost, so the engine sends it again
     // before anything newer (Engine: resend_in_order).
     virtual uint32_t links() const { return 0; }

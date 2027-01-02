@@ -7,7 +7,7 @@ constexpr int kNavW = 184, kTitleH = 36, kHeadH = 64, kFootH = 30;  // logical p
 constexpr int kW = ui_layout::kShellW, kH = ui_layout::kShellH, kOpenW = ui_layout::kShellOpenW;  // the laid-out size (also the smallest), and how wide it opens
 constexpr int kX = kNavW + 12, kRight = kW - 12;                    // where a page's controls start and end
 }  // namespace shell
-constexpr int kPageChar = 10, kPageRules = 11, kPageSaves = 12, kPageLog = 13;
+constexpr int kPageChar = 10, kPageRules = 11, kPageSaves = 12, kPageLog = 13, kPageVoice = 24;  // (14 to 22: gui_card.inl)
 bool on_character_page() { return g.page == kPageChar; }
 
 struct LookFonts { HFONT tiny = nullptr; } g_lf;
@@ -99,6 +99,7 @@ Heading heading_of(int page) {
         case 16: return {g_their_title.empty() ? L"Player" : g_their_title, L"player profile"};  // (13.143)
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
+        case kPageVoice: return {L"Voice chat", L"talk to each other in the game"};  // (13.207)
         case kPageLog: return {L"Log", L"what the launcher is doing"};
         default: return {L"Play", L"Resident Evil 7 online co-op"};
     }
@@ -230,6 +231,7 @@ bool nav_here(int id) {
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
         case IDC_NAV_SAVES: return g.page == kPageSaves;
+        case IDC_NAV_VOICE: return g.page == kPageVoice;
         case IDC_TAB_BIORAND: return g.page == 3;
         case IDC_SETTINGS: return g.page == 4;
         case IDC_TAB_RE8: return g.page == 2;
@@ -237,7 +239,7 @@ bool nav_here(int id) {
     }
 }
 bool is_nav(int id) {
-    for (const int n : {IDC_TAB_RE7, IDC_NAV_CHAR, IDC_NAV_CARD, IDC_NAV_BAL, IDC_NAV_RULES, IDC_NAV_SAVES, IDC_TAB_BIORAND, IDC_SETTINGS, IDC_TAB_RE8, IDC_BUG, IDC_DISCORD}) if (n == id) return true;
+    for (const int n : {IDC_TAB_RE7, IDC_NAV_CHAR, IDC_NAV_CARD, IDC_NAV_BAL, IDC_NAV_RULES, IDC_NAV_SAVES, IDC_NAV_VOICE, IDC_TAB_BIORAND, IDC_SETTINGS, IDC_TAB_RE8, IDC_BUG, IDC_DISCORD}) if (n == id) return true;
     return false;
 }
 void draw_nav(const DRAWITEMSTRUCT* d) {
@@ -770,12 +772,13 @@ void place_controls() {
     put(IDC_SAVES_NOTE, kPageSaves, kX, 118, W, 20, A_W);
     put(IDC_COOP_SAVES, kPageSaves, kX, 148, 180, 34);
     retire(GetDlgItem(g.hwnd, IDC_SAVES_LBL));
+    voice_place_page();  // (13.207)
     // Settings (the folder rows are there already)
     put(IDC_UPD_AUTO, 4, kX, 350, 320, 22);
     put(IDC_ALPHA_BTN, 4, R - 240, 347, 240, 28, A_X);
     // every page: the menu, the title bar, the state, the status line
     const struct { int id; const wchar_t* text; int y; } menu[] = {{IDC_TAB_RE7, L"Play", 48}, {IDC_NAV_CHAR, L"Character", 88}, {IDC_NAV_CARD, L"Rank card", 128}, {IDC_NAV_BAL, L"Balancing", 168}, {IDC_NAV_RULES, L"Rules", 208},
-        {IDC_NAV_SAVES, L"Saves", 248}, {IDC_TAB_BIORAND, L"BioRand 7", 288}, {IDC_SETTINGS, L"Settings", 328}, {IDC_TAB_RE8, L"Resident Evil 8", 384}};
+        {IDC_NAV_SAVES, L"Saves", 248}, {IDC_NAV_VOICE, L"Voice chat", 288}, {IDC_TAB_BIORAND, L"BioRand 7", 328}, {IDC_SETTINGS, L"Settings", 368}, {IDC_TAB_RE8, L"Resident Evil 8", 424}};
     for (const auto& m : menu) {
         put(m.id, 0, 6, m.y, kNavW - 12, 36);
         SetWindowTextW(GetDlgItem(g.hwnd, m.id), m.text);

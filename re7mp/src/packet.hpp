@@ -79,6 +79,7 @@ enum class PacketType : uint8_t {
     State = 10,
     PeerPose = 11,
     Seed = 13,  // (13.66) a BioRand seed from the host to a joiner who asked for it (seed_share.hpp)
+    Voice = 14,  // (13.207) proximity voice chat (voice_chat.hpp); a launcher from before leaves it alone
     PeerState = 12,  // (13.28) 4-player lobby: one player's health and state (downed, dead), passed on by the host to everyone  // (13.26) 4-player lobby: the host passes one joiner's pose on to another joiner (sent only by a hub with 3 or 4 players)
 };
 
