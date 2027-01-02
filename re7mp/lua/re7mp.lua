@@ -20451,7 +20451,11 @@ X.NO_MESSAGE = { "sm9233_interactsendfsm_1", "sm9233_interactsendfsm_2", "sm9233
     -- (13.82, 24 Dec, the owner's list: a text that one player's press brings up is "shown to both") PRESSES THAT ONLY SHOW A TEXT. Read in the level files: the machine behind each of these is a
     -- MessageDisp and nothing else: the salt mine lift without power (Fsm_InteractTxtEvOff01), the switch in the ship's corridor of the past (Fsm_InteractTxtEvSwitch01: "You better check the rest of this floor first.", c04_Ship2FCorridorCPast), the ship lift's panel texts
     -- in the flashback (InteractTxtEvPanel01), the opened recipe box on the ship (InteractTxt02B) and Lucas's sign on the body in the dissection room (real logs: "pressed here too"). Shared because of a
-    -- word in a parent's name (lift, switch, panel, recipebox, signboard's cut). NOT here: Fsm_InteractTxt_Chest / _Leg on that body, they switch the sign on as well.
+    -- word in a parent's name (lift, switch, panel, recipebox, signboard's cut). Fsm_InteractTxt_Chest / _Leg on that body: see below.
+    -- (13.202, 2 Jan, the owner's list: "There's a sickeningly sweet stench ..." and "Rigor mortis must have set in ..." should not sync) READ again in all three pairs of files (sm1289_Stretcher01A/ItemGetGimmick, 1, 2): the text,
+    -- then their own press is switched on again (the same object, de9f321e, in every action). They do nothing to the sign.
+    "fsm_interacttxt_chest", "fsm_interacttxt_leg",
+    "sm2585_trophyswitch01a_itemset", -- (13.202) Daughters' trophy: "switch" in its name; the press only opens the item menu, see its row in GS.RUN_ON
     "interacttxtevoff01", "interacttxtevswitch01", "interacttxtevpanel01", "interacttxt02b", "sm2445_lucassignboard01a_interacttxt" }
 -- (12.29) THE SCRIPTED ONE-OFFS. The owner (28 Nov): "the van door and fridge door, as well as the crock pot and the garage fight storage after the fight doesn't move". The button sync's own list of what it
 -- skipped (health.button_sync.skipped_by_name) names them: sm9060_TVcar_OpenDoor (the van: "skipped: door"), sm0097_Refrigerator01A_HorrorEvent Open / Close ("skipped: event"), sm0256_DirtyPot01A and
@@ -20478,6 +20482,13 @@ X.scripted_on = true -- (12.65, the owner: "turn on scripted one offs by default
 -- the 10 Dec files, the laundry room call (sm0113_Phone01A_AnswerPhoneCodex, answered in two presses): the stand-in took the first press with 6 player parts pointed at it, then the other
 -- player answered it themselves, so both games ran the call. OFF BY DEFAULT now: a call plays only on the player who answers (Croissant's rule for phone calls), the other keeps
 -- control, and the story flags make it count for both. The box still switches it on.
+-- (13.202, 2 Jan, the owner's list: "Phone call after receiving d-series arm shouldn't force") THE OLD HOUSE PHONE'S SECOND CALL (step 1300 of c03_3_Main on) is the one who answers it. READ: the other game needs only its flag
+-- (c03_3_AnswerPhone_OldHouse2F2nd: FlagCheck -> Heard), and that is shared; the press set the other player's own call off. The first call on the same phone is shared as before.
+function X.own_call(key, names) -- names: what the button hangs under (the room is not in its key)
+    if not (key:find("AnswerPhone", 1, true) and tostring(names):lower():find("oldhouse2fhallway02", 1, true)) then return false end
+    local ok, st = pcall(CFG.slow.story, "c03_3_Main")
+    return ok and (tonumber(st) or 0) >= 1300
+end
 X.phone_on = true -- (12.91, 11 Dec, the owner: "the phone doesnt even pick up anymore, this used to be working fine": on again, the answer is played on the stand-in (Croissant's v0.20 shares phones too))
 function X.scripted_name(all)
     local own, parent = all:match("^([^/]*)/?([^/]*)")
@@ -21434,6 +21445,11 @@ function X.apply_one(e, now)
         end
         X.n.mine_in_use = (X.n.mine_in_use or 0) + 1
         X.event(string.format("%s: my Ethan is using it right now (%s): their press is not applied here", e.key, tostring(S.path):match("[^/]+$") or sm))
+        return true
+    end
+    if X.own_call(e.key, again_all) then
+        X.n.own_calls = (X.n.own_calls or 0) + 1
+        X.event(e.key .. ": the call after the D-series arm: answered by the other player only, their press is not applied here")
         return true
     end
     local cnt = X.count_of(r.c)
@@ -44672,11 +44688,13 @@ function CFG.story.is_env(id) local R = CFG.story.SCENE_RULES return R ~= nil an
 --   Both in the same moment: each game decides by its own SCENE. It is held still for HOLD_S and looked at again before SCREAM is started, so a scene that begins in that very frame goes on.
 --   A load or a shared Retry: all of this is forgotten; what the save holds (SCREAM's trigger is spent) is told and counts again, a checkpoint before it leaves both their choice.
 -- NOT RUN in a game. Counts and lines: story.mia_at_the_gate.
-CFG.story.MIA = { SCREAM = "200_MSG_MiaScream_ActiveOff_Event_MiaCaptured", SCENE = "200_Event_MiaCapturedByLucas_ADE_Event_Obj", READY = "200_ActiveOn_200_Event_MiaCapturedByLucas", HOLD_S = 0.2, AGAIN_S = 1.5, TIMES = 5,
+-- (13.202, 2 Jan, the owner's list: "Change back to leaving Mia at gate unsynced so players can't accidentally trigger it walking up") EACH PLAYER'S OWN AGAIN: it is neither told nor taken (SHARED = false). Whoever walked away is
+-- still not taken to the other one's scene.
+CFG.story.MIA = { SHARED = false, SCREAM = "200_MSG_MiaScream_ActiveOff_Event_MiaCaptured", SCENE = "200_Event_MiaCapturedByLucas_ADE_Event_Obj", READY = "200_ActiveOn_200_Event_MiaCapturedByLucas", HOLD_S = 0.2, AGAIN_S = 1.5, TIMES = 5,
     WAIT_S = 20, at = -100, told = 0, told_at = -100, n = { told = 0, heard = 0, done = 0, scene_won = 0, not_moved = 0, errors = 0 }, lines = {} }
 function CFG.story.mia_note(t) local G = CFG.story.MIA G.lines[#G.lines + 1] = string.format("%.1f %s", os.clock(), t) while #G.lines > 20 do table.remove(G.lines, 1) end CFG.story.note("Mia at the gate: " .. t) end
 function CFG.story.mia_forget() local G = CFG.story.MIA G.want_at, G.held_at, G.scene, G.said, G.on_till, G.told, G.told_at = nil, nil, nil, nil, nil, 0, -100 end
-function CFG.story.mia_heard(now) local G = CFG.story.MIA G.n.heard, G.want_at = G.n.heard + 1, now end
+function CFG.story.mia_heard(now) local G = CFG.story.MIA if not G.SHARED then return end G.n.heard, G.want_at = G.n.heard + 1, now end
 -- the three objects as they are now; nil = not in this level
 function CFG.story.mia_look()
     local G, scene, fsm = CFG.story.MIA, scene_object(), sdk.typeof("via.fsm.Fsm")
@@ -44725,7 +44743,7 @@ function CFG.story.mia_step(now)
         S.mia_note("they walked away, but her scene has begun here already: it stays")
     end
     -- told by whoever is past her without the scene, also when it was done here for the other one: heard there it changes nothing
-    if o.left and not G.scene and G.told < G.TIMES and now - G.told_at >= G.AGAIN_S then
+    if G.SHARED and o.left and not G.scene and G.told < G.TIMES and now - G.told_at >= G.AGAIN_S then
         G.told, G.told_at, G.n.told = G.told + 1, now, G.n.told + 1
         if not G.said then G.said = true S.mia_note("I am past her without the scene: told") end
         pcall(CFG.hsend, "miagate", "1")
@@ -48507,6 +48525,16 @@ GS.RUN_ON = {
     -- and puts its lamp out when ITS player takes the item. Seen in two copies: the item was gone in both, the taker's cabinet in EndState and the other's still in Code_Interact_ON, cable and all.
     { pat = "^sm2381_MedicalEquipmentShelf01A_GetCode$", from = "Code_Interact_ON", enter = { GetCode = true, EndState = true }, set = "GetCode", only = { Code_Interact_ON = true }, rest = { EndState = true },
         in_scene = true, wait_s = 900, keep_s = 900, busy = function() return CFG.biorand ~= nil and CFG.biorand.own("EvCable") == true end, what = "took the power cable", done = { GetCode = true, EndState = true } },
+    -- (13.202, 2 Jan, the owner's list for Daughters) READ in the episode's level files; none of these steps moves a player.
+    --  "Lucas's computer screen and correct password should sync": Fsm_NumberLock (4330): the right password is Clear (the screen's picture, the text, the sound) -> EndState; Fsm_SetBool sets the flag from that.
+    { pat = "^sm9551_NotePC01A_NumberLock$", enter = { Clear = true, EndState = true }, set = "Clear", only = { Start_InteractTest = true }, rest = { EndState = true },
+        in_scene = true, wait_s = 900, keep_s = 900, what = "found the password of Lucas's computer", done = { Clear = true, EndState = true } },
+    --  "Interacting with trophy shouldn't open up both player's inventories": Fsm_ItemSet (2279): the press only opens the item menu (X.NO_MESSAGE); the part going in is SelectSuccess -> MotionPlay -> StateSet2 -> EndState.
+    { pat = "^sm2585_TrophySwitch01A_ItemSet$", enter = { SelectSuccess = true, MotionPlay = true, StateSet2 = true, EndState = true }, set = "SelectSuccess", only = { InteractTest = true }, rest = { EndState = true },
+        in_scene = true, wait_s = 900, keep_s = 900, what = "put the part on the trophy", done = { SelectSuccess = true, MotionPlay = true, StateSet2 = true, EndState = true } },
+    --  "Shutter door opening button press sync": Fsm_PushCh7 (3106): StartState -> Push -> EndState; the shutter itself waits for that EndState (Fsm_OpenCh7). As a press it needed the other player beside it.
+    { pat = "^sm9013_ShutterSwitch01A_PushCh7$", enter = { Push = true, EndState = true }, set = "Push", only = { StartState = true }, rest = { EndState = true },
+        in_scene = true, wait_s = 900, keep_s = 900, what = "pressed the shutter's button", done = { Push = true, EndState = true } },
     { pat = "^Fsm_GetEnd$", from = "InteractTest", enter = { EndState = true }, set = "EndState", only = { InteractTest = true }, rest = { EndState = true },
         in_scene = true, wait_s = 900, keep_s = 900, busy = function() return CFG.biorand ~= nil and CFG.biorand.own("EvCable") == true end, what = "took the power cable", done = { EndState = true } },
     -- (the owner: "winding key in the barrel isnt synced") its last state hides the key and lets the oil run
@@ -65357,7 +65385,8 @@ function CFG.ask.take(id, now, yes_only) -- true = yes, false = no, nil = nothin
     local w = a ~= b and (a and "yes" or not yes_only and "no") or nil
     if not a and not b then q.clear, q.since, q.w = true, nil, nil return nil end
     if not w or not q.clear then q.since, q.w = nil, nil return nil end
-    if q.w ~= w then q.w, q.since = w, now return nil end
+    if q.w ~= w then q.w, q.since = w, now end
+    A.bar = { at = now, part = (now - q.since) / A.HOLD_S, yes = w == "yes" } -- (13.202: drawn under the question, CFG.tapejoin.mid_text)
     if now - q.since < A.HOLD_S then return nil end
     q.clear, q.since, q.w = false, nil, nil
     A.n[w] = A.n[w] + 1
@@ -65873,6 +65902,12 @@ function CFG.tapejoin.mid_text(text, y)
     local half = #text * 3.5 + 14
     draw.filled_rect(w / 2 - half, y - 7, half * 2, 28, 0xD0000000)
     draw.text(text, w / 2 - #text * 3.5, y, 0xFF40FFFF)
+    -- (13.202, 2 Jan, the owner's list: "Any consent option should have a progress bar when holding it similar to how it works for teleporting on controller") green = yes, red = no, full when it counts
+    local B = CFG.ask and CFG.ask.bar
+    if B and os.clock() - B.at < 0.1 and text:find("hold ", 1, true) then
+        draw.filled_rect(w / 2 - half, y + 21, half * 2, 6, 0xD0000000)
+        draw.filled_rect(w / 2 - half, y + 21, math.floor(half * 2 * math.min(1, B.part)), 6, B.yes and 0xFF60D060 or 0xFF5050E0)
+    end
 end
 
 function CFG.tapejoin.report()

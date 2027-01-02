@@ -25,4 +25,21 @@ L.execute("PUT = nil"); waits(100.3); ok(L.eval("PUT") is None, "started once")
 new(); L.execute("CFG.gmot.cur = nil"); waits(110); ok(L.eval("PUT") is None and L.eval("E.fall") == False, "old news: hidden as before, no fall")
 new(); L.execute("ST = 'Interact_ChainCut_PauseEnd'"); waits(100.6); ok(L.eval("PUT") is None, "a chain that is cut already is left alone")
 
+# the call after the D-series arm is the one's who answers it
+L = LuaRuntime(); L.execute("X, ST = {}, 1300 CFG = { slow = { story = function() return ST end } }"); L.execute(cut("function X.own_call(key, names)", "X.phone_on = true -- (12.91,"))
+k, room = "InteractSendFsm<sm0113_Phone01A_AnswerPhone@1,2", "interactsendfsm sm0113_phone01a_answerphone c03_oldhouse2fhallway02_dynamic"; own = L.eval("X.own_call")
+a = own(k, room); b = own(k, "interactsendfsm sm0113_phone01a_answerphone c03_gardenarea1_dynamic"); L.execute("ST = 700"); ok(a and not b and not own(k, room), "only that call; the phone's first call and other phones as before")
+
+# the texts of the body: each player's own; Mia at the gate: each player's own
+n = cut("X.NO_MESSAGE = {", "}\n"); ok('"fsm_interacttxt_chest"' in n and '"fsm_interacttxt_leg"' in n, "the two texts of the body are not passed on")
+m = cut("CFG.story.MIA = { SHARED", "function CFG.story.mia_tick"); ok("SHARED = false" in m and "if not G.SHARED then return end" in m and "if G.SHARED and o.left" in m, "walking away from Mia is neither told nor taken")
+
+# the bar under a question
+L = LuaRuntime(); L.execute("CFG, NOW, DOWN, R = { leave = {} }, 0, true, {} os = { clock = function() return NOW end } draw = { filled_rect = function(x, y, w, h, c) R[#R + 1] = { y = y, w = w, c = c } end, text = function() end } imgui = { get_display_size = function() return { x = 1920, y = 1080 } end } CFG.tapejoin = {}")
+L.execute("CFG.ask = { HOLD_S = 0.6, q = {}, n = { yes = 0, no = 0 }, buttons = function() return DOWN, false end }" + cut("function CFG.ask.take(id, now, yes_only)", "-- (13.185, the owner's list: \"Controller support") + cut("function CFG.tapejoin.mid_text", "function CFG.tapejoin.report()"))
+L.execute("function step(t, d) NOW, DOWN, R = t, d, {} W = CFG.ask.take('x', t) CFG.tapejoin.mid_text('Get in?   hold F = yes', 100) end step(1, false)"); a = L.eval("#R")
+L.execute("step(1.1, true) step(1.4, true)"); b = L.eval("#R"); part = L.eval("R[3] and R[3].w / R[2].w") if b == 3 else None; L.execute("step(1.45, false) NOW = 1.6 R = {} CFG.tapejoin.mid_text('Get in?   hold F = yes', 100)")
+ok(a == 1 and b == 3 and abs(part - 0.5) < 0.05 and L.eval("#R") == 1, "half held: half a bar; let go: gone")
+L.execute("step(2, false) step(2.1, true) step(2.4, true) step(2.75, true)"); ok(L.eval("W") == True, "a full bar is the answer")
+
 print("all good" if not bad else f"{bad} FAILED"); sys.exit(bad and 1)

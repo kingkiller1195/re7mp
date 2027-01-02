@@ -79,7 +79,7 @@ def gate():
  function use(g) G_ = g CFG.story = g.S CFG.gsync = { state = function(f) return g[f.w] end } CFG.slow = { story = function() return g.step end } CFG.hsend = function(k) g.out[#g.out + 1] = { at = NOW, k = k } end
    sdk = { typeof = function(t) return t end } function scene_object() return { call = function(_, _, n) if g.gone then return nil end return n:find("Scream") and g.go_scream or n:find("ActiveOn") and g.go_ready or g.go_ev end } end end
  GAMES = { game("A"), game("B") } A, B = GAMES[1], GAMES[2] LAG = 0.1 """)
-    code = cut("CFG.story.MIA = {", "    local rule = S.SCENE_RULES and S.SCENE_RULES[id]") + " G_.moved = G_.moved + 1 end"
+    code = cut("CFG.story.MIA = {", "    local rule = S.SCENE_RULES and S.SCENE_RULES[id]") + " G_.moved = G_.moved + 1 end CFG.story.MIA.SHARED = true" # (13.202: off by the owner's wish; the rule itself is still tried)
     L.globals().CODE = code
     L.execute("""for _, g in ipairs(GAMES) do use(g) load(CODE)() end
  function level(g) -- the level's own turn
