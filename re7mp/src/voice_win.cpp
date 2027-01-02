@@ -3,6 +3,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <objbase.h>
+#include <propidl.h>
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 
@@ -10,6 +12,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cwchar>
 #include <fstream>
 

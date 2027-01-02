@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 123
+
+**Proximity voice chat.** Talk to each other in the game: you hear the others from where they stand. Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 123.
+
+**It is off until you switch it on**, on the new "Voice chat" page of the launcher. So far one person has tested it by listening to their own voice. **Nobody has talked to a friend with it yet**, so please tell us how it goes.
+
+- **Talking:** hold T in the game, or pick another key. "Always" is there too; wear headphones with it, or the others hear themselves.
+- **Distance:** loud close by, quieter further away. You choose how far voices carry: 12, 25 or 50 m, or everywhere the same.
+- **Direction:** with headphones, voices come from the left, the right, in front or behind. There is a setting for loudspeakers too.
+- **Microphone signs in the lobby:** green = speaking, red and crossed out = muted, grey = quiet, grey and crossed out = no voice chat on. Click a sign to mute that player, or your own to mute yourself.
+- **In the game** a small sign at the left edge shows who is talking.
+- **"Try it"** on the page lets you hear yourself, also walking around you. Nobody else hears that.
+- Up to four players, over Steam or by IP address. Not in splitscreen.
+
+Good to know: after you let go of the key, the microphone stays open for 10 seconds so that your next word is not cut off. Nothing is sent in that time. If Windows makes the game quieter while you talk, look in Windows' sound settings under "Communications" and choose "Do nothing".
+
+Please tell us: is there a delay, does a voice come from the right side, and does anything crackle?
+
 ## v0.13 alpha 122
 
 **Character voices.** Everyone in the session needs it: close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 122.

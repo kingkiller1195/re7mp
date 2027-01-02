@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 2 Jan 2027, Claude J: 13.207 to 13.209 pushed, NOT released: proximity voice chat. START HERE
-- HANDOFF_NOTES, 13.209 to 13.207. **Next:** the owner tries the delay and the directional sound (page Voice chat, "Try it"), then their yes for alpha 123, then two people; after that the main house (cop at the window, open key doors, chainsaw fight).
-- Next free: 13.210, alpha 123 (ask). Script message kind 107, launcher packet type 15 are free.
+### 2 Jan 2027, Claude J: 13.207 to 13.209 = v0.13 alpha 123: proximity voice chat. START HERE
+- HANDOFF_NOTES, 13.209 to 13.207. **Next:** two people try it (delay, sides, crackling); read their reports first; then the main house (cop at the window, open key doors, chainsaw fight).
+- Next free: 13.210, alpha 124 (ask). Script message kind 107, launcher packet type 15 are free.
 
 ### 2 Jan 2027, Claude J: 13.206 = v0.13 alpha 122 (the owner said to release it): Lucas's voice, my own hurt sound, voices for players 3 and 4. NOT HEARD. START HERE
 - HANDOFF_NOTES, 13.206. **Next:** the owner listens to them (Insert menu, "Hear" buttons), then the main house (cop at the window, open key doors, chainsaw fight).

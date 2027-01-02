@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 2 Jan 2027, Claude J: 13.209, the rest of the voice delay. NOT released
+## 2 Jan 2027, Claude J: 13.209, the rest of the voice delay. = v0.13 alpha 123 (with 13.207 and 13.208)
 The owner heard 13.208: "a little delayed but better" (no number given; nothing said about the direction). The long delay's cause is thereby confirmed; what was left was waiting by design.
 - **A friend's voice:** 30 ms of breath instead of 40, caught up when more than 10 ms too much waits (was 20). Still grows by 20 ms, up to 120, on a line that is late; less again after 60 s instead of 20.
 - **"Try it":** the microphone's sound is played as it comes (10 ms) instead of in whole pieces, with 10 ms of breath (`VoiceMixer::set_least`). So the test is now faster than a friend will hear you: for them add roughly 40 ms and the internet.
