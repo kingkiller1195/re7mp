@@ -8,6 +8,7 @@ The game folder is the normal Steam one, or set `RE7_DIR`. It must hold `il2cpp_
 |---|---|---|
 | `dumpq.py` | `types REGEX`, `show TYPE [REGEX]`, `methods REGEX [TYPEREGEX]` | `dumpq.py index` |
 | `callq.py` | `calls TYPE METHOD` (what it calls), `who TYPE METHOD` (who calls it) | `callq.py index` |
+| `shared.py` | `TYPE.METHOD ...`: is its code shared with other methods? (a hook on one then goes off for all) | `dumpq.py` |
 | `asmq.py`, `hexq.py`, `offq.py`, `strq.py` | code, bytes, field offsets and strings of a method | `callq.py index` |
 | `cdump.py` | first look at `reframework_crash.dmp` (run with `-I`) | - |
 | `check_states.py` | are the machine and state names in `lua/re7mp.lua` right? One line per row; `-v` what is jumped over, `show NAME` a machine, `steps` work that a look can miss | `py -3.15 check_states.py index` |

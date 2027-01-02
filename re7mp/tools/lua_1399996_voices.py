@@ -10,9 +10,9 @@ def new(extra=""):
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
     L.execute('''T0 = 100 os.clock = function() return T0 end function say() end sent = {} function net_send(k, t) sent[#sent + 1] = k .. ":" .. t end PEER = true function peer_present() return PEER end
 state = { local_pos = { x = 0, y = 0, z = 0 }, render_pos = { x = 1, y = 0, z = 0 }, remote_name = "Bob" } pstat = {} enemy = { hit = {} } HANDLER = {} function net_on(k, f) HANDLER[k] = f end
-CFG = { ask = { take = function() end }, DEFAULT_NAME = "x", tapejoin = { KEY_YES = 89, mid_text = function(t) TEXT = t end }, busy = {}, menu = {}, dw = {}, tvask = {}, vsync = { MSG = 39, receive = function(p) FILM = p end }, mp = { peers = {} } }
+CFG = { ask = { take = function() end, words = function() return "" end }, DEFAULT_NAME = "x", tapejoin = { KEY_YES = 89, mid_text = function(t) TEXT = t end }, busy = {}, menu = {}, dw = {}, tvask = {}, vsync = { MSG = 39, receive = function(p) FILM = p end }, mp = { peers = {} } }
 KEY = false reframework = { is_drawing_ui = function() return false end, is_key_down = function() return KEY end }
-SPEED = {} sdk = { get_native_singleton = function() return 1 end, find_type_definition = function() return 1 end, typeof = function(t) return t end, call_native_func = function(_, _, m, v) SPEED[#SPEED + 1] = v end }
+function one(pre, w) for _, x in ipairs(type(w) == 'table' and w or { w }) do if PLAYED[1] == pre .. x then return true end end return false end SPEED = {} sdk = { get_native_singleton = function() return 1 end, find_type_definition = function() return 1 end, typeof = function(t) return t end, call_native_func = function(_, _, m, v) SPEED[#SPEED + 1] = v end }
 function player_object() return "me" end ''' + extra)
     return L
 # 1. the flags
@@ -54,17 +54,17 @@ L = skip(); L.execute("HANDLER[39]('v|vote')"); ok(L.eval("FILM") == "v|vote", "
 # 3. the voices
 def voice(mine="mia", theirs="jack"):
     L = new(f'''CFG.who = {{ mine = function() return "{mine}" end, remote = "{theirs}" }} CFG.guard = {{ why = function() end, cutscene = function() return SCENE end }} CFG.door = {{ get = function() return true end }}
-PLAYED = {{}} HAS = true CFG.snd = {{ fx_folder = function() return "f" end, build = function(k, files) return {{ go = 1, folder = "f", step = 0, files = #files, c = {{ call = function(_, m, id) if m:find("^exists") then return HAS end PLAYED[#PLAYED + 1] = "me:" .. id end }} }} end,
+PLAYED = {{}} HAS = true CFG.snd = {{ alive = function() return true end, fx_folder = function() return "f" end, build = function(k, files) return {{ go = 1, folder = "f", step = 0, files = #files, c = {{ call = function(_, m, id) if m:find("^exists") then return HAS end PLAYED[#PLAYED + 1] = "me:" .. id end }} }} end,
 settle = function(p) p.step, p.ready = 3, true end, trigger_at = function(_, id) PLAYED[#PLAYED + 1] = "them:" .. id return true end }} function hook_method(_, _, f) HOOK = f return true end sdk.to_managed_object = function(o) return o end ''')
-    L.execute(cut("CFG.pvoice = {", "\nfunction ") if False else src[src.index("CFG.pvoice = {"):src.index("\nend\nend\n", src.index("CFG.pvoice = {"))] + "\nend\nend\n"); L.execute("V = CFG.pvoice V.update(T0)"); return L
+    L.execute(cut("CFG.pvoice = {", "\nfunction CFG.vsync.report()").rstrip()); L.execute("CFG.mp = CFG.mp or {} CFG.mp.say = function() return false end CFG.mp.peers = CFG.mp.peers or {} V = CFG.pvoice V.not_the_games = function() return false end V.update(T0)"); return L
 L = voice(); L.execute("V.health(-5, T0)"); ok(L.eval("#sent") == 0, "a scratch: no voice")
 L.execute("V.health(-40, T0) V.health(-40, T0)"); ok(L.eval("#sent") == 1 and L.eval("sent[1]") == "95:s|mia|hurt" and L.eval("#PLAYED") == 0, "hurt: told once, with my character")
-L.execute("T0 = T0 + 2 V.health(-300, T0) V.event('heal', T0)"); ok(L.eval("sent[2]") == "95:s|mia|hurtL" and L.eval("sent[3]") == "95:s|mia|heal" and L.eval("PLAYED[1] == 'me:' .. V.WHO.mia.heal"), "badly hurt; healing is heard by me too")
+L.execute("T0 = T0 + 2 V.health(-300, T0) V.event('heal', T0)"); ok(L.eval("sent[2]") == "95:s|mia|hurtL" and L.eval("sent[3]") == "95:s|mia|heal" and L.eval("one('me:', V.WHO.mia.heal)"), "badly hurt; healing is heard by me too")
 hit = "function info(n) return { call = function(_, m) return { call = function() return n end } end } end "
 L.execute(hit + "HOOK({ 1, 2, info('wp1000') }) go = V.due enemy.hit.my_attack_at = T0 HOOK({ 1, 2, info('Em4000') }) go2 = V.due HOOK({ 1, 2, info('wp1000') }) T0 = T0 + 1 V.update(T0)")
 ok(L.eval("go") is None and L.eval("go2") is None and L.eval("sent[4]") == "95:s|mia|kill", "a kill counts only with a weapon just after a shot of mine")
 L.execute("SCENE = true T0 = T0 + 9 V.health(-40, T0)"); ok(L.eval("#sent") == 4, "silent in a scene")
-L = voice(); L.execute("HANDLER[95]('s|jack|kill')"); ok(L.eval("PLAYED[1] == 'them:' .. V.WHO.jack.kill"), "their Jack laughs from their body")
+L = voice(); L.execute("HANDLER[95]('s|jack|kill')"); ok(L.eval("one('them:', V.WHO.jack.kill)"), "their Jack laughs from their body")
 L.execute("HAS = false HANDLER[95]('s|jack|heal') HANDLER[95]('s|nobody|kill') HANDLER[95]('s|jack|dance')"); ok(L.eval("#PLAYED") == 1 and L.eval("V.n.errors") == 0, "a sound that is not there, or nonsense: nothing")
 L = voice("eveline", "ethan"); L.execute("V.health(-40, T0)"); ok(L.eval("#sent") == 0, "a character without voice sounds stays silent")
 # 4. a Molded lost for a moment

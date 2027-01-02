@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude J | 2 Jan 2027 | Review of 13.211 and 13.212, more of the list from the files (`re7mp.lua`, tests) | 13.213 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 2 Jan 2027, Claude J: 13.212 pushed, NOT released: voting in 21, crawling while down, enemies' memory, the opponent's trump card. ALL GUESSES, NOT RUN IN A GAME. START HERE
+### 2 Jan 2027, Claude J: 13.213 pushed, NOT released (with 13.210 to 13.212): the second look. START HERE
+- HANDOFF_NOTES, 13.213. **Next, once the owner says the PC is free** (not before): two copies, in the order of the entry below. Claude J has a private script for it (`private-tests/twin/t213.py`, not in the repository).
+- Next free: 13.214, alpha 124 (ask). Script message kind 108, launcher packet type 15 are free.
+
+### 2 Jan 2027, Claude J: 13.212 pushed, NOT released: voting in 21, crawling while down, enemies' memory, the opponent's trump card. ALL GUESSES, NOT RUN IN A GAME
 - The owner: nothing of it is done until it is tested, and **no RE7 on their PC until they say so**. **When it is free, in two copies:** being downed and helped up (shortest), then 13.211's list, then the tape 21 from its start, then 21 Versus, then an enemy both shoot at.
-- Next free: 13.213, alpha 124 (ask). Script message kind 108, launcher packet type 15 are free.
+- Next free: see above.
 
 ### 2 Jan 2027, Claude J: 13.211 pushed, NOT released (with 13.210): the reworded bug list from the files. NOT RUN IN A GAME
 - **The owner's PC is not to be used for RE7 until they say so.** HANDOFF_NOTES, 13.211. **Next, when it is free:** try it in two copies in this order: the cop at the window, Mia's gate, the pit, the boat house, the saw thrown down, the scissors, the birthday room; then the list "LEFT, needs the game".

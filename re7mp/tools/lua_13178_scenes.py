@@ -13,7 +13,7 @@ BASE = '''NOW, SENT, SAID, POS = 1000, {}, {}, { 0, 0, 0 } os = { clock = functi
  state = { role = "join", local_pos = { x = 0, y = 1.6, z = 0 }, render_pos = { x = 18, y = 1.6, z = 0 } } function player_object() return {} end give = { player_pose = function() return POS[1], POS[2], POS[3] end } '''
 # --- the load check
 def check():
-    L = LuaRuntime(); L.execute(BASE + '''CFG = { DEFAULT_NAME = "x", busy = {}, together = { their_load_at = -100 }, retry = {}, story = { my_chapter = function() return 5 end }, tp = { seated = function() return false end }, stuck = {},
+    L = LuaRuntime(); L.execute(BASE + '''CFG = { padkeys = { word = function(a) return a end }, DEFAULT_NAME = "x", busy = {}, together = { their_load_at = -100 }, retry = {}, story = { my_chapter = function() return 5 end }, tp = { seated = function() return false end }, stuck = {},
  chap = { SETTLE_S = 10, their_now = function() return 5 end, rank = function() return 2 end, name = tostring }, flow = { on = true, mine_ch = 5, rows = function() return ROWS end }, match = { on = true, n = { steps = 0 } } } ROWS = {}
  function go(t) for _ = 1, t do NOW = NOW + 1 CFG.loadcheck.update(NOW) end end function load() CFG.busy.ended_at = NOW end''')
     L.execute(cut("CFG.loadcheck = { on = true", "\nfunction CFG.loadcheck.report")); L.execute("CFG.loadcheck.tp_tick = function() MOVED = (MOVED or 0) + 1 CFG.loadcheck.tp = nil end"); return L
@@ -38,7 +38,7 @@ ok(L.eval("run(1.8, 7)") == 0, "down the stairs or a lift after an F4: left alon
 L.execute("FALL = 0"); n = L.eval("run(nil, 5)"); ok(n >= 5 and L.eval("POS[2] > -3"), "a real fall through a floor that is not there: held as before")
 ok(L.eval("#CFG.tp.moves > 0 and CFG.tp.moves[1].line > 0 and CFG.tp.moves[1].n >= 1"), "every move is written down with the line that made it")
 # --- a scene waits for my menu
-L = LuaRuntime(); L.execute(BASE + '''CFG = { DEFAULT_NAME = "x", menu = { open = true, which = "MenuHolder_Chapter/InventoryMenu" }, story = { MSG = 12, on = true, force = true, recent = {}, received = 0, watch = {}, NEVER = {}, DEATH_SCENES = {}, n_denied = {},
+L = LuaRuntime(); L.execute(BASE + '''CFG = { padkeys = { word = function(a) return a end }, DEFAULT_NAME = "x", menu = { open = true, which = "MenuHolder_Chapter/InventoryMenu" }, story = { MSG = 12, on = true, force = true, recent = {}, received = 0, watch = {}, NEVER = {}, DEATH_SCENES = {}, n_denied = {},
  denied_why = function() end, event = function() end, note = function() end, follow = function(id) MOVE = (MOVE or 0) + 1 CAM = CFG.story.their_cam end, force_request = function(id) PLAY = id end, close_inventory_for = function() CLOSED = (CLOSED or 0) + 1 return true end } }''')
 L.execute(cut("function CFG.story.receive(payload, test)", "\n-- (13.33, the 20 Dec reports"))
 SC = "CFG.story.receive('c03e50_01|1.0|2.0|3.0|1.0|2.0|3.0|h5|c')"
@@ -59,7 +59,7 @@ ok(L.eval("(function() BAG.gui.on = true return go(1) end)()") is True, "the inv
 # --- the tape
 def game():
     L = LuaRuntime(); L.execute(BASE + '''CH, EXITS = 10, 0 GM = { call = function(_, m) if m == "exitFoundFootage" then HOOK["app.GameManager.exitFoundFootage"]() EXITS = EXITS + 1 CH = 5 end end } sdk = { get_managed_singleton = function() return GM end }
- CFG = { DEFAULT_NAME = "x", busy = {}, retry = { thaw = function() end }, story = { my_chapter = function() return CH end }, chap = { name = tostring, blockers = function() return WHY end },
+ CFG = { padkeys = { word = function(a) return a end }, DEFAULT_NAME = "x", busy = {}, retry = { thaw = function() end }, story = { my_chapter = function() return CH end }, chap = { name = tostring, blockers = function() return WHY end },
  tapejoin = { MSG = 30, n = { replies_in = 0, bad_message = 0 }, ITEMS = {}, TAPE_CHAPTERS = { [7] = true, [10] = true, [11] = true, [12] = true }, tell = function(t) TOLD = t end, note = function() end, item_of = function() end } }''')
     L.execute(cut("CFG.tapejoin.STOP_S, CFG.tapejoin.STOP_CHECK_S", "\n-- may the question be shown?")); L.execute(cut("function CFG.tapejoin.on_message(payload, now)", "\nnet_on(CFG.tapejoin.MSG")); return L
 a, b = game(), game(); a.execute("GM:call('exitFoundFootage')"); m = a.eval("SENT[1]"); ok(m == "stop||10", "I stop the tape: told")

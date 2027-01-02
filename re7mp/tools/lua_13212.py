@@ -9,19 +9,24 @@ def ok(c, what):
 # --- crawling
 L = LuaRuntime(); L.execute("""NOW, PRONE, LEG, WISH, NEEDS_LEG, HOOKS = 0, false, false, 0, false, {} pstat = {} function say() end
 CFG = { busy = {}, marg = { jobs = {} }, guard = { cutscene = function() return SCENE end } }
-local function part(t) return { call = function(_, n) if n == "get_isProne" then return PRONE elseif n == "setReserveProne" then WISH = 3 elseif n == "setReserveStand" then WISH = 1 end end } end
+local function part(t) return { call = function(_, n) if n == "get_isProne" then return PRONE elseif n == "get_isLegCut" then return STORY == true elseif n == "setReserveProne" then WISH = 3 elseif n == "setReserveStand" then WISH = 1 end end } end
 local P = { get_address = function() return 1 end, call = function(_, _, t) return part(t) end } function player_object() return P end
 sdk = { typeof = function(t) return t end, to_ptr = function(x) return x end, find_type_definition = function(t) return { get_method = function(_, m) return t .. m end } end, hook = function(m, pre, post) HOOKS[#HOOKS + 1] = post end }
 function run(s) for i = 1, math.floor(s / 0.1) do NOW = NOW + 0.1 CFG.crawl.tick(NOW) while #CFG.marg.jobs > 0 do table.remove(CFG.marg.jobs)() end
-  LEG = #HOOKS > 0 and HOOKS[1](0) == 1 if WISH == 3 and (not NEEDS_LEG or LEG) then PRONE = true WISH = 0 elseif WISH == 1 and not LEG then PRONE = false WISH = 0 end end end""")
+  LEG = #HOOKS > 0 and HOOKS[1](0) == 1 if WISH == 3 and (not NEEDS_LEG or LEG) then PRONE = true WISH = 0 elseif WISH == 1 and not LEG and not STUCK then PRONE = false WISH = 0 end end end""")
 L.execute(cut("CFG.crawl = { on = true", "function H.lock_update(now)"))
 L.execute("run(3)"); ok(L.eval("not PRONE and CFG.crawl.n.asked == 0"), "not down: nothing is asked")
 L.execute("pstat.downed = true run(2)"); ok(L.eval("PRONE and CFG.crawl.may_move() and #HOOKS == 0"), "down: I crawl and may move, without the leg's answer")
-L.execute("pstat.downed = false run(2)"); ok(L.eval("not PRONE and not CFG.crawl.may_move() and CFG.crawl.n.up == 1"), "helped up: I stand again")
+L.execute("pstat.downed = false run(5)"); ok(L.eval("not PRONE and not CFG.crawl.may_move() and CFG.crawl.n.up == 1"), "helped up: I stand again")
 L.execute("NEEDS_LEG = true pstat.downed = true run(6)"); ok(L.eval("PRONE and CFG.crawl.leg == true"), "a game that wants the cut leg: its question is answered yes")
 L.execute("pstat.downed = false run(3)"); ok(L.eval("not PRONE and CFG.crawl.leg == nil and not LEG"), "... and not any more once I am up")
 L.execute("SCENE = true pstat.downed = true run(3)"); ok(L.eval("not PRONE"), "not in a scene"); L.execute("SCENE = false pstat.downed = false run(1) NEEDS_LEG = 'never' HOOKS = {} CFG.crawl.hooked = true pstat.downed = true run(20)")
 ok(L.eval("CFG.crawl.n.gave_up == 1 and not CFG.crawl.may_move() and CFG.crawl.leg == nil"), "never lets me: given up, I lie pinned as before"); ok(L.eval("CFG.crawl.n.errors") == 0, "no errors " + str(L.eval("CFG.crawl.last_error")))
+# (13.213) two ways to stay on the floor for good
+L.execute("pstat.downed = false NEEDS_LEG = false run(6) pstat.downed = true NOW = NOW + 1 CFG.crawl.tick(NOW) LATE = CFG.marg.jobs CFG.marg.jobs = {} pstat.downed = false run(1.5) for _, f in ipairs(LATE) do f() end run(0.1)")
+ok(L.eval("PRONE"), "helped up while the game still lays me down: it lays me down after that"); L.execute("run(6)"); ok(L.eval("not PRONE and CFG.crawl.mine == nil"), "... and I am stood up again")
+L.execute("pstat.downed = true run(3) STUCK = true pstat.downed = false run(20)"); ok(L.eval("PRONE and CFG.crawl.mine == true"), "the game keeps me low for 20 s: not given up"); L.execute("STUCK = false run(8)"); ok(L.eval("not PRONE and CFG.crawl.mine == nil"), "... and up as soon as it lets me")
+L.execute("pstat.downed = true run(3) STORY = true STUCK = true pstat.downed = false run(3)"); ok(L.eval("CFG.crawl.mine == nil"), "the story cut my leg: left to it")
 # --- whom an enemy goes for
 E = LuaRuntime(); E.execute("""NOW, HP = 100, 1 os.clock = function() return NOW end enemy = { hit = { joiner_hit = {} } } pstat = {} A = { pick = {}, health_frac = function() return HP end } R = { name = "Em3000" } PK = { who = "me", at = 90 } A.pick.Em3000 = PK""")
 E.execute(cut("A.threat = { on = true", "function A.amb.look(ev)")); w = lambda dm=5, dt=8: E.eval(f"A.threat.want(R, PK, {dm}, {dt}, NOW, WHO)")
