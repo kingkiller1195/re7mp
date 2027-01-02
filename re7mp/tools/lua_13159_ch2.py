@@ -121,7 +121,7 @@ ok('["3crestkeya"] = true, ["3crestkeyb"] = true,\n' in src and src.count('door 
 # --- the shutter
 L = LuaRuntime(); L.execute(BASE + " H = CFG.house H.bump = function() end H.note = function(t) NOTE = t end CFG.miawalk = { flag = function(n) return FLAG[n] end } SH = obj('sm9011_Shutter01D_Open', true) SH.fsm.st = 'StartState' OBJ[SH.name] = SH SH.fsm.call = function(f, w, v) f.st = v end COP = obj('900_DaveDead_ADE_Event_Obj', true) COP.fsm.st = 'ActivateOff' OBJ[COP.name] = COP")
 L.execute(cut("H.SHUT = {", '-- THE FUSE CABINET ("Fuse cabinet')); L.execute("function t(n) NOW = NOW + 1 H.shutter_tick(NOW) run() end")
-L.execute("""FR, SET, COMP = 0, {}, { get_address = function() return 77 end } LAYER = { call = function(_, w) if w == 'get_Frame' then return FR elseif w == 'get_EndFrame' then return 630 end end }
+L.execute("""FR, SET, COMP = 0, {}, { get_address = function() return 77 end, get_field = function() return { call = function(_, m, id) SOUND = m .. ' ' .. id end } end } LAYER = { call = function(_, w) if w == 'get_Frame' then return FR elseif w == 'get_EndFrame' then return 630 end end }
  SHGO = { call = function(_, w, t) return t == 'app.Shutter' and COMP or { call = function() return LAYER end } end }
  sdk.PreHookResult = { SKIP_ORIGINAL = 'skip' } sdk.to_int64 = function(v) return v end sdk.typeof = function(t) return t end sdk.hook = function(m, pre) CHECK = pre end sdk.find_type_definition = function() return { get_method = function(_, n) return NOHOOK and error('x') or n end } end
  SH.fsm.call = function(f, w, v) if w == 'get_GameObject' then return SHGO end f.st = v SET[#SET + 1] = v end""")
@@ -130,6 +130,7 @@ L.execute("R = H.shutter_theirs(NOW) t()"); ok(L.eval("R == true and SH.fsm.st =
 ok(L.eval("CHECK({ 0, 77 }) == 'skip' and CHECK({ 0, 78 }) == nil"), "13.200: nobody pushes here: the check is held back, for this shutter only")
 L.execute("FR = 300 t() t()"); ok(L.eval("SH.fsm.st == 'GimmickOpen' and #SET == 1"), "on its way up it is left alone")
 L.execute("FR = 630 t() t() t() t()"); ok(L.eval("SH.fsm.st == 'GimmickOpen_End' and #SET == 2 and H.SHUT.open == nil and CHECK({ 0, 77 }) == nil"), "up: put in the step that stays open, once, and the check is the game's again")
+ok(L.eval("SOUND == 'trigger(System.String) SND_FSM_SM9011_SE_SHUTTER_OPEN_END'"), "13.202: and its noise ends with the game's own sound")
 L.execute("SET, FR = {}, 5 SH.fsm.st = 'StartState' H.shutter_theirs(NOW) t() for _ = 1, 14 do t() end"); ok(L.eval("SH.fsm.st == 'GimmickOpen_End' and H.SHUT.open == nil and CHECK({ 0, 77 }) == nil"), "it never comes to the end of its rise: put open after 8 s")
 L.execute("SET, H.SHUT.hooked, NOHOOK = {}, nil, true SH.fsm.st = 'StartState' H.shutter_theirs(NOW) t() t() t() t()"); ok(L.eval("SH.fsm.st == 'GimmickOpen_End' and H.SHUT.open == nil"), "no hook: opened as before")
 L.execute("H.SHUT.hooked, NOHOOK = nil, nil")

@@ -47243,6 +47243,14 @@ end
 -- one turn later app.Shutter finds nobody pushing in this game and lets it fall. That check is <processOpen>b__14_1 (b__14_0 starts the clip and its sound); it is held back, for this one shutter and only until the clip is over. Then
 -- GimmickOpen_End, the step the level knows an open shutter by. (13.199 used OpenState: that step has no movement in it, and the shutter still jumped.)
 H.SHUT.RISE_S = 8
+-- (13.202, 2 Jan, the owner's list: "Shutter opening noise plays for too long after being opened") THE CHECK THAT IS HELD BACK ALSO ENDS THE NOISE. READ in re7.exe: b__14_0 starts SND_FSM_SM9011_SE_SHUTTER_OPEN_START_LP, a loop;
+-- b__14_1, once the clip is over, plays this one and goes to GimmickOpen_End. So 13.200 left the loop running for the other player.
+H.SHUT.END_SOUND = "SND_FSM_SM9011_SE_SHUTTER_OPEN_END"
+function H.shutter_quiet(fsm)
+    local sh = fsm:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.Shutter"))
+    local w = sh and sh:get_field("WwiseContainer")
+    if w then w:call("trigger(System.String)", H.SHUT.END_SOUND) end
+end
 function H.shutter_hold(fsm) -- true: the check can be held back
     local S = H.SHUT
     if S.hooked == nil then
@@ -47265,12 +47273,13 @@ function H.shutter_rise(now) -- true: it is on its way up, leave it alone
     H.job("the shutter rises", function()
         local fsm, cs = S.open, H.shutter_cop()
         if not fsm or S.risen or now - S.open_at < 0.2 then return end
-        if cs and cs ~= "ActivateOff" then S.risen = true return end -- (the cop's scene shuts it: H.shutter_open lets go)
+        if cs and cs ~= "ActivateOff" then S.risen = true H.shutter_quiet(fsm) return end -- (the cop's scene shuts it: H.shutter_open lets go)
         local st = CFG.gsync.state(fsm)
         local layer = fsm:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
         local f, e = tonumber(layer:call("get_Frame")), tonumber(layer:call("get_EndFrame"))
         if st ~= "GimmickOpen" or not f or not e or e <= 1 or f >= e - 1 or now - S.open_at > S.RISE_S then
             S.risen = true
+            H.shutter_quiet(fsm)
             H.note(string.format("the garage shutter: it rose for %.1f s (%s, %s of %s)", now - S.open_at, tostring(st), tostring(f and math.floor(f)), tostring(e and math.floor(e))))
         end
     end)
